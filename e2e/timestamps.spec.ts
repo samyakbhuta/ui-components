@@ -1,4 +1,4 @@
-import { ask, contrastRatio, expect, sidewaysOverflow, skipThinking, test } from "./fixtures";
+import { announced, ask, contrastRatio, expect, sidewaysOverflow, skipThinking, test } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -37,8 +37,9 @@ test.describe("in the chat shell", () => {
     await page.clock.fastForward("03:00");
     await expect(time).toHaveText("3 minutes ago");
 
-    // The time isn't read out with the reply.
-    await expect(page.locator("ai-transcript > [data-part='announcement']")).not.toContainText("ago");
+    // The reply is read out, but not its time.
+    await expect.poll(async () => (await announced(page)).length).toBeGreaterThan(0);
+    expect((await announced(page)).filter((words) => words.includes("ago"))).toEqual([]);
 
     // Saved, and shown again after a reload.
     const at = await time.getAttribute("datetime");
