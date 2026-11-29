@@ -847,10 +847,11 @@ export class AiMessageElement extends BaseElement {
       while (keep < blocks.length && keep < current.length && current[keep].aiSource === blocks[keep].source) keep++;
     }
     for (const stale of current.slice(keep)) stale.remove();
-    const sources = this.querySelector<HTMLElement & { citation?: (number: number) => HTMLElement | null }>(":scope > ai-sources");
+    const sources = this.querySelector<HTMLElement & { api?: { citation?: (number: number) => HTMLElement | null } }>(":scope > ai-sources");
     for (const block of blocks.slice(keep)) {
       (block.node as Rendered).aiSource = block.source;
-      if (typeof sources?.citation === "function") cite(block.node, (number) => sources.citation!(number));
+      const citation = sources?.api?.citation;
+      if (typeof citation === "function") cite(block.node, (number) => citation(number));
       body.append(block.node);
     }
   }

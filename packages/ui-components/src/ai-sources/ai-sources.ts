@@ -1,229 +1,132 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/hover-card";
-import { adoptStyles, BaseElement, define } from "../styles.ts";
+import type { ChangeSource } from "@ui-sdk/core";
+import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { remember } from "../memory.ts";
+import { adoptStyles } from "../styles.ts";
+import { safeUrl, siteOf, sources, type Source, type SourcesExpandedReason, type SourcesStrings } from "./sources.ts";
 import styles from "./ai-sources.css?inline";
 
-/** One source a reply drew on. */
-export type Source = {
-  title: string;
-  url: string;
-  /** A line or two about it, shown in the preview. */
-  description?: string;
-  /** The site's name. Defaults to the address's host, like "developer.mozilla.org". */
-  site?: string;
+export { defaultSourcesStrings, safeUrl, siteOf, sources } from "./sources.ts";
+export type { Source, SourcesExpandedReason, SourcesOptions, SourcesStrings } from "./sources.ts";
+
+/** What `expandedchange` carries in `event.detail`. */
+export type SourcesExpandedChangeDetail = { value: boolean; reason: SourcesExpandedReason; source: ChangeSource; event?: Event };
+
+/** The events this element fires, by name. */
+export type SourcesEvents = {
+  /** The sources or the words changed, or it joined the page. It bubbles, so a surrounding `<ai-message>` links its citations again. */
+  sourceschange: CustomEvent<null>;
+  expandedchange: CustomEvent<SourcesExpandedChangeDetail>;
 };
 
-/** Every word `<ai-sources>` shows or announces. Override any of them through `strings`. */
-export type SourcesStrings = {
-  heading: string;
-  showMore: (count: number) => string;
-  showFewer: string;
-  citationName: (number: number, title: string) => string;
-};
-
-export const defaultSourcesStrings: SourcesStrings = {
-  heading: "Sources",
-  showMore: (count) => `Show ${count} more`,
-  showFewer: "Show fewer",
-  citationName: (number, title) => `Source ${number}: ${title}`,
-};
-
-/** Only web addresses become links; anything else, like `javascript:`, shows as plain text. */
-export function safeUrl(url: string): string | null {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : null;
-  } catch {
-    return null;
-  }
-}
-
-export function siteOf(source: Source): string {
-  if (source.site) return source.site;
-  const url = safeUrl(source.url);
-  return url ? new URL(url).hostname.replace(/^www\./, "") : "";
-}
-
-type HoverCard = HTMLElement & { api?: { close: () => void } };
-
-let count = 0;
+/** Every event `<ai-sources>` takes listeners for: its own and the usual HTML ones. */
+export interface SourcesElementEventMap extends HTMLElementEventMap, SourcesEvents {}
 
 /**
  * `<ai-sources>`: the numbered list of sources a reply drew on. Inside an `<ai-message>`, the
  * reply's `[1]` markers become links to these sources, with a preview on hover or focus.
- * See README.md beside this file.
- *
- * @customElement ai-sources
+ * It's ui-sdk's `sources` primitive (`sources.ts`) rendered as custom elements. See README.md
+ * beside this file.
  */
-export class AiSourcesElement extends BaseElement {
-  static observedAttributes = ["max"];
-
-  #sources: Source[] = [];
-  #strings: SourcesStrings = defaultSourcesStrings;
-  #expanded = false;
-  #rendered = false;
-  #id = `ai-sources-${++count}`;
-
-  get sources(): Source[] {
-    return this.#sources;
-  }
-  set sources(value: Source[]) {
-    this.#sources = [...(value ?? [])];
-    if (this.#rendered) this.#render();
-    this.#changed();
-  }
-
+export interface AiSourcesElement extends HTMLElement {
+  /** `{ title, url, description?, site? }[]`. Reads back undefined when unset. */
+  sources: Source[] | undefined;
   /** How many sources to show before "Show N more". Unset shows them all. */
-  get max(): number | null {
-    const value = Number(this.getAttribute("max"));
-    return this.hasAttribute("max") && Number.isFinite(value) && value > 0 ? Math.floor(value) : null;
-  }
-  set max(value: number | null) {
-    if (value === null) this.removeAttribute("max");
-    else this.setAttribute("max", String(value));
-  }
+  max: number | null | undefined;
+  strings: Partial<SourcesStrings> | undefined;
+  /** Whether the sources past `max` are showing. Setting it doesn't fire `expandedchange`. */
+  expanded: boolean;
+  api: {
+    /** A citation marker for source `n`, counting from 1, or null when there's no source `n`. */
+    citation(number: number): HTMLElement | null;
+    /** The id of the shared preview card, which each citation names with `for`. */
+    getCardId(): string;
+    /** Shows or hides the sources past `max`, as Show more does. Returns false when it was cancelled. */
+    setExpanded(expanded: boolean): boolean;
+  };
+  // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
+  addEventListener<K extends keyof SourcesElementEventMap>(
+    type: K,
+    listener: (this: AiSourcesElement, event: SourcesElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof SourcesElementEventMap>(
+    type: K,
+    listener: (this: AiSourcesElement, event: SourcesElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
 
-  get strings(): SourcesStrings {
-    return this.#strings;
+type Instance = ReturnType<typeof sources>;
+
+let count = 0;
+
+const tag = (name: string, part: string) => {
+  const element = document.createElement(name);
+  element.dataset.part = part;
+  return element;
+};
+
+/** One source in the list: its number, its title (a link for web addresses) and its site. */
+function item(source: Source, number: number, id: string) {
+  const entry = tag("li", "source");
+  entry.id = `${id}-${number}`;
+  const marker = tag("span", "number");
+  marker.setAttribute("aria-hidden", "true");
+  marker.textContent = String(number);
+  const url = safeUrl(source.url);
+  const title = tag(url ? "a" : "span", "title");
+  title.textContent = source.title;
+  if (url && title instanceof HTMLAnchorElement) {
+    title.href = url;
+    title.target = "_blank";
+    title.rel = "noopener noreferrer";
   }
-  set strings(value: Partial<SourcesStrings>) {
-    this.#strings = { ...defaultSourcesStrings, ...value };
-    if (this.#rendered) this.#render();
-    this.#changed();
-  }
+  const site = tag("span", "site");
+  site.textContent = siteOf(source);
+  entry.append(marker, title, site);
+  return entry;
+}
 
-  /** The id of the preview card that citations point at with `for`. */
-  get cardId(): string {
-    return `${this.id || this.#id}-card`;
-  }
+/** Builds the list, Show more and the preview card once, then keeps them in line with the state. */
+function render(el: HTMLElement, instance: Instance) {
+  // The card's id is what citations point at, so it's settled before anything is built, once.
+  const memory = remember(el, () => ({ id: el.id || `ai-sources-${++count}`, list: "", citations: null as string | null }));
+  const id = memory.id;
+  instance.api.useId(id);
+  if (!el.querySelector(":scope > [data-part='list']")) {
+    const heading = tag("div", "heading");
+    heading.id = `${id}-heading`;
+    const list = tag("ol", "list");
+    list.setAttribute("aria-labelledby", heading.id);
 
-  /**
-   * A citation marker for source `number` (counting from 1), for `<ai-message>` or your own
-   * renderer: a link to the source that previews it on hover or focus. Null for a number
-   * with no source.
-   */
-  citation(number: number): HTMLElement | null {
-    const source = this.#sources[number - 1];
-    if (!source) return null;
-    const url = safeUrl(source.url);
-    const name = this.#strings.citationName(number, source.title);
-    if (!url) {
-      const plain = document.createElement("sup");
-      plain.dataset.part = "citation";
-      plain.textContent = String(number);
-      plain.title = name;
-      return plain;
-    }
-    const trigger = document.createElement("ui-hover-card-trigger") as HTMLElement & { payload?: unknown };
-    trigger.payload = { number, source };
-    trigger.setAttribute("for", this.cardId);
-    trigger.dataset.part = "citation-trigger";
-    const link = document.createElement("a");
-    link.dataset.part = "citation";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = String(number);
-    link.setAttribute("aria-label", name);
-    trigger.append(link);
-    return trigger;
-  }
-
-  connectedCallback() {
-    if (this.#rendered) return;
-    this.#rendered = true;
-    this.#render();
-    this.#changed();
-  }
-
-  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
-    if (previous !== next && this.#rendered) this.#render();
-  }
-
-  /** Tells a surrounding `<ai-message>` to link its citations again. */
-  #changed() {
-    if (this.isConnected) this.dispatchEvent(new CustomEvent("sourceschange", { bubbles: true, composed: true }));
-  }
-
-  #render() {
-    const s = this.#strings;
-    const headingId = `${this.id || this.#id}-heading`;
-    const heading = document.createElement("div");
-    heading.dataset.part = "heading";
-    heading.id = headingId;
-    heading.textContent = s.heading;
-
-    const list = document.createElement("ol");
-    list.dataset.part = "list";
-    list.setAttribute("aria-labelledby", headingId);
-    const limit = this.max;
-    const shown = limit && !this.#expanded ? this.#sources.slice(0, limit) : this.#sources;
-    shown.forEach((source, index) => list.append(this.#item(source, index + 1)));
-
-    const parts: Node[] = [heading, list];
-    if (limit && this.#sources.length > limit) {
-      const toggle = document.createElement("ui-button");
-      toggle.dataset.part = "more";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = this.#expanded ? s.showFewer : s.showMore(this.#sources.length - limit);
-      button.setAttribute("aria-expanded", String(this.#expanded));
-      toggle.append(button);
-      toggle.addEventListener("action", () => {
-        this.#expanded = !this.#expanded;
-        this.#render();
-        // Opening moves focus to the first source that appeared; closing keeps it on the button.
-        const target = this.#expanded
-          ? this.querySelector<HTMLElement>(`[data-part='source']:nth-child(${limit + 1}) [data-part='title']`)
-          : this.querySelector<HTMLElement>("[data-part='more'] button");
+    const more = tag("ui-button", "more");
+    const button = document.createElement("button");
+    button.type = "button";
+    more.append(button);
+    more.addEventListener("action", (event) => {
+      const expanded = !instance.get().expanded;
+      if (!instance.api.setExpanded(expanded, { reason: "toggle-press", source: (event as CustomEvent<UiActionDetail>).detail.source })) return;
+      // Opening moves focus to the first source that appeared; closing keeps it on the button.
+      queueMicrotask(() => {
+        const { max } = instance.get();
+        const target = expanded ? el.querySelector<HTMLElement>(`[data-part='source']:nth-child(${(max ?? 0) + 1}) [data-part='title']`) : button;
         if (target instanceof HTMLSpanElement) target.tabIndex = -1;
         target?.focus();
       });
-      parts.push(toggle);
-    }
-    parts.push(this.#card());
-    this.replaceChildren(...parts);
-    this.toggleAttribute("data-empty", this.#sources.length === 0);
-  }
+    });
 
-  #item(source: Source, number: number) {
-    const item = document.createElement("li");
-    item.dataset.part = "source";
-    item.id = `${this.id || this.#id}-${number}`;
-    const marker = document.createElement("span");
-    marker.dataset.part = "number";
-    marker.setAttribute("aria-hidden", "true");
-    marker.textContent = String(number);
-    const url = safeUrl(source.url);
-    const title = document.createElement(url ? "a" : "span");
-    title.dataset.part = "title";
-    title.textContent = source.title;
-    if (url && title instanceof HTMLAnchorElement) {
-      title.href = url;
-      title.target = "_blank";
-      title.rel = "noopener noreferrer";
-    }
-    const site = document.createElement("span");
-    site.dataset.part = "site";
-    site.textContent = siteOf(source);
-    item.append(marker, title, site);
-    return item;
-  }
-
-  /** One preview card, shared by every citation that points at these sources. */
-  #card() {
-    const card = document.createElement("ui-hover-card") as HoverCard;
-    card.id = this.cardId;
-    card.dataset.part = "card";
-    const content = document.createElement("ui-hover-card-content");
-    content.dataset.part = "preview";
+    // One preview card, shared by every citation that points at these sources.
+    const card = tag("ui-hover-card", "card");
+    card.id = instance.api.getCardId();
+    const content = tag("ui-hover-card-content", "preview");
     content.hidden = true;
-    const site = document.createElement("p");
-    site.dataset.part = "preview-site";
-    const title = document.createElement("p");
-    title.dataset.part = "preview-title";
-    const description = document.createElement("p");
-    description.dataset.part = "preview-description";
+    const site = tag("p", "preview-site");
+    const title = tag("p", "preview-title");
+    const description = tag("p", "preview-description");
     content.append(site, title, description);
     card.append(content);
     card.addEventListener("payloadchange", (event) => {
@@ -234,21 +137,61 @@ export class AiSourcesElement extends BaseElement {
       description.textContent = value.source.description ?? "";
       description.hidden = !value.source.description;
     });
-    return card;
+
+    el.replaceChildren(heading, list, more, card);
   }
+
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope > [data-part='${name}']`)!;
+
+  const sync = () => {
+    const { sources: items, max, expanded, strings: s } = instance.get();
+    part("heading").textContent = s.heading;
+
+    const visible = max !== null && !expanded ? items.slice(0, max) : items;
+    const key = JSON.stringify(visible);
+    if (key !== memory.list) {
+      memory.list = key;
+      part("list").replaceChildren(...visible.map((source, index) => item(source, index + 1, id)));
+    }
+
+    const more = part("more");
+    more.hidden = max === null || items.length <= max;
+    const button = more.querySelector("button")!;
+    button.textContent = expanded ? s.showFewer : s.showMore(max === null ? 0 : items.length - max);
+    button.setAttribute("aria-expanded", String(expanded));
+
+    // The citations depend on the sources and what they're called, so a surrounding message links
+    // them again when either changes. (The words are compared by what they say: the state holds a
+    // fresh copy of them on each change.)
+    const citations = JSON.stringify(items.map((source, index) => [source, s.citationName(index + 1, source.title)]));
+    if (citations !== memory.citations) {
+      memory.citations = citations;
+      el.dispatchEvent(new CustomEvent("sourceschange", { detail: null, bubbles: true, composed: true }));
+    }
+  };
+  sync();
+  return instance.subscribe(sync);
 }
 
-/** The events this element fires, by name. */
-export type SourcesEvents = {
-  sourceschange: CustomEvent<null>;
-};
+const parts = createParts(sources, {
+  root: {
+    tag: "ai-sources",
+    display: "block",
+    state: {
+      expanded: { get: (api) => api.getExpanded(), set: (api, value) => api.setExpanded(value !== false) },
+    },
+    api: ["citation", "getCardId", "setExpanded"],
+    render: (el, instance) => render(el, instance),
+  },
+});
+
+/** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
+export const AiSourcesElement = parts.Root as unknown as { new (): AiSourcesElement; prototype: AiSourcesElement } | undefined;
 
 adoptStyles(styles);
-define("ai-sources", AiSourcesElement);
 
 declare global {
   interface HTMLElementTagNameMap {
     "ai-sources": AiSourcesElement;
   }
-  interface HTMLElementEventMap extends SourcesEvents {}
 }

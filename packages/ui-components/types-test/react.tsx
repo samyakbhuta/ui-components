@@ -27,7 +27,7 @@ export const valid = (
     />
     <ai-transcript>
       <ai-message from="assistant" text="Hi [1]" time="2026-11-28T15:04:00Z" model="Sonnet 5.5" actions="copy retry feedback" feedback="good" versions={2} onmessagefeedback={(event) => event.detail}>
-        <ai-sources slot="footer" max={2} sources={[{ title: "MDN", url: "https://developer.mozilla.org" }]} />
+        <ai-sources slot="footer" max={2} defaultExpanded sources={[{ title: "MDN", url: "https://developer.mozilla.org" }]} onexpandedchange={(event) => event.detail.reason} />
       </ai-message>
       <ai-message from="user" time={new Date()} actions={["copy", "edit"]} attachments={[{ name: "a.txt", type: "text/plain", size: 1 }]} />
     </ai-transcript>
