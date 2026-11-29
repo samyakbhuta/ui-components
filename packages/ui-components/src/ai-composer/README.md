@@ -326,7 +326,7 @@ composer.addEventListener("promptsubmit", async (event) => {
   composer.busy = true;
   try {
     for await (const chunk of streamFromYourServer(event.detail, controller.signal)) {
-      thinking.done(); // the first chunk ends the thinking
+      thinking.api.done(); // the first chunk ends the thinking
       // …append chunk to the reply
     }
   } catch {

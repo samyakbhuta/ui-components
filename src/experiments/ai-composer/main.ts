@@ -99,6 +99,7 @@ function logEvents(root: HTMLElement) {
     "answerschange",
     "decisionchange",
     "openchange",
+    "statuschange",
     "noticeaction",
     "noticeexpire",
     "messagequote",
@@ -348,7 +349,7 @@ composer.models = [
   composer.addEventListener("promptstop", () => controller.abort(), { once: true })
   try {
     for await (const part of streamReply(event.detail, controller.signal)) {
-      thinking.done() // on the first token
+      thinking.api.done() // on the first token
       // …append the text
     }
   } finally {
@@ -384,7 +385,7 @@ composer.models = [
         };
         timers.push(
           setTimeout(() => {
-            thinking.done();
+            thinking.api.done();
             finish(`You said “${event.detail.text}”. A real model would answer here.`);
           }, seconds * 1000 + 300),
         );
@@ -1008,7 +1009,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.id))`,
       // This one finishes 3 seconds after it started, leaving "Thought for 3s", however long the
       // examples before it took to set up: its clock started when the page's examples went in.
       const finishing = root.querySelector<HTMLElementTagNameMap["ai-thinking"]>("[data-finishes-after]")!;
-      setTimeout(() => finishing.done(), Math.max(0, 3000 - finishing.elapsed));
+      setTimeout(() => finishing.api.done(), Math.max(0, 3000 - finishing.api.getElapsed()));
     },
   },
 ];

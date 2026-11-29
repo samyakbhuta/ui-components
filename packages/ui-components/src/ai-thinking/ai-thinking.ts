@@ -1,217 +1,162 @@
-import { adoptStyles, BaseElement, define } from "../styles.ts";
+import "@ui-sdk/web/collapsible";
+import type { ChangeSource } from "@ui-sdk/core";
+import { createParts } from "@ui-sdk/web";
+import { adoptStyles } from "../styles.ts";
+import { elapsedOf, summaryOf, thinking, type ThinkingOpenReason, type ThinkingStatus, type ThinkingStatusReason, type ThinkingStrings } from "./thinking.ts";
 import styles from "./ai-thinking.css?inline";
 
-/** Every word `<ai-thinking>` shows or announces. Override any of them through `strings`. */
-export type ThinkingStrings = {
-  /** Shown while thinking, unless the `label` attribute says otherwise. */
-  thinking: string;
-  /** Shown once done, without `timer`. */
-  done: string;
-  /** Shown once done, with `timer`. */
-  thoughtFor: (duration: string) => string;
-  /** Formats the elapsed time. */
-  duration: (seconds: number) => string;
-  /** What screen readers hear when thinking starts. */
-  startAnnouncement: string;
+export { defaultThinkingStrings, thinking } from "./thinking.ts";
+export type { ThinkingOpenReason, ThinkingOptions, ThinkingStatus, ThinkingStatusReason, ThinkingStrings } from "./thinking.ts";
+
+/** What `statuschange` carries in `event.detail`. */
+export type ThinkingStatusChangeDetail = { value: ThinkingStatus; reason: ThinkingStatusReason; source: ChangeSource };
+
+/** What `openchange` carries in `event.detail`. */
+export type ThinkingOpenChangeDetail = { value: boolean; reason: ThinkingOpenReason; source: ChangeSource; event?: Event };
+
+/** The events this element fires, by name. */
+export type ThinkingEvents = {
+  statuschange: CustomEvent<ThinkingStatusChangeDetail>;
+  openchange: CustomEvent<ThinkingOpenChangeDetail>;
 };
 
-export const defaultThinkingStrings: ThinkingStrings = {
-  thinking: "Thinking…",
-  done: "Thought",
-  thoughtFor: (duration) => `Thought for ${duration}`,
-  duration: (seconds) => (seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`),
-  startAnnouncement: "Thinking",
-};
-
-export type ThinkingStatus = "thinking" | "done";
-
-/** How long after connecting the start is announced, so the live region exists first. */
-const announceDelay = 100;
+/** Every event `<ai-thinking>` takes listeners for: its own and the usual HTML ones. */
+export interface ThinkingElementEventMap extends HTMLElementEventMap, ThinkingEvents {}
 
 /**
  * `<ai-thinking>`: shows that an AI is working, with shimmering text, an optional timer and
- * optional reasoning that opens from the summary. See README.md beside this file.
- *
- * @customElement ai-thinking
+ * optional reasoning that opens from the summary. It's ui-sdk's `thinking` primitive
+ * (`thinking.ts`) rendered as custom elements, with the reasoning in ui-sdk's Collapsible.
+ * See README.md beside this file.
  */
-export class AiThinkingElement extends BaseElement {
-  static observedAttributes = ["status", "label", "timer", "duration"];
-
-  #strings: ThinkingStrings = defaultThinkingStrings;
-  #reasoning: Node[] = [];
-  #rendered = false;
-  #startedAt = 0;
-  #finishedAt = 0;
-  #tick?: ReturnType<typeof setInterval>;
-  #announce?: ReturnType<typeof setTimeout>;
-
-  /** "thinking" (the default) or "done". */
-  get status(): ThinkingStatus {
-    return this.getAttribute("status") === "done" ? "done" : "thinking";
-  }
-  set status(value: ThinkingStatus) {
-    this.setAttribute("status", value);
-  }
-
-  /** The text shown while thinking, like "Searching files…". */
-  get label(): string {
-    return this.getAttribute("label") ?? "";
-  }
-  set label(value: string) {
-    this.setAttribute("label", value);
-  }
-
-  /** Shows the elapsed time, and "Thought for 12s" once done. */
+export interface AiThinkingElement extends HTMLElement {
+  /** "thinking" (the default) or "done". Setting it doesn't fire `statuschange`. */
+  status: ThinkingStatus;
+  /** The text while thinking, like "Searching files…". Reads back undefined when unset. */
+  label: string | undefined;
+  timer: boolean;
+  /** Seconds to show in a done summary instead of the time measured, for a saved conversation. */
+  duration: number | null | undefined;
   /**
-   * How many seconds the thinking took, for a summary shown again later, like a saved chat.
-   * When set, a done summary shows it instead of the time this element measured.
+   * The model's reasoning, as text. Set it again as more streams in. Text written inside is the
+   * starting reasoning. Reads back undefined when unset, like ui-sdk's options.
    */
-  get duration(): number | null {
-    const value = this.getAttribute("duration");
-    return value === null || Number.isNaN(Number(value)) ? null : Number(value);
-  }
-  set duration(value: number | null) {
-    if (value === null) this.removeAttribute("duration");
-    else this.setAttribute("duration", String(Math.max(0, Math.round(value))));
-  }
-
-  get timer(): boolean {
-    return this.hasAttribute("timer");
-  }
-  set timer(value: boolean) {
-    this.toggleAttribute("timer", value);
-  }
-
-  /** Milliseconds spent thinking so far, or in all once done. */
-  get elapsed(): number {
-    if (!this.#startedAt) return 0;
-    return (this.#finishedAt || Date.now()) - this.#startedAt;
-  }
-
-  /** The model's reasoning, opened from the summary. Set it again as more streams in. */
-  get reasoning(): string {
-    return this.querySelector("[data-part='reasoning']")?.textContent ?? this.#reasoning.map((node) => node.textContent).join("");
-  }
-  set reasoning(text: string) {
-    this.#reasoning = text ? [document.createTextNode(text)] : [];
-    if (!this.#rendered) return;
-    const panel = this.querySelector("[data-part='reasoning']");
-    if (panel && text) panel.textContent = text;
-    else this.#render();
-  }
-
-  get strings(): ThinkingStrings {
-    return this.#strings;
-  }
-  set strings(value: Partial<ThinkingStrings>) {
-    this.#strings = { ...defaultThinkingStrings, ...value };
-    if (this.#rendered) this.#render();
-  }
-
-  /** Marks thinking as finished: the shimmer stops and the summary stays. */
-  done() {
-    this.status = "done";
-  }
-
-  /** Starts thinking again, from zero. */
-  restart() {
-    this.#startedAt = Date.now();
-    this.#finishedAt = 0;
-    if (this.status === "thinking") this.#begin();
-    else this.status = "thinking";
-  }
-
-  connectedCallback() {
-    if (!this.#rendered) {
-      // Children written inside the element are the reasoning.
-      if (this.childNodes.length && !this.#reasoning.length && this.textContent!.trim()) this.#reasoning = [...this.childNodes];
-      this.#render();
-    }
-    if (this.status === "thinking") this.#begin();
-  }
-
-  disconnectedCallback() {
-    clearInterval(this.#tick);
-    clearTimeout(this.#announce);
-  }
-
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
-    if (previous === next || !this.#rendered) return;
-    if (name === "status") {
-      if (this.status === "done") this.#finish();
-      else this.#begin(true);
-    } else {
-      this.#update();
-    }
-  }
-
-  #begin(restart = false) {
-    if (!this.#startedAt || restart) this.#startedAt = Date.now();
-    this.#finishedAt = 0;
-    clearInterval(this.#tick);
-    this.#tick = setInterval(() => this.#update(), 1000);
-    this.#update();
-    this.#say("");
-    clearTimeout(this.#announce);
-    this.#announce = setTimeout(() => this.#say(this.label || this.#strings.startAnnouncement), announceDelay);
-  }
-
-  #finish() {
-    if (!this.#startedAt) this.#startedAt = Date.now();
-    if (!this.#finishedAt) this.#finishedAt = Date.now();
-    clearInterval(this.#tick);
-    clearTimeout(this.#announce);
-    this.#update();
-    this.#say(this.#summaryText());
-  }
-
-  #seconds() {
-    return Math.round(this.elapsed / 1000);
-  }
-
-  #summaryText() {
-    const s = this.#strings;
-    if (this.status === "thinking") return this.label || s.thinking;
-    const seconds = this.duration ?? this.#seconds();
-    return this.timer ? s.thoughtFor(s.duration(seconds)) : s.done;
-  }
-
-  #render() {
-    const open = this.querySelector("details")?.open ?? false;
-    const summary = `
-      <span data-part="label"></span>
-      <span data-part="time" aria-hidden="true"></span>`;
-    this.innerHTML = this.#reasoning.length
-      ? `<details data-part="details"><summary data-part="summary">${summary}</summary><div data-part="reasoning"></div></details>`
-      : `<div data-part="summary">${summary}</div>`;
-    this.insertAdjacentHTML("beforeend", `<span data-part="announcement" role="status"></span>`);
-    this.querySelector("[data-part='reasoning']")?.append(...this.#reasoning);
-    const details = this.querySelector("details");
-    if (details) details.open = open;
-    this.#rendered = true;
-    this.#update();
-  }
-
-  #update() {
-    const label = this.querySelector("[data-part='label']");
-    const time = this.querySelector("[data-part='time']");
-    if (!label || !time) return;
-    const thinking = this.status === "thinking";
-    label.textContent = this.#summaryText();
-    label.toggleAttribute("data-shimmer", thinking);
-    time.textContent = thinking && this.timer ? this.#strings.duration(this.#seconds()) : "";
-    this.toggleAttribute("data-thinking", thinking);
-    this.toggleAttribute("data-done", !thinking);
-  }
-
-  #say(text: string) {
-    const announcement = this.querySelector("[data-part='announcement']");
-    if (announcement) announcement.textContent = text;
-  }
+  reasoning: string | undefined;
+  strings: Partial<ThinkingStrings> | undefined;
+  /** Whether the reasoning is open. Setting it doesn't fire `openchange`. */
+  open: boolean;
+  api: {
+    /** Stops thinking: the shimmer stops and the summary stays. */
+    done(): boolean;
+    /** Starts thinking again, from zero. */
+    restart(): boolean;
+    /** Milliseconds spent thinking: so far, or in all once done. */
+    getElapsed(): number;
+    /** Opens or closes the reasoning, as its summary does. Returns false when it was cancelled. */
+    setOpen(open: boolean): boolean;
+  };
+  // Its events are typed here, not in the global map: ui-sdk-style names like `openchange`
+  // are shared between elements, with different details.
+  addEventListener<K extends keyof ThinkingElementEventMap>(
+    type: K,
+    listener: (this: AiThinkingElement, event: ThinkingElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof ThinkingElementEventMap>(
+    type: K,
+    listener: (this: AiThinkingElement, event: ThinkingElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
+type Instance = ReturnType<typeof thinking>;
+
+const tag = (name: string, part: string) => {
+  const element = document.createElement(name);
+  element.dataset.part = part;
+  return element;
+};
+
+/** Builds the summary and the reasoning once, then keeps them in line with the state. */
+function render(el: HTMLElement, instance: Instance) {
+  if (!el.querySelector(":scope > [data-part='details']")) {
+    // Text written inside is the starting reasoning.
+    const written = (el.textContent ?? "").trim();
+    // The summary: its words, and the time while it counts. It's hidden from screen readers so
+    // it isn't read out every second.
+    const summary = tag("span", "summary");
+    const time = tag("span", "time");
+    time.setAttribute("aria-hidden", "true");
+    summary.append(tag("span", "label"), time);
+
+    // With reasoning, the summary is the trigger of ui-sdk's Collapsible, and the reasoning its panel.
+    const details = tag("ui-collapsible", "details");
+    const trigger = document.createElement("ui-collapsible-trigger");
+    const toggle = tag("button", "toggle") as HTMLButtonElement;
+    toggle.type = "button";
+    trigger.append(toggle);
+    const panel = tag("ui-collapsible-panel", "reasoning");
+    // Closed, the reasoning stays findable with the browser's find in page, which opens it.
+    panel.setAttribute("hidden-until-found", "");
+    panel.setAttribute("hidden", "until-found");
+    details.append(trigger, panel);
+    details.addEventListener("openchange", (event) => {
+      const { value, reason, source } = (event as CustomEvent<{ value: boolean; reason: ThinkingOpenReason; source: ChangeSource }>).detail;
+      if (!instance.api.setOpen(value, { reason, source })) event.preventDefault();
+    });
+
+    el.replaceChildren(summary, details);
+    if (written && !instance.get().reasoning) (el as AiThinkingElement).reasoning = written;
+  }
+
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
+
+  const sync = () => {
+    const state = instance.get();
+    const { status, timer, reasoning, open, strings: s } = state;
+    const thinking = status === "thinking";
+    const summary = part("summary");
+    const label = part("label");
+    label.textContent = summaryOf(state);
+    label.toggleAttribute("data-shimmer", thinking);
+    part("time").textContent = thinking && timer ? s.duration(Math.round(elapsedOf(state) / 1000)) : "";
+
+    // The summary opens the reasoning when there is some, and is plain text when there isn't.
+    const details = part<HTMLElement & { open: boolean }>("details");
+    const toggle = part("toggle");
+    details.hidden = !reasoning;
+    if (reasoning) {
+      if (summary.parentElement !== toggle) toggle.append(summary);
+    } else if (summary.parentElement !== el) {
+      el.prepend(summary);
+    }
+    const panel = part("reasoning");
+    if (panel.textContent !== reasoning) panel.textContent = reasoning;
+    if (details.open !== (open && Boolean(reasoning))) details.open = open && Boolean(reasoning);
+  };
+  sync();
+  return instance.subscribe(sync);
+}
+
+const parts = createParts(thinking, {
+  root: {
+    tag: "ai-thinking",
+    display: "block",
+    state: {
+      status: { get: (api) => api.getStatus(), set: (api, value) => api.setStatus(value) },
+      open: { get: (api) => api.getOpen(), set: (api, value) => api.setOpen(value !== false) },
+    },
+    api: ["done", "restart", "getElapsed", "setOpen"],
+    render: (el, instance) => render(el, instance),
+  },
+});
+
+/** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
+export const AiThinkingElement = parts.Root as unknown as { new (): AiThinkingElement; prototype: AiThinkingElement } | undefined;
+
 adoptStyles(styles);
-define("ai-thinking", AiThinkingElement);
 
 declare global {
   interface HTMLElementTagNameMap {

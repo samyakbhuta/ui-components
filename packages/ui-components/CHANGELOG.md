@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `<ai-thinking>` is now built as a ui-sdk primitive, `thinking`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - `done()` and `restart()` are `api.done()` and `api.restart()`, and fire the new `statuschange` (`{ value, reason: "imperative", source }`). Setting `status` fires nothing. `elapsed` is `api.getElapsed()`. New `default-status`.
+  - The reasoning opens from ui-sdk's Collapsible instead of a native `<details>`, with `open`, `default-open`, `api.setOpen()` and `openchange`. AI agents can open it, and closed it stays findable with the browser's find in page. The parts are `summary`, `label`, `time`, `toggle` (the button), `details` and `reasoning`; `data-open` marks it open.
+  - The reasoning is text only: markup written inside is read as its text. `reasoning` and `label` read back `undefined` when unset, like ui-sdk's options.
+  - Screen readers hear it through ui-sdk's shared live region, so the `announcement` part is gone.
+- Fixed: a closed `<ai-plan>` couldn't be found with the browser's find in page. The stylesheet's rule for `[hidden]` also hid the panel's `hidden="until-found"`, which has to stay laid out to be searched.
 - `<ai-questions>` is now built as a ui-sdk primitive, `questions`, exported beside the element and rendered with ui-sdk's `createParts`, and shows its questions in ui-sdk's Carousel, so people can swipe between them too. Breaking changes:
   - `questionsanswer` is now `answerschange`, with `{ value, reason, source }` in `detail`: `value` is the list of answers that `answers` used to carry, and `reason` is `"press"` or `"imperative"`. It doesn't bubble: listen on the element, or with `{ capture: true }` around it.
   - `submit()` is `api.submit()`, and there's `api.goTo()`. New `defaultAnswers`.

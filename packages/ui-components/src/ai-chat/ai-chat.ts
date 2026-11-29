@@ -562,8 +562,8 @@ export class AiChatElement extends BaseElement {
     };
     const endThinking = () => {
       if (!thinking || thinking.status === "done") return;
-      thinking.done();
-      turn!.data.thinking = { text: thinking.reasoning, seconds: Math.round((Date.now() - thinkingStarted) / 1000) };
+      thinking.api.done();
+      turn!.data.thinking = { text: thinking.reasoning ?? "", seconds: Math.round((Date.now() - thinkingStarted) / 1000) };
     };
     const finish = () => {
       if (!turn) return;
@@ -616,7 +616,7 @@ export class AiChatElement extends BaseElement {
                 thinkingStarted = Date.now();
                 element.prepend(thinking);
               }
-              if (chunk.text) thinking.reasoning = thinking.reasoning + chunk.text;
+              if (chunk.text) thinking.reasoning = (thinking.reasoning ?? "") + chunk.text;
               if (chunk.done) endThinking();
               break;
             }

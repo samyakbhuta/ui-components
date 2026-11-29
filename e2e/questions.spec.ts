@@ -15,10 +15,14 @@ test.describe("on the docs page", () => {
     await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
     const position = set.locator("[data-part='position']");
     await expect(position).toHaveText("1 of 3");
+    // The carousel slides to each question. A person sees it move; the test waits until it has
+    // stopped, so a click doesn't land where a button was a moment ago.
+    const showing = (index: number) => expect(set.locator("ui-carousel-item").nth(index)).toBeInViewport({ ratio: 0.99 });
 
     // A tap on a single choice moves on.
     await set.getByRole("radio", { name: "A parent" }).click();
     await expect(position).toHaveText("2 of 3");
+    await showing(1);
 
     // Checkboxes wait for Continue.
     await set.getByRole("checkbox", { name: "Books" }).click();
@@ -26,6 +30,7 @@ test.describe("on the docs page", () => {
     await expect(position).toHaveText("2 of 3");
     await set.getByRole("button", { name: "Continue" }).click();
     await expect(position).toHaveText("3 of 3");
+    await showing(2);
     // Focus follows into the question it moved to.
     await expect(set.getByRole("radio", { name: "Under £20" })).toBeFocused();
 
@@ -33,6 +38,7 @@ test.describe("on the docs page", () => {
     await set.getByRole("button", { name: "Previous question" }).click();
     await set.getByRole("button", { name: "Previous question" }).click();
     await expect(position).toHaveText("1 of 3");
+    await showing(0);
     await expect(set.getByRole("radio", { name: "A parent" })).toBeChecked();
     await set.getByRole("radio", { name: "A parent" }).focus();
     await page.keyboard.press("ArrowDown");
@@ -42,8 +48,9 @@ test.describe("on the docs page", () => {
 
     await set.getByRole("button", { name: "Next question" }).click();
     await set.getByRole("button", { name: "Next question" }).click();
-    await set.getByRole("radio", { name: "£20 to £50" }).click();
     await expect(position).toHaveText("3 of 3");
+    await showing(2);
+    await set.getByRole("radio", { name: "£20 to £50" }).click();
     await set.getByRole("button", { name: "Send answers" }).click();
 
     const log = page.locator("#questions .event-log");

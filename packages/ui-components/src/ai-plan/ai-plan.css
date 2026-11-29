@@ -281,9 +281,10 @@
     }
   }
 
-  /* The element's own display would otherwise beat the hidden attribute. */
+  /* The element's own display would otherwise beat the hidden attribute. A closed panel's
+     hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-plan[hidden],
-  ai-plan [hidden] {
+  ai-plan [hidden]:not([hidden="until-found"]) {
     display: none !important;
   }
 }

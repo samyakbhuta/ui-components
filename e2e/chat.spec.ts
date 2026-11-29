@@ -17,7 +17,7 @@ test("a starter sends, and the reply streams in with thinking, a tool call, sour
   await chat.getByRole("button", { name: "What are custom elements?" }).click();
   await idle(page);
   const reply = chat.locator("ai-message:not([from='user'])").last();
-  await expect(reply.locator("ai-thinking")).toHaveAttribute("status", "done");
+  await expect(reply.locator("ai-thinking")).toHaveAttribute("data-done", "");
   await expect(reply.locator("ai-tool-call")).toHaveAttribute("status", "done");
   await expect(reply.getByRole("link", { name: "Source 1: Using custom elements" })).toBeVisible();
   await expect(reply.getByRole("list", { name: "Follow-up questions" })).toBeVisible();
