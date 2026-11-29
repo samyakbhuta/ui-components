@@ -32,14 +32,22 @@ test.describe("on the docs page", () => {
     await expect(calls.nth(2)).toHaveAttribute("data-error", "", { timeout: 10_000 });
     await expect(calls.first()).toHaveAttribute("data-done", "");
 
-    const search = calls.first().locator("summary");
-    await expect(search).toHaveText("Found 3 pages");
+    // The summary is ui-sdk's Collapsible trigger, named by its words alone.
+    const search = calls.first().getByRole("button", { name: "Found 3 pages", exact: true });
+    await expect(search).toHaveAttribute("aria-expanded", "false");
     await search.focus();
     await page.keyboard.press("Enter");
+    await expect(search).toHaveAttribute("aria-expanded", "true");
     await expect(section.getByLabel("Input").first()).toContainText('"query": "custom elements lifecycle"');
     await expect(section.getByLabel("Result").first()).toContainText("Using custom elements");
-    await calls.nth(2).locator("summary").click();
+    await calls.nth(2).getByRole("button").click();
     await expect(section.getByLabel("Error")).toHaveText("npm test exited with code 1: 2 of 98 tests failed.");
+    // Closed, the details stay findable with find in page: hidden until found, not removed.
+    const closed = calls.nth(1).locator("[data-part='panel']");
+    await expect(closed).toHaveAttribute("hidden", "until-found");
+    await expect(closed).not.toHaveCSS("display", "none");
+    // ...and taking no room while closed.
+    expect(await closed.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).marginTop])).toEqual([0, "0px"]);
   });
 
   test("tool call colours are readable @theme", async ({ page }) => {

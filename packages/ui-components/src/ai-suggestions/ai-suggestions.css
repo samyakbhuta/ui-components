@@ -66,9 +66,10 @@
     font-size: 0.75rem;
   }
 
-  /* The element's own display would otherwise beat the hidden attribute. */
+  /* The element's own display would otherwise beat the hidden attribute. A closed panel's
+     hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-suggestions[hidden],
-  ai-suggestions [hidden] {
+  ai-suggestions [hidden]:not([hidden="until-found"]) {
     display: none !important;
   }
 }

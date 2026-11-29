@@ -529,7 +529,7 @@ call.input = { query: "custom elements lifecycle" }
 reply.append(call)
 
 call.summary = "Found 3 pages"
-call.done(results) // or call.fail("Timed out after 30s")`,
+call.api.done(results) // or call.api.fail("Timed out after 30s")`,
     setup: (root) => {
       const reply = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".agent-reply")!;
       const run = () => {
@@ -546,7 +546,7 @@ call.done(results) // or call.fail("Timed out after 30s")`,
         tests.input = { command: "npm test" };
         setTimeout(() => {
           search.summary = "Found 3 pages";
-          search.done([
+          search.api.done([
             { title: "Using custom elements", url: "https://developer.mozilla.org/docs/Web/API/Web_components/Using_custom_elements" },
             { title: "Custom element reactions", url: "https://html.spec.whatwg.org/multipage/custom-elements.html" },
             { title: "Lifecycle callbacks", url: "https://web.dev/articles/custom-elements-v1" },
@@ -554,10 +554,10 @@ call.done(results) // or call.fail("Timed out after 30s")`,
         }, 1200);
         setTimeout(() => {
           read.summary = "Read src/main.ts";
-          read.done('import "./styles/base.css";\nimport { mountChatShell } from "./experiments/chat-shell/chat-shell.ts";\n\nmountChatShell(document.querySelector("#app")!);');
+          read.api.done('import "./styles/base.css";\nimport { mountChatShell } from "./experiments/chat-shell/chat-shell.ts";\n\nmountChatShell(document.querySelector("#app")!);');
         }, 2000);
         setTimeout(() => {
-          tests.fail("npm test exited with code 1: 2 of 98 tests failed.");
+          tests.api.fail("npm test exited with code 1: 2 of 98 tests failed.");
           stream(reply, "Custom elements get **connectedCallback** when they join the page and **disconnectedCallback** when they leave. The tests failed, so I haven't changed `src/main.ts` yet.");
         }, 3200);
       };

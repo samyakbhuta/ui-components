@@ -639,10 +639,10 @@ export class AiChatElement extends BaseElement {
               if (!found) break;
               if (chunk.summary) found.call.summary = found.data.summary = chunk.summary;
               if (chunk.error !== undefined) {
-                found.call.fail(chunk.error);
+                found.call.api.fail(chunk.error);
                 found.data.error = chunk.error;
               } else {
-                found.call.done(chunk.output);
+                found.call.api.done(chunk.output);
                 found.data.output = chunk.output;
               }
               break;
@@ -724,7 +724,7 @@ export class AiChatElement extends BaseElement {
           current.data.stopped = true;
           current.element.append(this.#stoppedNote());
           for (const { call, data } of tools.values()) if (call.status === "running") {
-            call.fail(this.#strings.stopped);
+            call.api.fail(this.#strings.stopped);
             data.error = this.#strings.stopped;
           }
         }
@@ -824,8 +824,8 @@ export class AiChatElement extends BaseElement {
       if (tool.label) call.label = tool.label;
       if (tool.summary) call.summary = tool.summary;
       call.input = tool.input;
-      if (tool.error !== undefined) call.fail(tool.error);
-      else call.done(tool.output);
+      if (tool.error !== undefined) call.api.fail(tool.error);
+      else call.api.done(tool.output);
       element.append(call);
     }
     if (data.sources?.length) element.append(this.#sourcesElement(data.sources));

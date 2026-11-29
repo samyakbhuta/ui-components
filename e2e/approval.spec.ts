@@ -96,7 +96,7 @@ test.describe("in the chat shell", () => {
     await approval.getByRole("button", { name: "Allow once" }).click();
     await waitForReply(page);
     const done = page.locator("ai-message:not([from='user'])").last();
-    await expect(done.locator("ai-tool-call")).toHaveAttribute("status", "done");
+    await expect(done.locator("ai-tool-call")).toHaveAttribute("data-done", "");
     await expect(done).toContainText("The build folder is gone");
 
     await page.reload();

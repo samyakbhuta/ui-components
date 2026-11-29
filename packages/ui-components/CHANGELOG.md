@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `<ai-tool-call>` is now built as a ui-sdk primitive, `tool-call`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - `done(output?)` and `fail(error?)` are `api.done()` and `api.fail()`, and fire the new `statuschange` (`{ value, reason: "imperative", source }`). Setting `status`, `output` or `error` fires nothing. New `default-status`.
+  - The input and result open from ui-sdk's Collapsible instead of a native `<details>`, with `open`, `default-open`, `api.setOpen()` and `openchange`. AI agents can open them, and closed they stay findable with the browser's find in page. The summary's button is the `toggle` part; `data-open` marks it open. The arrow is no longer part of the button's name.
+  - Boxes update in place, so focus inside one stays as the call finishes.
+  - `name`, `label` and `summary` read back `undefined` when unset, like ui-sdk's options.
+  - Screen readers hear it through ui-sdk's shared live region, so the `announcement` part is gone.
+- Fixed: closed reasoning, tool details and plans inside an `<ai-message>` or `<ai-transcript>` couldn't be found with find in page. Every component's `[hidden]` rule now leaves `hidden="until-found"` alone.
 - `<ai-thinking>` is now built as a ui-sdk primitive, `thinking`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - `done()` and `restart()` are `api.done()` and `api.restart()`, and fire the new `statuschange` (`{ value, reason: "imperative", source }`). Setting `status` fires nothing. `elapsed` is `api.getElapsed()`. New `default-status`.
   - The reasoning opens from ui-sdk's Collapsible instead of a native `<details>`, with `open`, `default-open`, `api.setOpen()` and `openchange`. AI agents can open it, and closed it stays findable with the browser's find in page. The parts are `summary`, `label`, `time`, `toggle` (the button), `details` and `reasoning`; `data-open` marks it open.
