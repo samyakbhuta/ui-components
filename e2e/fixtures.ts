@@ -12,12 +12,19 @@ export const test = base.extend<{ pageErrors: string[]; liveRegions: void }>({
       await page.addInitScript(() => {
         const said: string[] = [];
         (window as unknown as { announced: string[] }).announced = said;
+        // Each change is read as it was made, not when the observer runs: by then the shared region
+        // may already say something newer. Regions that are off, like the docs page's event logs,
+        // say nothing.
+        const regionOf = (node: Node) => (node instanceof Element ? node : node.parentElement)?.closest("[aria-live]:not([aria-live='off'])");
+        const note = (text: string | null | undefined) => {
+          const words = text?.trim();
+          if (words && said.at(-1) !== words) said.push(words);
+        };
         new MutationObserver((records) => {
           for (const record of records) {
-            const node = record.target;
-            const region = (node instanceof Element ? node : node.parentElement)?.closest("[aria-live]");
-            const text = region?.textContent?.trim();
-            if (text && said.at(-1) !== text) said.push(text);
+            if (!regionOf(record.target)) continue;
+            if (record.type === "characterData") note((record.target as CharacterData).data);
+            else for (const node of record.addedNodes) note(node.textContent);
           }
         }).observe(document, { subtree: true, childList: true, characterData: true });
       });
