@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
-import { settle } from "@ui-sdk/core/testing";
+import { checkServer, mount as mountPrimitive, settle } from "@ui-sdk/core/testing";
 import { createAgent } from "@ui-sdk/web/agent";
 import { expect, test, vi } from "vitest";
 import "./ai-chat-list.ts";
+import { chatList as chatListPrimitive } from "./chat-list.ts";
 import type { AiChatListElement, ChatSummary } from "./ai-chat-list.ts";
 
 const hour = 60 * 60 * 1000;
@@ -112,7 +113,8 @@ test("Rename edits the name in place: Enter saves, Escape cancels", async () => 
   await user.clear(input);
   await user.type(input, "Pasta recipe{Enter}");
 
-  expect(renamed).toHaveBeenCalledWith({ id: "week", title: "Pasta recipe" });
+  // `value` holds the new name; the old `id` and `title` stay beside it for now.
+  expect(renamed).toHaveBeenCalledWith(expect.objectContaining({ value: { id: "week", title: "Pasta recipe" }, reason: "enter-key", id: "week", title: "Pasta recipe" }));
   expect(titles()).toContain("Pasta recipe");
   expect(document.activeElement).toBe(within(list).getByRole("button", { name: "Open Pasta recipe" }));
 
@@ -146,7 +148,8 @@ test("Delete asks first, then removes the chat and moves focus to a neighbour", 
   await vi.waitFor(() => expect(deleted).toHaveBeenCalledWith("yesterday"));
   expect(titles()).toEqual(["Web components", "Recipe", "Trip ideas"]);
   await vi.waitFor(() => expect(document.activeElement).toBe(within(list).getByRole("button", { name: "Open Recipe" })));
-  expect(list.querySelector("[role='status']")!.textContent).toBe("Deleted “Haiku”");
+  // Read out through ui-sdk's shared live region.
+  await vi.waitFor(() => expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).toContain("Deleted “Haiku”"));
 });
 
 test("an agent can't delete a chat on its own: the person is asked first", async () => {
@@ -188,7 +191,7 @@ test("an agent can rename a chat: the name it sets is saved", async () => {
   await vi.waitFor(() => expect(within(list).getByRole("textbox", { name: "Chat name" })).toBeDefined());
   const result = await agent.act({ steps: [{ ref: "Chat name", action: "setValue", args: ["Poems"] }] });
   expect(result.ok, result.error?.message).toBe(true);
-  await vi.waitFor(() => expect(renamed).toHaveBeenCalledWith({ id: "yesterday", title: "Poems" }));
+  await vi.waitFor(() => expect(renamed).toHaveBeenCalledWith(expect.objectContaining({ value: { id: "yesterday", title: "Poems" }, reason: "agent", source: "agent" })));
   expect(titles()).toContain("Poems");
   expect(within(list).queryByRole("textbox", { name: "Chat name" })).toBeNull();
 });
@@ -233,4 +236,77 @@ test("a chat can show a status, like one waiting on an answer, read after its ti
   expect(waiting.querySelector("[data-part='status']")!.textContent).toBe("Needs your answer");
   expect(within(list).getByRole("button", { name: "Open Recipe" }).hasAttribute("aria-describedby")).toBe(false);
   expect(list.querySelectorAll("[data-part='item'][data-status]")).toHaveLength(1);
+});
+
+test("each row's options open as a sheet on small touch screens, and as a menu elsewhere", async () => {
+  const { list } = await mount();
+  for (const menu of list.querySelectorAll("ui-menu")) expect(menu.getAttribute("presentation")).toBe("auto");
+});
+
+test("renames and deletions show at once and survive other changes; a new list starts over", async () => {
+  const { list, titles } = await mount();
+  expect(list.api.rename("week", "Pasta")).toBe(true);
+  expect(list.api.rename("week", "Pasta")).toBe(false);
+  await settle();
+  expect(titles()).toContain("Pasta");
+  list.strings = { newChat: "Start" };
+  list.selected = "week";
+  await settle();
+  expect(titles()).toContain("Pasta");
+  expect(list.api.getChats().find((chat) => chat.id === "week")!.title).toBe("Pasta");
+  // Setting chats again shows exactly what was set.
+  list.chats = [{ id: "only", title: "Only one" }];
+  await settle();
+  expect(titles()).toEqual(["Only one"]);
+});
+
+test("what each action reports, and cancelling a rename keeps the name", async () => {
+  const { list, titles } = await mount();
+  const seen: string[] = [];
+  for (const type of ["chatselect", "chatnew", "chatrename", "chatexport", "chatdelete"] as const) {
+    list.addEventListener(type, (event) => seen.push(`${type}:${JSON.stringify(event.detail.value)}:${event.detail.reason}`));
+  }
+  list.api.select("week");
+  list.api.newChat();
+  list.api.exportChat("week");
+  list.addEventListener("chatrename", (event) => event.preventDefault(), { once: true });
+  expect(list.api.rename("week", "Nope")).toBe(false);
+  expect(list.api.remove("week")).toBe(true);
+  await settle();
+  expect(seen).toEqual([
+    'chatselect:"week":imperative',
+    'chatnew:null:imperative',
+    'chatexport:"week":imperative',
+    'chatrename:{"id":"week","title":"Nope"}:imperative',
+    'chatdelete:"week":imperative',
+  ]);
+  expect(titles()).not.toContain("Recipe");
+});
+
+test("the primitive renders on a server, and reports a deletion", async () => {
+  const chats = [{ id: "a", title: "A" }];
+  checkServer(chatListPrimitive, { chats }, "<root></root>");
+  const removed: string[] = [];
+  const view = mountPrimitive(chatListPrimitive, { chats, onDelete: (id) => removed.push(id) }, "<root></root>");
+  try {
+    expect(view.part("root")!.hasAttribute("data-empty")).toBe(false);
+    expect(view.api.remove("a")).toBe(true);
+    await view.settle();
+    expect(removed).toEqual(["a"]);
+    expect(view.part("root")!.hasAttribute("data-empty")).toBe(true);
+    expect(view.announced).toContain("Deleted “A”");
+  } finally {
+    view.unmount();
+  }
+});
+
+test("a page that changes its own array and sets it again sees the change", async () => {
+  const { list, titles } = await mount();
+  const mine: ChatSummary[] = [{ id: "a", title: "First" }];
+  list.chats = mine;
+  await settle();
+  mine.push({ id: "b", title: "Second" });
+  list.chats = mine;
+  await settle();
+  expect(titles()).toEqual(["First", "Second"]);
 });

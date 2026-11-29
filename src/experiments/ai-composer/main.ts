@@ -896,8 +896,8 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
 list.chats = [{ id: "haiku", title: "A haiku", status: "Needs your answer" }] // shown under the title, like for a chat waiting on you
 list.href = (chat) => \`#chat/\${chat.id}\` // optional: chats become links
 list.addEventListener("chatnew", startNewChat)
-list.addEventListener("chatrename", (event) => saveTitle(event.detail.id, event.detail.title))
-list.addEventListener("chatdelete", (event) => removeChat(event.detail.id))`,
+list.addEventListener("chatrename", (event) => saveTitle(event.detail.value.id, event.detail.value.title))
+list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
     setup: (root) => {
       const list = root.querySelector<HTMLElementTagNameMap["ai-chat-list"]>(".sample-chats")!;
       const now = Date.now();
@@ -909,11 +909,11 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.id))`,
         { id: "trip", title: "Trip ideas for the team offsite", updatedAt: now - 40 * dayLength },
       ];
       let count = 0;
-      list.addEventListener("chatselect", (event) => (list.selected = event.detail.id));
+      list.addEventListener("chatselect", (event) => (list.selected = event.detail.value));
       list.addEventListener("chatnew", () => {
         count += 1;
         const id = `new-${count}`;
-        list.chats = [{ id, title: `New chat ${count}`, updatedAt: Date.now() }, ...list.chats];
+        list.chats = [{ id, title: `New chat ${count}`, updatedAt: Date.now() }, ...list.api.getChats()];
         list.selected = id;
       });
     },

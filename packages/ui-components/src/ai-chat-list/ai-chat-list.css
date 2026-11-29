@@ -207,6 +207,22 @@
     background: var(--_ai-chat-list-current);
   }
 
+  /* On a small touch screen the menu is a sheet from the bottom: square bottom corners, room for
+     the home bar, and rows tall enough to tap. ui-sdk slides it; only its look is ours. */
+  ai-chat-list [data-part="popup"][data-presentation="sheet"] {
+    border-bottom: 0;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  ai-chat-list [data-part="popup"][data-presentation="sheet"] [data-slot="menu-item"] {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+
   /* Readable on the highlighted row too: 4.5:1 or more in light and dark. */
   ai-chat-list [data-slot="menu-item"][data-action="delete"] {
     color: #a60000;

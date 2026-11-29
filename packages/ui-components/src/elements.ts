@@ -279,6 +279,8 @@ export interface AiChatListProps {
   actions?: ChatListAction[] | string;
   href?: (chat: ChatSummary) => string;
   strings?: Partial<ChatListStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 /** Each tag's element class, props and events. */

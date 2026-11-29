@@ -1301,14 +1301,15 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     void newChat();
   });
   list.addEventListener("chatrename", (event) => {
-    store.rename(event.detail.id, event.detail.title);
-    if (event.detail.id === current.id) current.title = event.detail.title;
+    const { id, title } = event.detail.value;
+    store.rename(id, title);
+    if (id === current.id) current.title = title;
     refreshList();
     showTitle();
   });
-  list.addEventListener("chatexport", (event) => exportChat(event.detail.id === current.id ? current : store.get(event.detail.id)));
+  list.addEventListener("chatexport", (event) => exportChat(event.detail.value === current.id ? current : store.get(event.detail.value)));
   list.addEventListener("chatdelete", (event) => {
-    const { id } = event.detail;
+    const id = event.detail.value;
     store.remove(id);
     if (id === current.id) {
       void settleReply().then(() => {
