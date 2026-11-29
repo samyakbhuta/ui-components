@@ -106,30 +106,63 @@ test.describe("on the docs page", () => {
     await expect(viewer).toHaveAccessibleName("sales-by-quarter.svg");
     await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
     await expect(viewer.locator("[data-part='viewer-position']")).toHaveText("1 of 2");
-    // Full size: far bigger than the thumbnail, and inside the window.
-    const box = (await viewer.getByRole("img", { name: "sales-by-quarter.svg" }).boundingBox())!;
+    // The images are the slides of a carousel. Full size: far bigger than the thumbnail, and inside the window.
+    const images = viewer.getByRole("region", { name: "Images" });
+    // Paging waits for the carousel to measure its slides, once the dialog shows.
+    await expect.poll(() => images.evaluate((carousel) => (carousel as HTMLElement & { api: { getPageCount(): number | null } }).api.getPageCount())).toBe(2);
+    const box = (await images.getByRole("img", { name: "sales-by-quarter.svg" }).boundingBox())!;
     expect(box.height).toBeGreaterThan(400);
     expect(box.y + box.height).toBeLessThanOrEqual(900);
 
+    // Right steps on from anywhere in the viewer, here from Close. Only the image showing can be reached.
     await page.keyboard.press("ArrowRight");
-    await expect(viewer.locator("[data-part='viewer-image']")).toHaveAccessibleName("share-by-region.svg");
     await expect(viewer).toHaveAccessibleName("share-by-region.svg");
     await expect(viewer.locator("[data-part='viewer-position']")).toHaveText("2 of 2");
-    await expect(viewer.getByRole("button", { name: "Next image" })).toBeDisabled();
+    await expect(images.getByRole("img", { name: "share-by-region.svg" })).toBeVisible();
+    // The slide out of view is inert, so Tab and screen readers skip it.
+    await expect(images.locator("[data-part='viewer-item']").first()).toHaveAttribute("inert", "");
+    // At the end the arrow says it's disabled, and stays where focus can reach it.
+    await expect(viewer.getByRole("button", { name: "Next image" })).toHaveAttribute("aria-disabled", "true");
     await viewer.getByRole("button", { name: "Previous image" }).click();
     await expect(viewer.locator("[data-part='viewer-position']")).toHaveText("1 of 2");
-    await expect(viewer.getByRole("button", { name: "Next image" })).toBeFocused();
-    await page.keyboard.press("Enter");
+    await expect(viewer).toHaveAccessibleName("sales-by-quarter.svg");
+    await expect(viewer.getByRole("button", { name: "Previous image" })).toBeFocused();
+    await expect(viewer.getByRole("button", { name: "Previous image" })).toHaveAttribute("aria-disabled", "true");
+
+    // In the images themselves, the carousel's own arrow keys page.
+    await images.locator("[data-part='viewer-viewport']").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.locator("[data-part='viewer-position']")).toHaveText("2 of 2");
 
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(files.getByRole("button", { name: "View share-by-region.svg" })).toBeFocused();
 
-    // A press on the dark space around the image closes it too.
+    // A press on the dark space around the image closes it too, beside the arrows or beside the image.
     await files.getByRole("button", { name: "View sales-by-quarter.svg" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.mouse.click(20, 450);
     await expect(page.getByRole("dialog")).toHaveCount(0);
+    await files.getByRole("button", { name: "View sales-by-quarter.svg" }).click();
+    await expect.poll(() => images.evaluate((carousel) => (carousel as HTMLElement & { api: { getPageCount(): number | null } }).api.getPageCount())).toBe(2);
+    await expect(viewer).toHaveCSS("opacity", "1");
+    const stage = (await page.getByRole("dialog").locator("[data-part='viewer-viewport']").boundingBox())!;
+    await page.mouse.click(stage.x + 8, stage.y + stage.height / 2);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("right to left, Left steps on to the next image", async ({ page }) => {
+    const section = page.locator("#message-states");
+    await section.locator(".with-files").evaluate((message) => message.setAttribute("dir", "rtl"));
+    await section.getByRole("button", { name: "View sales-by-quarter.svg" }).click();
+    const viewer = page.getByRole("dialog");
+    await expect(viewer.getByRole("button", { name: "Close" })).toBeFocused();
+    const images = viewer.getByRole("region", { name: "Images" });
+    await expect.poll(() => images.evaluate((carousel) => (carousel as HTMLElement & { api: { getPageCount(): number | null } }).api.getPageCount())).toBe(2);
+    await page.keyboard.press("ArrowLeft");
+    await expect(viewer).toHaveAccessibleName("share-by-region.svg");
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer).toHaveAccessibleName("sales-by-quarter.svg");
   });
 
   test("a file with an address opens in a new tab", async ({ page }) => {
@@ -168,8 +201,9 @@ test.describe("on the docs page", () => {
     await page.locator("#message-states").getByRole("button", { name: "View sales-by-quarter.svg" }).click();
     const viewer = page.getByRole("dialog");
     await expect(viewer).toBeVisible();
+    await expect(viewer.getByRole("img", { name: "sales-by-quarter.svg" })).toBeVisible();
     for (const part of ["viewer-image", "viewer-close", "viewer-previous", "viewer-next"]) {
-      const box = (await viewer.locator(`[data-part='${part}']`).boundingBox())!;
+      const box = (await viewer.locator(`[data-part='${part}']`).first().boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(375);
       expect(box.y + box.height).toBeLessThanOrEqual(700);

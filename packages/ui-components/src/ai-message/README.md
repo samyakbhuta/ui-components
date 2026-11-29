@@ -128,7 +128,7 @@ Image attachments show only from `http:`, `https:`, `blob:` and image `data:` ad
 
 #### Seeing an image full size
 
-Each image shows as a small thumbnail. Clicking it opens the image as large as fits, over the page, with its name and a Close button. If the message has more than one image, arrows step through them, with "2 of 3" between, and so do the Left and Right arrow keys. Escape, Close or a click on the dark space around the image closes it, and keyboard users land back on the thumbnail of the image they last looked at. The viewer is a ui-sdk Dialog.
+Each image shows as a small thumbnail. Clicking it opens the image as large as fits, over the page, with its name and a Close button. If the message has more than one image, they're the slides of a ui-sdk Carousel: arrows step through them, with "2 of 3" beside the name, and so do the Left and Right arrow keys, a swipe, or a drag with the mouse. Escape, Close or a click on the dark space around the image closes it, and keyboard users land back on the thumbnail of the image they last looked at. The viewer is a ui-sdk Dialog, built afresh each time it opens.
 
 #### Opening a file
 
@@ -257,8 +257,9 @@ chat.strings = { message: { closeViewer: "Fermer", previousImage: "Image précé
 | `fileSize(bytes)` | `512 B`, `24 KB` or `2.3 MB` |
 | `viewImage(name)` | `View chart.png`: what screen readers say for an image's thumbnail |
 | `openFile(name)` | `Open report.pdf in a new tab`: what screen readers say for a file link, also its tooltip |
+| `images` | `Images`: the name of the image viewer's carousel, said by screen readers |
 | `previousImage`, `nextImage` | `Previous image`, `Next image`: the image viewer's arrows, said by screen readers |
-| `imagePosition(index, count)` | `2 of 3`: shown between the image viewer's arrows |
+| `imagePosition(index, count)` | `2 of 3`: shown beside the image's name in the viewer, and each image's name as a slide |
 | `closeViewer` | `Close`: the image viewer's close button, said by screen readers |
 | `quoted` | `Quoted:`: said before each quote, for screen readers |
 | `goToQuote` | `Show where this was said`: a quote button's tooltip |
@@ -295,7 +296,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage`, `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
 
 ## Accessibility
 
@@ -304,8 +305,10 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - Previous and Next sit in a group named for the version showing, like "Version 2 of 3". At either end the arrow that can't go further says it's disabled with `aria-disabled`, and stays where the arrow keys reach it, so focus stays put.
 - An error is announced once when it's set, through ui-sdk's shared live region. Its colour isn't the only cue: it has an icon and a border, and the text says what went wrong.
 - Attachments are a list named "Attachments". Each image is a button named "View" and its file name, and a file with an address is a link named "Open" and its file name "in a new tab".
-- The image viewer is a modal dialog named by the file name. Focus starts on Close and stays inside until it closes, then returns to the thumbnail of the image last shown. The image's alternative text is its file name. "2 of 3" is read out as it changes. The arrows are named "Previous image" and "Next image", are disabled at either end, and move focus to the other one there. In right-to-left text, Left and Right swap, and so do the arrows' icons.
-- Thumbnails and the viewer's arrows are ui-sdk Buttons, so AI agents can open an image (`{ ref: "View chart.png", action: "press" }`) and step through them too.
+- The image viewer is a modal dialog named by the file name of the image showing. Focus starts on Close and stays inside until it closes, then returns to the thumbnail of the image last shown. The image's alternative text is its file name.
+- The images are a ui-sdk Carousel named "Images". Each image is a slide labelled by where it is, like "2 of 3", and the carousel tells screen readers which one came in. Images out of view are `inert`, so Tab and the virtual cursor only reach the one showing.
+- The arrows are named "Previous image" and "Next image". At either end the arrow that can't go further says it's disabled with `aria-disabled`, and stays focused. Left and Right page from anywhere in the viewer. In right-to-left text they swap, and so do the arrows' icons.
+- Thumbnails are ui-sdk Buttons, and the images a ui-sdk Carousel, so AI agents can open an image (`{ ref: "View chart.png", action: "press" }`) and page through them with the carousel's `next`, `previous` and `setPage`.
 - The time is a `<time>` element, so screen readers read "5 minutes ago" with the message, even while it's faded out. It isn't part of what [`<ai-transcript>`](../ai-transcript/README.md) reads out when a reply finishes. With Reduce motion on, it appears without fading. In Windows high contrast mode it always shows.
 - Each quote starts with "Quoted:" for screen readers. One that can take you to where it was said is a button, named "Quoted:" and its words.
 - While streaming, the message is `aria-busy`. The caret is drawn in CSS, so it isn't read out, and it doesn't blink with Reduce motion turned on.

@@ -550,30 +550,24 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* The images are the slides of a ui-sdk Carousel, with Previous and Next either side. */
   ai-message [data-part="viewer-stage"] {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.5rem;
     align-items: center;
-    justify-items: center;
     min-height: 0;
     padding-top: 0.75rem;
-    /* Presses on the dark space around the image fall through to the backdrop, which closes the viewer. */
+    /* Presses beside the arrows fall through to the backdrop, which closes the viewer. */
     pointer-events: none;
   }
 
-  ai-message [data-part="viewer-stage"] > * {
+  ai-message [data-part="viewer-stage"] :is([data-part="viewer-viewport"], [data-button]) {
     pointer-events: auto;
   }
 
-  ai-message [data-part="viewer-image"] {
-    grid-column: 2;
-    max-width: 100%;
-    max-height: 100%;
-    min-height: 0;
-    object-fit: contain;
-    border-radius: 0.5rem;
-    background: white;
+  ai-message [data-part="viewer-stage"] > :is(ui-carousel-previous, ui-carousel-next) {
+    display: contents;
   }
 
   ai-message [data-part="viewer-previous"] {
@@ -582,6 +576,41 @@
 
   ai-message [data-part="viewer-next"] {
     grid-column: 3;
+  }
+
+  ai-message [data-part="viewer-viewport"] {
+    grid-column: 2;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 0;
+    scrollbar-width: none;
+  }
+
+  ai-message [data-part="viewer-images"] {
+    height: 100%;
+  }
+
+  /* A press on the dark space around an image closes the viewer. */
+  ai-message [data-part="viewer-item"] {
+    display: grid;
+    flex: 0 0 100%;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0.25rem;
+  }
+
+  ai-message [data-part="viewer-image"] {
+    max-width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    background: white;
+    /* Dragging an image moves the carousel, not a copy of the picture. */
+    -webkit-user-drag: none;
+    user-select: none;
   }
 
   ai-message [data-part="viewer-content"] [data-button] {
@@ -593,7 +622,7 @@
     color: white;
   }
 
-  ai-message [data-part="viewer-content"] [data-button]:hover:not(:disabled) {
+  ai-message [data-part="viewer-content"] [data-button]:hover:not(:disabled, [data-disabled]) {
     background: color-mix(in srgb, white 26%, transparent);
     color: white;
   }
@@ -603,7 +632,9 @@
     outline-offset: 2px;
   }
 
-  ai-message [data-part="viewer-content"] [data-button]:disabled {
+  /* At either end an arrow stays focusable, and says it's disabled. */
+  ai-message [data-part="viewer-content"] [data-button]:is(:disabled, [data-disabled]) {
+    cursor: default;
     background: color-mix(in srgb, white 14%, transparent);
     color: white;
     opacity: 0.35;

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `<ai-message>`'s image viewer shows the message's images as the slides of a ui-sdk Carousel, inside its Dialog, so they can also be swiped or dragged. Each slide is labelled by where it is, like "2 of 3", images out of view are `inert`, and agents page them with the carousel's `next`, `previous` and `setPage`. At either end an arrow stays focused with `aria-disabled`, instead of focus moving to the other one. The viewer is built afresh each time it opens. New parts `viewer-viewport`, `viewer-images` and `viewer-item`, and a new word, `images`, for the carousel's name.
 - `<ai-message>` is now built as a ui-sdk primitive, `message`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`. `value` is the action for `messageaction`, the rating for `messagefeedback`, the version for `messageversion`, the text for `messagecomplete`, and `{ attachment, index, kind }` or `{ quote, index }` for `attachmentopen` and `quoteopen`. The text is `message.text`. Like ui-sdk's events, they don't bubble: listen on the message, or with `{ capture: true }` on the transcript. `messagecomplete` now comes once what's left has rendered.
   - Copy, Retry, Edit, the version arrows and the ratings are one ui-sdk Toolbar named "Message actions", with one tab stop and arrow keys between them. At either end a version arrow stays focusable with `aria-disabled`.
