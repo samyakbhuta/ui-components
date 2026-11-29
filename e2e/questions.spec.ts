@@ -1,10 +1,12 @@
-import { contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
+import { announced, contrastRatio, examplesSettled, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
 test.describe("on the docs page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/experiments/ai-composer.html");
+    // The examples above this one grow the page as they finish; clicks wait for that.
+    await examplesSettled(page);
   });
 
   test("a tap moves on by itself; keys don't; Send sends all, and the summary takes focus", async ({ page }) => {
@@ -15,9 +17,17 @@ test.describe("on the docs page", () => {
     await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
     const position = set.locator("[data-part='position']");
     await expect(position).toHaveText("1 of 3");
-    // The carousel slides to each question. A person sees it move; the test waits until it has
-    // stopped, so a click doesn't land where a button was a moment ago.
-    const showing = (index: number) => expect(set.locator("ui-carousel-item").nth(index)).toBeInViewport({ ratio: 0.99 });
+    // The carousel slides to each question, springing into place. A person sees it move; the test
+    // waits until the slide is at rest (its progress is 0) before clicking in it. Buttons are
+    // pressed with Enter: Playwright scrolls a button into view before a click, and the carousel's
+    // snapping can move it back between the press and the release.
+    const showing = async (index: number) => {
+      const slide = set.locator("ui-carousel-item").nth(index);
+      await expect(slide).toBeInViewport({ ratio: 0.99 });
+      await expect
+        .poll(() => slide.evaluate((element) => Math.abs(parseFloat(getComputedStyle(element).getPropertyValue("--carousel-item-progress")) || 0)))
+        .toBeLessThan(0.0005);
+    };
 
     // A tap on a single choice moves on.
     await set.getByRole("radio", { name: "A parent" }).click();
@@ -28,15 +38,15 @@ test.describe("on the docs page", () => {
     await set.getByRole("checkbox", { name: "Books" }).click();
     await set.getByRole("checkbox", { name: "Gardening" }).click();
     await expect(position).toHaveText("2 of 3");
-    await set.getByRole("button", { name: "Continue" }).click();
+    await set.getByRole("button", { name: "Continue" }).press("Enter");
     await expect(position).toHaveText("3 of 3");
     await showing(2);
     // Focus follows into the question it moved to.
     await expect(set.getByRole("radio", { name: "Under £20" })).toBeFocused();
 
     // By keyboard: back with the arrow, the answer is kept, arrow keys choose without moving on.
-    await set.getByRole("button", { name: "Previous question" }).click();
-    await set.getByRole("button", { name: "Previous question" }).click();
+    await set.getByRole("button", { name: "Previous question" }).press("Enter");
+    await set.getByRole("button", { name: "Previous question" }).press("Enter");
     await expect(position).toHaveText("1 of 3");
     await showing(0);
     await expect(set.getByRole("radio", { name: "A parent" })).toBeChecked();
@@ -46,21 +56,21 @@ test.describe("on the docs page", () => {
     await page.waitForTimeout(700);
     await expect(position).toHaveText("1 of 3");
 
-    await set.getByRole("button", { name: "Next question" }).click();
-    await set.getByRole("button", { name: "Next question" }).click();
+    await set.getByRole("button", { name: "Next question" }).press("Enter");
+    await set.getByRole("button", { name: "Next question" }).press("Enter");
     await expect(position).toHaveText("3 of 3");
     await showing(2);
     await set.getByRole("radio", { name: "£20 to £50" }).click();
-    await set.getByRole("button", { name: "Send answers" }).click();
+    await set.getByRole("button", { name: "Send answers" }).press("Enter");
 
     const log = page.locator("#questions .event-log");
     await expect(log).toHaveText(/^answerschange /);
-    for (const piece of ['"value":[{"value":"A child"', '"reason":"press"', '"source":"mouse"']) await expect(log).toContainText(piece);
+    for (const piece of ['"value":[{"value":"A child"', '"reason":"press"', '"source":"keyboard"']) await expect(log).toContainText(piece);
     const summary = set.locator("[data-part='summary']");
     await expect(summary).toBeFocused();
     await expect(summary.locator("dd")).toHaveText(["A child", "Books, Gardening", "£20 to £50"]);
     await expect(set.getByRole("radio")).toHaveCount(0);
-    await expect(page.locator("[aria-live]").filter({ hasText: "Sent 3 answers" })).toHaveCount(1);
+    await expect.poll(() => announced(page)).toContain("Sent 3 answers");
   });
 
   test("the carousel pages with its arrows, a drag and code, and keeps the questions out of view inert", async ({ page }) => {
@@ -101,14 +111,14 @@ test.describe("on the docs page", () => {
   test("Send with a question unanswered goes back to it, says so, and focuses it", async ({ page }) => {
     const set = page.locator("#questions ai-questions");
     const position = set.locator("[data-part='position']");
-    await set.getByRole("button", { name: "Next question" }).click();
-    await set.getByRole("button", { name: "Next question" }).click();
+    await set.getByRole("button", { name: "Next question" }).press("Enter");
+    await set.getByRole("button", { name: "Next question" }).press("Enter");
     await expect(position).toHaveText("3 of 3");
     await set.getByRole("radio", { name: "Over £50" }).click();
-    await set.getByRole("button", { name: "Send answers" }).click();
+    await set.getByRole("button", { name: "Send answers" }).press("Enter");
     await expect(position).toHaveText("1 of 3");
     await expect(set.getByRole("radio", { name: "A friend" })).toBeFocused();
-    await expect(page.locator("[aria-live]").filter({ hasText: "Question 1 still needs an answer." })).toHaveCount(1);
+    await expect.poll(() => announced(page)).toContain("Question 1 still needs an answer.");
     await expect(set).not.toHaveAttribute("answered");
   });
 

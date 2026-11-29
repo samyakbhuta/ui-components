@@ -102,14 +102,19 @@
 
   /* The plan itself, once opened: Markdown, scrolling within the card when long. */
   ai-plan [data-part="plan"] {
-    margin-top: 0.75rem;
     max-height: var(--_ai-plan-max-height);
     overflow: auto;
+    line-height: 1.55;
+  }
+
+  /* Its box only while open: closed, hidden="until-found" keeps it laid out for find in page, and
+     its margin, padding and border would still take room. */
+  ai-plan [data-part="plan"]:not([hidden]) {
+    margin-top: 0.75rem;
     padding: 0.25rem 0.875rem;
     border: 1px solid var(--_ai-plan-border);
     border-radius: 0.5rem;
     background: var(--_ai-plan-background);
-    line-height: 1.55;
   }
 
   ai-plan [data-part="plan"]:focus-visible {

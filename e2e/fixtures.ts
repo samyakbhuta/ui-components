@@ -4,7 +4,27 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
  * Every test fails on an uncaught error, a console error or a dialog. A dialog would also mean
  * a reply's text ran as script, so this guards the Markdown renderer on every page.
  */
-export const test = base.extend<{ pageErrors: string[] }>({
+export const test = base.extend<{ pageErrors: string[]; liveRegions: void }>({
+  // ui-sdk's shared live region keeps only its latest message, and other examples on a page speak
+  // too, so every page records what its live regions said from the start. `announced` reads it.
+  liveRegions: [
+    async ({ page }, use) => {
+      await page.addInitScript(() => {
+        const said: string[] = [];
+        (window as unknown as { announced: string[] }).announced = said;
+        new MutationObserver((records) => {
+          for (const record of records) {
+            const node = record.target;
+            const region = (node instanceof Element ? node : node.parentElement)?.closest("[aria-live]");
+            const text = region?.textContent?.trim();
+            if (text && said.at(-1) !== text) said.push(text);
+          }
+        }).observe(document, { subtree: true, childList: true, characterData: true });
+      });
+      await use();
+    },
+    { auto: true },
+  ],
   pageErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -24,6 +44,29 @@ export const test = base.extend<{ pageErrors: string[] }>({
 });
 
 export { expect };
+
+/**
+ * On the docs page, waits for the examples that run as it loads (streaming replies, tool calls)
+ * to finish, and for the page to stop growing, so a click lower down doesn't land where a button
+ * was a moment before.
+ */
+export async function examplesSettled(page: Page) {
+  await expect(page.locator("ai-message[streaming], ai-tool-call[data-running]")).toHaveCount(0, { timeout: 15_000 });
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await expect
+    .poll(
+      async () => {
+        const before = await height();
+        await page.waitForTimeout(300);
+        return before === (await height());
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(true);
+}
+
+/** Everything the page's live regions have said since it loaded, in order. */
+export const announced = (page: Page) => page.evaluate(() => (window as unknown as { announced?: string[] }).announced ?? []);
 
 /**
  * Stands in for the browser's speech recognition: it "hears" one phrase, then stops.

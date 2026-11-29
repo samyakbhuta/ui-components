@@ -1,4 +1,4 @@
-import { contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
+import { announced, contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -30,7 +30,7 @@ test.describe("on the docs page", () => {
     await expect(question.locator("[data-part='answer']")).toBeFocused();
     await expect(send).toBeHidden();
     // Read out through ui-sdk's shared live region.
-    await expect(page.locator("[aria-live]").filter({ hasText: "Answered: Porto" })).toHaveCount(1);
+    await expect.poll(() => announced(page)).toContain("Answered: Porto");
 
     // Reset demo shows once something is answered, and puts focus back on the first choice.
     const reset = page.locator("#question").getByRole("button", { name: "Reset demo" });

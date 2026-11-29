@@ -83,10 +83,15 @@
 
   ai-thinking [data-part="reasoning"] {
     display: block;
+    white-space: pre-wrap;
+  }
+
+  /* Its box only while open: closed, hidden="until-found" keeps it laid out for find in page, and
+     its margin and border would still take room. */
+  ai-thinking [data-part="reasoning"]:not([hidden]) {
     margin: 0.5rem 0 0;
     padding-inline-start: 0.75rem;
     border-inline-start: 2px solid color-mix(in srgb, CanvasText 20%, Canvas);
-    white-space: pre-wrap;
   }
 
   @keyframes ai-thinking-shimmer {

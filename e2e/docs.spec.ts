@@ -172,6 +172,12 @@ test("closed reasoning and a closed plan stay findable with find in page: hidden
     // The browser can only search a closed panel that's still laid out, with its content skipped.
     await expect(panel).not.toHaveCSS("display", "none");
     await expect(panel).toHaveCSS("content-visibility", "hidden");
+    // Laid out, but taking no room: no margin, padding or border while it's closed.
+    const room = await panel.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [element.getBoundingClientRect().height, style.marginTop, style.marginBottom, style.borderTopWidth];
+    });
+    expect(room).toEqual([0, "0px", "0px", "0px"]);
   }
   // Keyboard: the summary opens the reasoning, which then shows.
   const thinking = example(page, "thinking").locator("ai-thinking").nth(2);

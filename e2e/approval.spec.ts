@@ -1,4 +1,4 @@
-import { contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
+import { announced, contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -27,7 +27,7 @@ test.describe("on the docs page", () => {
     await expect(decision).toHaveText("Denied. Instead, you suggested: “Only clear dist/cache”");
     await expect(decision).toBeFocused();
     // Read out through ui-sdk's shared live region.
-    await expect(page.locator("[aria-live]").filter({ hasText: "Denied. Instead, you suggested: “Only clear dist/cache”" })).toHaveCount(1);
+    await expect.poll(() => announced(page)).toContain("Denied. Instead, you suggested: “Only clear dist/cache”");
     await expect(approval.getByRole("button")).toHaveCount(0);
 
     const reset = page.locator("#approval").getByRole("button", { name: "Reset demo" });
