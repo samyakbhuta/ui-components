@@ -96,7 +96,7 @@ function logEvents(root: HTMLElement) {
     "messageversion",
     "attachmentopen",
     "answerchange",
-    "questionsanswer",
+    "answerschange",
     "decisionchange",
     "openchange",
     "noticeaction",
@@ -671,11 +671,11 @@ question.answer = savedAnswer // shows a saved answer, like when a chat opens ag
   { question: "What do they enjoy?", options: ["Books", "Cooking", "Games", "Gardening"], multiple: true, max: 2 },
   { question: "What's your budget?", options: ["Under £20", "£20 to £50", "Over £50"], skippable: true },
 ]
-questions.addEventListener("questionsanswer", (event) => console.log(event.detail.answers))`,
+questions.addEventListener("answerschange", (event) => console.log(event.detail.value))`,
     setup: (root) => {
       const set = root.querySelector<HTMLElementTagNameMap["ai-questions"]>(".gift-questions")!;
       set.questions = giftQuestions;
-      resetDemo(root, "ai-questions[answered]", ["questionsanswer"], () => {
+      resetDemo(root, "ai-questions[answered]", ["answerschange"], () => {
         set.questions = giftQuestions;
         return set.querySelector<HTMLElement>("[role='radio']");
       });
@@ -1005,9 +1005,10 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.id))`,
 <ai-thinking timer data-finishes-after="3s">Weighing two approaches. Picking the simpler one.</ai-thinking>
 <ai-thinking class="reduced-motion-preview"></ai-thinking>`,
     setup: (root) => {
-      // This one finishes after 3 seconds, leaving "Thought for 3s".
+      // This one finishes 3 seconds after it started, leaving "Thought for 3s", however long the
+      // examples before it took to set up: its clock started when the page's examples went in.
       const finishing = root.querySelector<HTMLElementTagNameMap["ai-thinking"]>("[data-finishes-after]")!;
-      setTimeout(() => finishing.done(), 3000);
+      setTimeout(() => finishing.done(), Math.max(0, 3000 - finishing.elapsed));
     },
   },
 ];
