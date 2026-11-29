@@ -13,6 +13,9 @@ const html = (source: string) => {
   return host.innerHTML;
 };
 
+/** What ui-sdk's shared live region says, where `announce` writes for screen readers, 100ms after it's asked. */
+const announced = () => [...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ");
+
 async function mount(markup: string, setup?: (message: AiMessageElement) => void) {
   document.body.insertAdjacentHTML("beforeend", markup);
   const message = document.body.lastElementChild as AiMessageElement;
@@ -89,13 +92,44 @@ test("deep nesting is capped, so a hostile reply can't hang the page", () => {
 test("an assistant message renders Markdown, a user message plain text", async () => {
   const assistant = await mount("<ai-message>**Hi** there</ai-message>");
   expect(assistant.body().innerHTML).toBe("<p><strong>Hi</strong> there</p>");
-  expect(assistant.message.from).toBe("assistant");
+  // Unset reads back undefined, and means an assistant's message.
+  expect(assistant.message.from).toBeUndefined();
+  expect(within(assistant.message).getByRole("button", { name: "Retry" })).toBeTruthy();
 
   const user = await mount('<ai-message from="user"></ai-message>', (message) => (message.text = "**literally**\n\nTwo"));
   expect(user.body().innerHTML).toBe("<p>**literally**</p><p>Two</p>");
 
   user.message.format = "markdown";
   expect(user.body().innerHTML).toBe("<p><strong>literally</strong></p><p>Two</p>");
+});
+
+test("what's set before it's on the page is kept, and setting strings later keeps it all", async () => {
+  const message = document.createElement("ai-message");
+  message.text = "Kept **text**";
+  message.time = new Date();
+  message.versions = 2;
+  message.feedback = "good";
+  message.setAttribute("actions", "copy retry feedback");
+  document.body.append(message);
+  await settle();
+  const body = message.querySelector("[data-part='body']")!;
+  expect(body.textContent).toBe("Kept text");
+  expect(message.versions).toBe(2);
+  expect(message.version).toBe(2);
+  expect(message.time).toBeInstanceOf(Date);
+
+  const paragraph = body.firstElementChild;
+  const toolbar = message.querySelector("[data-part='actions']");
+  message.strings = { copy: "Copier" };
+  await settle();
+  expect(message.text).toBe("Kept **text**");
+  expect(message.feedback).toBe("good");
+  expect(within(message).getByRole("button", { name: "Good response" }).getAttribute("aria-pressed")).toBe("true");
+  expect(within(message).getByRole("button", { name: "Copier" })).toBeTruthy();
+  // The same toolbar, and the text isn't rebuilt by words it doesn't use.
+  expect(message.querySelector("[data-part='actions']")).toBe(toolbar);
+  expect(body.firstElementChild).toBe(paragraph);
+  message.remove();
 });
 
 test("text written inside indented HTML is dedented before rendering", async () => {
@@ -109,8 +143,9 @@ test("text written inside indented HTML is dedented before rendering", async () 
 test("streamed text renders once a frame, keeps finished blocks, and fires messagecomplete", async () => {
   const { message, body } = await mount("<ai-message streaming></ai-message>");
   const complete = vi.fn();
-  message.addEventListener("messagecomplete", complete);
+  message.addEventListener("messagecomplete", (event) => complete(event.detail.value));
   expect(message.getAttribute("aria-busy")).toBe("true");
+  expect(message.hasAttribute("data-streaming")).toBe(true);
   expect((message.querySelector("[data-part='actions']") as HTMLElement).hidden).toBe(true);
 
   message.appendText("First paragraph.\n\nSec");
@@ -122,11 +157,30 @@ test("streamed text renders once a frame, keeps finished blocks, and fires messa
 
   message.appendText(" paragraph.");
   message.done();
+  expect(complete).not.toHaveBeenCalled();
+  await settle();
   expect(body().firstElementChild).toBe(first);
   expect(body().lastElementChild!.textContent).toBe("Second paragraph.");
   expect(message.hasAttribute("aria-busy")).toBe(false);
   expect((message.querySelector("[data-part='actions']") as HTMLElement).hidden).toBe(false);
-  expect(complete).toHaveBeenCalledOnce();
+  expect(complete).toHaveBeenCalledExactlyOnceWith("First paragraph.\n\nSecond paragraph.");
+
+  // Setting another attribute doesn't start it streaming again, though the attribute is still there.
+  message.setAttribute("model", "Sonnet 5.5");
+  await settle();
+  expect(message.streaming).toBe(false);
+  expect(message.hasAttribute("data-streaming")).toBe(false);
+});
+
+test("appendText and done stay on the element, as the starters use them, and on api", async () => {
+  const { message, body } = await mount("<ai-message></ai-message>", (message) => (message.streaming = true));
+  message.appendText("Hello");
+  message.api.appendText(" there");
+  message.done();
+  expect(body().textContent).toBe("Hello there");
+  expect(message.streaming).toBe(false);
+  message.api.fail("Oops");
+  expect(message.error).toBe("Oops");
 });
 
 test("Copy copies the source, says so, and can be taken over", async () => {
@@ -138,15 +192,32 @@ test("Copy copies the source, says so, and can be taken over", async () => {
   await user.click(copy);
   await vi.waitFor(() => expect(copy.getAttribute("aria-label")).toBe("Copied"));
   expect(await navigator.clipboard.readText()).toBe("Some **text**");
-  expect(message.querySelector("[role='status']")!.textContent).toBe("Copied");
+  await vi.waitFor(() => expect(announced()).toContain("Copied"));
 
   const actions: string[] = [];
   message.addEventListener("messageaction", (event) => {
-    actions.push(`${event.detail.action}:${event.detail.text}`);
+    actions.push(`${event.detail.value}:${event.detail.reason}`);
     event.preventDefault();
   });
   await user.click(within(message).getByRole("button", { name: "Retry" }));
-  expect(actions).toEqual(["retry:Some **text**"]);
+  expect(actions).toEqual(["retry:press"]);
+  // Cancelled, Copy doesn't copy.
+  await navigator.clipboard.writeText("before");
+  await user.click(within(message).getByRole("button", { name: "Copied" }));
+  expect(await navigator.clipboard.readText()).toBe("before");
+});
+
+test("the actions are one ui-sdk Toolbar named Message actions, with one tab stop", async () => {
+  const user = userEvent.setup();
+  const { message } = await mount(`<ai-message actions="copy retry feedback" versions="2">Answer</ai-message>`);
+  const toolbar = within(message).getByRole("toolbar", { name: "Message actions" });
+  const names = within(toolbar).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+  expect(names).toEqual(["Previous version", "Next version", "Copy", "Retry", "Good response", "Bad response"]);
+  // One tab stop: the first item that works, then the arrow keys.
+  expect(within(toolbar).getAllByRole("button").filter((button) => button.tabIndex === 0)).toHaveLength(1);
+  within(toolbar).getByRole("button", { name: "Previous version" }).focus();
+  await user.keyboard("{ArrowRight}{ArrowRight}");
+  expect(document.activeElement?.getAttribute("aria-label")).toBe("Copy");
 });
 
 test("code blocks have their own copy button", async () => {
@@ -184,18 +255,18 @@ test("header and footer children sit around the text, even when added later", as
       <small slot="footer">Sonnet 5.5</small>
     </ai-message>`);
   const parts = () => [...message.children].map((child) => child.getAttribute("slot") ?? child.getAttribute("data-part"));
-  expect(parts()).toEqual(["header", "quotes", "attachments", "body", "error", "footer", "meta", "actions", "announcement"]);
+  expect(parts()).toEqual(["header", "attachments", "body", "error", "footer", "meta", "actions"]);
   expect(message.text).toBe("Answer");
 
   message.append(Object.assign(document.createElement("span"), { slot: "header", textContent: "Searching" }));
   await settle();
-  expect(parts()).toEqual(["header", "header", "quotes", "attachments", "body", "error", "footer", "meta", "actions", "announcement"]);
+  expect(parts()).toEqual(["header", "header", "attachments", "body", "error", "footer", "meta", "actions"]);
 });
 
 test("agents can copy, retry or edit a message", async () => {
   const { message } = await mount("<ai-message>Answer</ai-message>");
   const retried = vi.fn();
-  message.addEventListener("messageaction", (event) => event.detail.action === "retry" && retried());
+  message.addEventListener("messageaction", (event) => event.detail.value === "retry" && retried());
   const agent = createAgent();
   const result = await agent.act({ steps: [{ ref: "Retry", action: "press" }] });
   expect(result.ok, result.error?.message).toBe(true);
@@ -214,7 +285,7 @@ test("fail() keeps what arrived, shows why, announces it, and ends streaming", a
   expect(error.hidden).toBe(false);
   expect(error.textContent).toBe("The connection dropped.");
   expect(message.hasAttribute("data-error")).toBe(true);
-  expect(message.querySelector("[role='status']")!.textContent).toBe("The connection dropped.");
+  await vi.waitFor(() => expect(announced()).toContain("The connection dropped."));
   expect(message.text).toBe("Half an ans");
   expect(message.streaming).toBe(false);
   expect(completed).toHaveBeenCalledOnce();
@@ -234,7 +305,7 @@ test("an empty error shows a general message", async () => {
 test("feedback toggles between Good and Bad response, and can be cleared", async () => {
   const { message } = await mount(`<ai-message actions="copy retry feedback">Answer</ai-message>`);
   const ratings: (string | null)[] = [];
-  message.addEventListener("messagefeedback", (event) => ratings.push(event.detail.feedback));
+  message.addEventListener("messagefeedback", (event) => ratings.push(event.detail.value));
   const ui = within(message);
   const group = ui.getByRole("group", { name: "Feedback" });
   const good = within(group).getByRole("button", { name: "Good response" });
@@ -270,23 +341,40 @@ test("a cancelled messagefeedback keeps the rating, and setting feedback presses
 test("versions step with Previous and Next, and stop at either end", async () => {
   const { message } = await mount(`<ai-message versions="3">Third try</ai-message>`);
   const asked: number[] = [];
-  message.addEventListener("messageversion", (event) => asked.push(event.detail.version));
+  message.addEventListener("messageversion", (event) => asked.push(event.detail.value));
   const pager = () => within(message).getByRole("group", { name: /^Version/ });
   expect(pager().getAttribute("aria-label")).toBe("Version 3 of 3");
   expect(message.querySelector("[data-part='version']")!.textContent).toBe("3 / 3");
   const next = () => within(message).getByRole("button", { name: "Next version" }) as HTMLButtonElement;
   const previous = () => within(message).getByRole("button", { name: "Previous version" }) as HTMLButtonElement;
-  expect(next().disabled).toBe(true);
+  // At either end the arrow stays in the toolbar's arrow keys, and says it's disabled.
+  expect(next().getAttribute("aria-disabled")).toBe("true");
 
   await userEvent.click(previous());
   expect(message.version).toBe(2);
   expect(pager().getAttribute("aria-label")).toBe("Version 2 of 3");
+  expect(next().hasAttribute("aria-disabled")).toBe(false);
   await userEvent.click(previous());
   expect(message.version).toBe(1);
-  expect(previous().disabled).toBe(true);
-  // Focus moves to the arrow that still works.
-  expect(document.activeElement).toBe(next());
+  expect(previous().getAttribute("aria-disabled")).toBe("true");
+  // The same buttons stay, so focus stays on the one pressed.
+  expect(document.activeElement).toBe(previous());
+  await userEvent.click(previous());
   expect(asked).toEqual([2, 1]);
+
+  // Setting the version shows it without asking.
+  message.version = 3;
+  expect(message.querySelector("[data-part='version']")!.textContent).toBe("3 / 3");
+  expect(asked).toEqual([2, 1]);
+});
+
+test("a cancelled messageversion stays on the version showing", async () => {
+  const { message } = await mount(`<ai-message versions="2">Second</ai-message>`);
+  message.addEventListener("messageversion", (event) => event.preventDefault());
+  await userEvent.click(within(message).getByRole("button", { name: "Previous version" }));
+  expect(message.version).toBe(2);
+  expect(message.api.showVersion(1)).toBe(false);
+  expect(message.querySelector("[data-part='version']")!.textContent).toBe("2 / 2");
 });
 
 test("a single version shows no pager", async () => {
@@ -343,10 +431,10 @@ test("a thumbnail opens the image full size, and the viewer steps through the me
     ];
   });
   const opened = vi.fn();
-  message.addEventListener("attachmentopen", (event) => opened(event.detail));
+  message.addEventListener("attachmentopen", (event) => opened(event.detail.value));
   const thumbnail = within(message).getByRole("button", { name: "View back.png" });
   await user.click(thumbnail);
-  expect(opened).toHaveBeenCalledWith({ attachment: message.attachments[2], index: 2, kind: "image" });
+  expect(opened).toHaveBeenCalledWith({ attachment: message.attachments![2], index: 2, kind: "image" });
 
   const viewer = await vi.waitFor(() => within(message).getByRole("dialog", { name: "back.png" }));
   const image = () => within(viewer).getByRole("img") as HTMLImageElement;
@@ -412,7 +500,7 @@ test("a file with an address opens in a new tab, and only from web and blob addr
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
   link.dispatchEvent(click);
   expect(opened).toHaveBeenCalledTimes(1);
-  expect((opened.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ index: 0, kind: "file" });
+  expect((opened.mock.calls[0][0] as CustomEvent).detail.value).toMatchObject({ index: 0, kind: "file" });
   expect(click.defaultPrevented).toBe(true);
   message.remove();
 });
@@ -471,7 +559,6 @@ test("the time and model show on one line, as text, with the full date on hover"
     expect(line.querySelector("b")).toBeNull();
     expect(time.dateTime).toBe(new Date(2026, 10, 28, 15, 4).toISOString());
     expect(time.title).toMatch(/^Saturday,? 28 November 2026,? (at )?15:04$/);
-    expect(message.getAttribute("time")).toBe(time.dateTime);
     // It sits after the footer slot and before the actions.
     expect(line.nextElementSibling?.getAttribute("data-part")).toBe("actions");
 
@@ -487,8 +574,11 @@ test("the time and model show on one line, as text, with the full date on hover"
     expect(line.querySelector("time")!.textContent).toBe("il y a 25 h");
     expect(line.querySelector("time")!.title).toBe("samedi");
 
-    // Off the page, it stops keeping up; back on, it catches up.
+    // Off the page, it stops keeping up; back on, it catches up. (ui-sdk lets go of an element
+    // a moment after it leaves, since it may only be moving.)
     message.remove();
+    await Promise.resolve();
+    await Promise.resolve();
     vi.advanceTimersByTime(48 * 3_600_000);
     expect(vi.getTimerCount()).toBe(0);
     document.body.append(message);
@@ -497,7 +587,7 @@ test("the time and model show on one line, as text, with the full date on hover"
     message.model = null;
     message.time = null;
     expect(line.hidden).toBe(true);
-    expect(message.hasAttribute("time")).toBe(false);
+    expect(message.time).toBeNull();
   } finally {
     vi.useRealTimers();
     document.body.replaceChildren();
@@ -521,7 +611,7 @@ test("quotes show in the message as text; one with an id is a button that fires 
     ];
   });
   const opened = vi.fn();
-  message.addEventListener("quoteopen", (event) => opened(event.detail));
+  message.addEventListener("quoteopen", (event) => opened(event.detail.value));
   const list = message.querySelector<HTMLElement>(":scope > [data-part='body']")!;
   // Both quotes, then the words, all in the message.
   expect([...list.children].map((child) => child.textContent)).toEqual([
@@ -559,7 +649,7 @@ test("a quote with `at` sits between the message's words, where it was written",
     "And this one?",
   ]);
   const opened = vi.fn();
-  message.addEventListener("quoteopen", (event) => opened(event.detail.index));
+  message.addEventListener("quoteopen", (event) => opened(event.detail.value.index));
   within(body() as HTMLElement).getByRole<HTMLButtonElement>("button", { name: "Quoted: Second quote" }).click();
   expect(opened).toHaveBeenCalledWith(1);
   message.remove();

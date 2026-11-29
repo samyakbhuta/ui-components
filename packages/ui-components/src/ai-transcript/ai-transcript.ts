@@ -371,7 +371,8 @@ function render(el: HTMLElement, instance: Instance) {
     });
   };
 
-  const syncBusy = () => instance.api.setBusy(messages().some((message) => message.hasAttribute("streaming")));
+  // A message shows `data-streaming` while its reply comes in.
+  const syncBusy = () => instance.api.setBusy(messages().some((message) => message.hasAttribute("data-streaming")));
 
   const announceReply = (message: Message) => {
     if (message.getAttribute("from") === "user") return;
@@ -414,7 +415,7 @@ function render(el: HTMLElement, instance: Instance) {
     let busyChanged = false;
     for (const record of records) {
       if (record.type === "attributes") {
-        if (record.attributeName === "streaming") busyChanged = true;
+        if (record.attributeName === "data-streaming") busyChanged = true;
         continue;
       }
       if (record.target !== el) continue;
@@ -447,11 +448,12 @@ function render(el: HTMLElement, instance: Instance) {
     attributes: true,
     subtree: true,
     // Streaming, for aria-busy; the rest, for when a waiting card is answered or goes.
-    attributeFilter: ["streaming", "answered", "decided", "expired", "hidden"],
+    attributeFilter: ["data-streaming", "answered", "decided", "expired", "hidden"],
   });
   el.addEventListener("scroll", onScroll, { passive: true });
   el.addEventListener("keydown", onWidgetKey, true);
-  el.addEventListener("messagecomplete", onComplete);
+  // A message's events don't bubble, so they're caught on their way down to it.
+  el.addEventListener("messagecomplete", onComplete, true);
   document.addEventListener("selectionchange", onSelection);
   document.addEventListener("keydown", onKey);
   document.addEventListener("pointerdown", onPointer, true);
@@ -465,7 +467,7 @@ function render(el: HTMLElement, instance: Instance) {
     cancelAnimationFrame(frame);
     el.removeEventListener("scroll", onScroll);
     el.removeEventListener("keydown", onWidgetKey, true);
-    el.removeEventListener("messagecomplete", onComplete);
+    el.removeEventListener("messagecomplete", onComplete, true);
     document.removeEventListener("selectionchange", onSelection);
     document.removeEventListener("keydown", onKey);
     document.removeEventListener("pointerdown", onPointer, true);

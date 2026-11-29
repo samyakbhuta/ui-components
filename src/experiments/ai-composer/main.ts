@@ -420,7 +420,7 @@ for await (const chunk of stream) reply.appendText(chunk)
 reply.done()
 
 reply.addEventListener("messageaction", (event) => {
-  if (event.detail.action === "retry") askAgain()
+  if (event.detail.value === "retry") askAgain()
 })`,
     setup: (root) => {
       const reply = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".sample-reply")!;
@@ -429,8 +429,8 @@ reply.addEventListener("messageaction", (event) => {
       reply.time = new Date();
       reply.text = sampleReply;
       root.querySelector(".replay")!.addEventListener("click", () => stream(reply, sampleReply));
-      root.addEventListener("messageaction", (event) => {
-        if (event.detail.action === "retry") stream(reply, sampleReply);
+      reply.addEventListener("messageaction", (event) => {
+        if (event.detail.value === "retry") stream(reply, sampleReply);
       });
     },
   },
@@ -469,14 +469,14 @@ composer.addEventListener("promptsubmit", (event) => {
 <ai-message class="rated-reply" actions="copy retry feedback"></ai-message>`,
     script: `sent.attachments = event.detail.files // File objects, or { name, type, size, url }
 sent.addEventListener("attachmentopen", (event) => {
-  // event.detail: { attachment, index, kind: "image" | "file" }; preventDefault() to show it your own way
+  // event.detail.value: { attachment, index, kind: "image" | "file" }; preventDefault() to show it your own way
 })
 reply.fail("The connection dropped. Try again.")
 
 reply.setAttribute("actions", "copy retry feedback")
 reply.versions = answers.length
 reply.addEventListener("messageversion", (event) => {
-  reply.text = answers[event.detail.version - 1]
+  reply.text = answers[event.detail.value - 1]
 })`,
     setup: (root) => {
       const sent = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".with-files")!;
@@ -501,13 +501,14 @@ reply.addEventListener("messageversion", (event) => {
       const rated = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".rated-reply")!;
       rated.text = answers[2];
       rated.versions = answers.length;
-      rated.addEventListener("messageversion", (event) => (rated.text = answers[event.detail.version - 1]));
-      root.addEventListener("messageaction", (event) => {
-        const message = event.target as HTMLElementTagNameMap["ai-message"];
-        if (event.detail.action !== "retry") return;
-        message.error = null;
-        stream(message, message === rated ? answers[rated.version - 1] : "The chart shows sales rising each quarter, from about 30 to 64.");
-      });
+      rated.addEventListener("messageversion", (event) => (rated.text = answers[event.detail.value - 1]));
+      for (const message of [failed, rated]) {
+        message.addEventListener("messageaction", (event) => {
+          if (event.detail.value !== "retry") return;
+          message.error = null;
+          stream(message, message === rated ? answers[rated.version - 1] : "The chart shows sales rising each quarter, from about 30 to 64.");
+        });
+      }
     },
   },
   {

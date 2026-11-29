@@ -40,18 +40,7 @@
     justify-items: end;
   }
 
-  /* Words this message quotes, above it, a line or two each. */
-  ai-message [data-part="quotes"] {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    max-width: var(--_ai-message-max-width);
-  }
-
-  ai-message[from="user"] [data-part="quotes"] {
-    align-items: end;
-  }
-
+  /* Words this message quotes, between its words, a line or two each. */
   ai-message [data-part="quote"] {
     display: block;
     box-sizing: border-box;
@@ -351,9 +340,14 @@
     height: 1rem;
   }
 
+  /* Copy, Retry, Edit, the version arrows and the ratings: one ui-sdk Toolbar, one tab stop. */
   ai-message [data-part="actions"] {
     display: flex;
     gap: 0.125rem;
+  }
+
+  ai-message [data-part="actions"] :is(ui-toolbar-button, ui-button) {
+    display: contents;
   }
 
   /* The model and the time: out of the way until the message is pointed at or focused. */
@@ -396,7 +390,8 @@
     fill-opacity: 0.25;
   }
 
-  ai-message [data-button]:disabled {
+  /* At either end a version arrow stays focusable in the toolbar, and says it's disabled. */
+  ai-message [data-button]:is(:disabled, [aria-disabled="true"]) {
     background: none;
     color: var(--_ai-message-muted);
     opacity: 0.45;
@@ -675,7 +670,7 @@
 
   /* While streaming: a caret after the text. */
 
-  ai-message[streaming] [data-part="body"] > :last-child::after {
+  ai-message[data-streaming] [data-part="body"] > :last-child::after {
     content: "";
     display: inline-block;
     width: 0.5em;
@@ -686,9 +681,9 @@
     animation: ai-message-caret 1s steps(1) infinite;
   }
 
-  ai-message[streaming] [data-part="body"] > [data-part="code-block"]:last-child::after,
-  ai-message[streaming] [data-part="body"] > [data-part="table"]:last-child::after,
-  ai-message[streaming] [data-part="body"] > :is(ul, ol, blockquote, hr):last-child::after {
+  ai-message[data-streaming] [data-part="body"] > [data-part="code-block"]:last-child::after,
+  ai-message[data-streaming] [data-part="body"] > [data-part="table"]:last-child::after,
+  ai-message[data-streaming] [data-part="body"] > :is(ul, ol, blockquote, hr):last-child::after {
     display: none;
   }
 
@@ -699,18 +694,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ai-message[streaming] [data-part="body"] > :last-child::after {
+    ai-message[data-streaming] [data-part="body"] > :last-child::after {
       animation: none;
     }
-  }
-
-  ai-message [data-part="announcement"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   /* The element's own display would otherwise beat the hidden attribute. A closed panel's

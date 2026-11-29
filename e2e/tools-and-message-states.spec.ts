@@ -78,14 +78,19 @@ test.describe("on the docs page", () => {
     const reply = section.locator(".rated-reply");
     await reply.getByRole("button", { name: "Good response" }).click();
     await expect(reply.getByRole("button", { name: "Good response" })).toHaveAttribute("aria-pressed", "true");
-    await expect(section.locator(".event-log")).toHaveText(/^messagefeedback \{"feedback":"good"/);
+    await expect(section.locator(".event-log")).toHaveText('messagefeedback {"reason":"toggle-press","source":"mouse","value":"good"}');
 
     await expect(reply.getByRole("group", { name: "Version 3 of 3" })).toBeVisible();
     await reply.getByRole("button", { name: "Previous version" }).click();
     await expect(reply).toContainText("Sales grew every quarter");
     await expect(reply.getByRole("group", { name: "Version 2 of 3" })).toBeVisible();
     await reply.getByRole("button", { name: "Previous version" }).click();
-    await expect(reply.getByRole("button", { name: "Previous version" })).toBeDisabled();
+    // At the first version the arrow says it's disabled, and focus stays on it, in the toolbar.
+    await expect(reply.getByRole("button", { name: "Previous version" })).toHaveAttribute("aria-disabled", "true");
+    await expect(reply.getByRole("button", { name: "Previous version" })).toBeFocused();
+    await expect(section.locator(".event-log")).toHaveText('messageversion {"reason":"previous-press","source":"mouse","value":1}');
+    // The arrow keys move along the toolbar to the next one.
+    await page.keyboard.press("ArrowRight");
     await expect(reply.getByRole("button", { name: "Next version" })).toBeFocused();
   });
 
@@ -93,7 +98,9 @@ test.describe("on the docs page", () => {
     const section = page.locator("#message-states");
     const files = section.getByRole("list", { name: "Attachments" });
     await files.getByRole("button", { name: "View sales-by-quarter.svg" }).click();
-    await expect(section.locator(".event-log")).toHaveText('attachmentopen {"attachment":"File(sales-by-quarter.svg)","index":0,"kind":"image"}');
+    await expect(section.locator(".event-log")).toHaveText(
+      'attachmentopen {"reason":"press","source":"mouse","value":{"attachment":"File(sales-by-quarter.svg)","index":0,"kind":"image"}}',
+    );
 
     const viewer = page.getByRole("dialog");
     await expect(viewer).toHaveAccessibleName("sales-by-quarter.svg");
@@ -258,8 +265,8 @@ test("the hidden attribute hides every component, and a streaming reply hides it
 
   const reply = page.locator("#messages .sample-reply");
   await page.locator("#messages .replay").click();
-  await expect(reply).toHaveAttribute("streaming", "");
+  await expect(reply).toHaveAttribute("data-streaming", "");
   await expect(reply.getByRole("button", { name: "Copy", exact: true })).toBeHidden();
-  await expect(reply).not.toHaveAttribute("streaming", { timeout: 15_000 });
+  await expect(reply).not.toHaveAttribute("data-streaming", { timeout: 15_000 });
   await expect(reply.getByRole("button", { name: "Copy", exact: true })).toBeVisible();
 });
