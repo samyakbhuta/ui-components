@@ -1005,9 +1005,10 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.id))`,
 <ai-thinking timer data-finishes-after="3s">Weighing two approaches. Picking the simpler one.</ai-thinking>
 <ai-thinking class="reduced-motion-preview"></ai-thinking>`,
     setup: (root) => {
-      // This one finishes after 3 seconds, leaving "Thought for 3s".
+      // This one finishes 3 seconds after it started, leaving "Thought for 3s", however long the
+      // examples before it took to set up: its clock started when the page's examples went in.
       const finishing = root.querySelector<HTMLElementTagNameMap["ai-thinking"]>("[data-finishes-after]")!;
-      setTimeout(() => finishing.done(), 3000);
+      setTimeout(() => finishing.done(), Math.max(0, 3000 - finishing.elapsed));
     },
   },
 ];
