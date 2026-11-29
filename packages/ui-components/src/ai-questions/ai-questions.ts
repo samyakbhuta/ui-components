@@ -3,6 +3,7 @@ import "../ai-question/ai-question.ts";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents } from "../ai-question/ai-question.ts";
+import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { questions, type QuestionsAnswersReason, type QuestionsItem, type QuestionsStrings } from "./questions.ts";
 import styles from "./ai-questions.css?inline";
@@ -205,7 +206,7 @@ function render(el: HTMLElement, instance: Instance) {
     instance.api.setCount(written.length);
   }
 
-  let shownItems: unknown = undefined;
+  const memory = remember(el, () => ({ items: undefined as unknown }));
 
   /** Builds the questions from `questions`, replacing those there. */
   const build = (items: QuestionsItem[]) => {
@@ -233,8 +234,8 @@ function render(el: HTMLElement, instance: Instance) {
     const { questions: items } = instance.get();
     // Building changes the count and answers; the rest reads the state after it. The first sync
     // runs before the subscription, so it can't wait for the next one.
-    if (items && items !== shownItems) {
-      shownItems = items;
+    if (items && items !== memory.items) {
+      memory.items = items;
       build(items);
     }
     const { label, disabled, strings: s, count: total, index, answers } = instance.get();

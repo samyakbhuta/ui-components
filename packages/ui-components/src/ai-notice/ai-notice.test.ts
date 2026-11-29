@@ -247,3 +247,14 @@ test("inside a transcript it stays quiet, since the transcript reads it with the
   observer.disconnect();
   expect(heard.join(" ")).not.toContain("Inside a chat");
 });
+
+test("setting strings keeps the action buttons, so focus stays on one", async () => {
+  const { notice, view } = await mount(`<ai-notice heading="Limit reached" dismissible></ai-notice>`, (n) => (n.actions = [{ value: "upgrade", label: "Upgrade" }]));
+  const upgrade = view.getByRole("button", { name: "Upgrade" });
+  upgrade.focus();
+  notice.strings = { dismiss: "Close" };
+  await settle();
+  expect(view.getByRole("button", { name: "Upgrade" })).toBe(upgrade);
+  expect(document.activeElement).toBe(upgrade);
+  expect(view.getByRole("button", { name: "Close" })).toBeTruthy();
+});

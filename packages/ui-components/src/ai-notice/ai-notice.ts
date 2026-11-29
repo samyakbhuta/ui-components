@@ -2,6 +2,7 @@ import "@ui-sdk/web/button";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { notice, type NoticeAction, type NoticeStrings, type NoticeTone } from "./notice.ts";
 import styles from "./ai-notice.css?inline";
@@ -108,7 +109,7 @@ function render(el: HTMLElement, instance: Instance) {
   }
 
   const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
-  let shownActions = "";
+  const memory = remember(el, () => ({ actions: "" }));
 
   const sync = () => {
     const { heading, tone, text, actions, resetsAt, dismissible, expired, now, strings: s } = instance.get();
@@ -125,8 +126,8 @@ function render(el: HTMLElement, instance: Instance) {
     part("resets").textContent = resetsAt === null ? "" : expired ? s.expired : s.resets(new Date(resetsAt), new Date(now || Date.now()), lang);
 
     const key = JSON.stringify([actions, s.newTab]);
-    if (key === shownActions) return;
-    shownActions = key;
+    if (key === memory.actions) return;
+    memory.actions = key;
     let primary = false;
     part("actions").replaceChildren(
       ...actions.map((action) => {
