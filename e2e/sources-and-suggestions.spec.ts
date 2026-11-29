@@ -70,7 +70,8 @@ test.describe("on the docs page", () => {
     const box = section.getByRole("textbox", { name: "Prompt with suggestions" });
     await expect(box).toHaveValue("/explain @README.md");
     await expect(box).toBeFocused();
-    await expect(section.locator(".event-log")).toHaveText(/^suggestionselect/);
+    await expect(section.locator(".event-log")).toHaveText(/^suggestionselect /);
+    for (const piece of ['"value":"/explain @README.md"', '"reason":"press"', '"source":"mouse"']) await expect(section.locator(".event-log")).toContainText(piece);
   });
 });
 

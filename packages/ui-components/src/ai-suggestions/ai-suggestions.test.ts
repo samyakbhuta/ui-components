@@ -1,12 +1,13 @@
 import { within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
-import { settle } from "@ui-sdk/core/testing";
+import { checkServer, mount as mountPrimitive, settle } from "@ui-sdk/core/testing";
 import { createAgent } from "@ui-sdk/web/agent";
 import { afterEach, expect, test, vi } from "vitest";
 import "../ai-composer/ai-composer.ts";
 import type { AiComposerElement } from "../ai-composer/ai-composer.ts";
 import "./ai-suggestions.ts";
 import type { AiSuggestionsElement } from "./ai-suggestions.ts";
+import { suggestions as suggestionsPrimitive } from "./suggestions.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -34,8 +35,11 @@ test("pressing one sends it through the composer named by for", async () => {
   composer!.addEventListener("promptsubmit", (event) => sent(event.detail.text));
   suggestions.addEventListener("suggestionselect", (event) => selected(event.detail));
 
+  // The press's own source comes through; jsdom reports a click as "programmatic".
+  let pressedWith = "";
+  suggestions.querySelectorAll("ui-button")[1].addEventListener("action", (event) => (pressedWith = (event as CustomEvent<{ source: string }>).detail.source));
   await user.click(within(suggestions).getByRole("button", { name: /Explain/ }));
-  expect(selected).toHaveBeenCalledWith({ value: "/explain @README.md", label: "Explain" });
+  expect(selected).toHaveBeenCalledWith(expect.objectContaining({ value: "/explain @README.md", reason: "press", source: pressedWith }));
   expect(sent).toHaveBeenCalledWith("/explain @README.md");
   expect(within(suggestions).getByRole("button", { name: /Explain/ }).textContent).toBe("ExplainWalks through the README");
 });
@@ -61,33 +65,37 @@ test("nothing is sent while the composer is busy, when disabled, or when the eve
   composer!.addEventListener("promptsubmit", sent);
 
   composer!.busy = true;
-  expect(suggestions.select("Hello")).toBe(false);
+  expect(suggestions.api.select("Hello")).toBe(false);
   composer!.busy = false;
 
   suggestions.disabled = true;
   await settle();
   expect((within(suggestions).getByRole("button", { name: "Hello" }) as HTMLButtonElement).disabled).toBe(true);
-  expect(suggestions.select("Hello")).toBe(false);
+  expect(suggestions.api.select("Hello")).toBe(false);
   suggestions.disabled = false;
+  await settle();
 
   suggestions.addEventListener("suggestionselect", (event) => event.preventDefault(), { once: true });
-  expect(suggestions.select("Hello")).toBe(false);
+  expect(suggestions.api.select("Hello")).toBe(false);
   expect(sent).not.toHaveBeenCalled();
-  expect(suggestions.select("Hello")).toBe(true);
+  expect(suggestions.api.select("Hello")).toBe(true);
   expect(sent).toHaveBeenCalledOnce();
+  expect(suggestions.api.getComposer()).toBe(composer);
 });
 
 test("without a composer, the event is yours to handle; an empty list hides the element", async () => {
   const { suggestions } = await mount(`<ai-suggestions label="Follow-ups" layout="list"></ai-suggestions>`);
   expect(suggestions.hasAttribute("data-empty")).toBe(true);
+  expect(suggestions.getAttribute("data-layout")).toBe("list");
+  expect(suggestions.api.getComposer()).toBeNull();
   suggestions.suggestions = ["Why?"];
   await settle();
   expect(suggestions.hasAttribute("data-empty")).toBe(false);
   expect(within(suggestions).getByRole("list", { name: "Follow-ups" })).toBeDefined();
   const selected = vi.fn();
-  suggestions.addEventListener("suggestionselect", (event) => selected(event.detail.value));
-  expect(suggestions.select("Why?")).toBe(true);
-  expect(selected).toHaveBeenCalledWith("Why?");
+  suggestions.addEventListener("suggestionselect", (event) => selected(event.detail.value, event.detail.reason));
+  expect(suggestions.api.select("Why?")).toBe(true);
+  expect(selected).toHaveBeenCalledWith("Why?", "imperative");
 });
 
 test("agents can press a suggestion", async () => {
@@ -95,8 +103,39 @@ test("agents can press a suggestion", async () => {
   suggestions.suggestions = ["Write a haiku"];
   await settle();
   const selected = vi.fn();
-  suggestions.addEventListener("suggestionselect", selected);
-  const result = await createAgent().act({ steps: [{ ref: "Write a haiku", action: "press" }] });
+  suggestions.addEventListener("suggestionselect", (event) => selected(event.detail.source));
+  const agent = createAgent();
+  // Each suggestion is a Button by its words; the list itself stays out of view.
+  expect(agent.snapshot().some((item) => item.component === "suggestions")).toBe(false);
+  const result = await agent.act({ steps: [{ ref: "Write a haiku", action: "press" }] });
   expect(result.ok, result.error?.message).toBe(true);
-  expect(selected).toHaveBeenCalledOnce();
+  expect(selected).toHaveBeenCalledWith("agent");
+});
+
+test("suggestions are text, never HTML, and setting them again rebuilds the buttons", async () => {
+  const { suggestions } = await mount(`<ai-suggestions></ai-suggestions>`);
+  suggestions.suggestions = ['<img src=x onerror="alert(1)">'];
+  await settle();
+  expect(suggestions.querySelector("img")).toBeNull();
+  expect(within(suggestions).getByRole("button").textContent).toBe('<img src=x onerror="alert(1)">');
+  suggestions.suggestions = ["One", "Two"];
+  await settle();
+  expect(within(suggestions).getAllByRole("button").map((button) => button.textContent)).toEqual(["One", "Two"]);
+});
+
+test("the primitive renders on a server, and reports what's chosen", async () => {
+  checkServer(suggestionsPrimitive, { suggestions: ["Hi"] }, "<root></root>");
+  const chosen: [string, string][] = [];
+  const view = mountPrimitive(
+    suggestionsPrimitive,
+    { suggestions: ["Hi", { label: "More", value: "/more" }], onSelect: (value, details) => chosen.push([value, details.reason]) },
+    "<root></root>",
+  );
+  try {
+    expect(view.api.select({ label: "More", value: "/more" })).toBe(true);
+    expect(chosen).toEqual([["/more", "imperative"]]);
+    expect(view.part("root")!.getAttribute("data-layout")).toBe("chips");
+  } finally {
+    view.unmount();
+  }
 });

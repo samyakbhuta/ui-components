@@ -167,8 +167,9 @@ export interface AiSuggestionsProps {
   layout?: "chips" | "list";
   disabled?: boolean;
   strings?: Partial<SuggestionsStrings>;
-  // Attributes
   label?: string;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiQuestionProps {

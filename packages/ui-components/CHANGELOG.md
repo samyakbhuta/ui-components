@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `<ai-suggestions>` is now built as a ui-sdk primitive, `suggestions`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - `suggestionselect` carries `{ value, reason, source }`: `label` is gone, and `reason` is `"press"` or `"imperative"`. Like ui-sdk's events, it doesn't bubble.
+  - `select()` is `api.select()`, and the `composer` property is `api.getComposer()`.
+  - The layout is styled from the new `data-layout` attribute, so an unknown `layout` falls back to chips. Its options read back `undefined` when unset, like ui-sdk's.
 - `<ai-tool-call>` is now built as a ui-sdk primitive, `tool-call`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - `done(output?)` and `fail(error?)` are `api.done()` and `api.fail()`, and fire the new `statuschange` (`{ value, reason: "imperative", source }`). Setting `status`, `output` or `error` fires nothing. New `default-status`.
   - The input and result open from ui-sdk's Collapsible instead of a native `<details>`, with `open`, `default-open`, `api.setOpen()` and `openchange`. AI agents can open them, and closed they stay findable with the browser's find in page. The summary's button is the `toggle` part; `data-open` marks it open. The arrow is no longer part of the button's name.

@@ -19,7 +19,7 @@ export const suggestions: Props<"ai-suggestions"> = { for: "box", suggestions: [
 declare const emitComposer: Emit<"ai-composer">;
 emitComposer("promptsubmit", new CustomEvent("promptsubmit", { detail: { text: "", files: [], references: [] } }));
 declare const emitSuggestions: Emit<"ai-suggestions">;
-emitSuggestions("suggestionselect", new CustomEvent("suggestionselect", { detail: { value: "a", label: "a" } }));
+emitSuggestions("suggestionselect", new CustomEvent("suggestionselect", { detail: { value: "a", reason: "press", source: "mouse" } }));
 
 // @ts-expect-error status takes running, done or error
 export const badToolCall: Props<"ai-tool-call"> = { status: "finished" };
