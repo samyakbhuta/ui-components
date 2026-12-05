@@ -98,7 +98,7 @@ The composer has the `listening` attribute meanwhile, for your own styles.
 | `submit-on` | `enter` | `enter`: Enter sends and Shift+Enter adds a line. `mod-enter`: Ctrl+Enter (⌘+Enter on a Mac) sends and Enter adds a line. |
 | `rows` | `1` | How many lines tall the prompt starts. It grows as people type, up to `--ai-composer-max-height`. |
 | `max-length` | no limit | The most characters the prompt holds. A counter appears from 80% of the limit, and screen readers hear when it's reached. |
-| `history` | off | ArrowUp in an empty box (or at its very start) brings back earlier prompts; ArrowDown goes forward, back to what you were typing. Sent prompts are added to the history, which `api.getHistory()` and `api.setHistory()` read and seed. |
+| `history` | off | ArrowUp on the first line of the box brings back earlier prompts; ArrowDown on the last line goes forward, and past the newest, back to what you were typing. It's ui-sdk's `createInputHistory`, so it counts the lines a long prompt wraps onto, and leaves the arrows to the `/` and `@` suggestions while they're open. Sent prompts are added to the history, up to 100, which `api.getHistory()` and `api.setHistory()` read and seed, and `persist` saves. |
 | `persist` | off | Saves the draft, the choices and the history in `localStorage` under this name, like `persist="chat"`, so a reload doesn't lose them. Sending clears the saved draft. |
 | `quote-style` | `card` | How `api.addQuote()` adds words quoted from the conversation: `card`, a card above the text, sent in `quotes`; or `markdown`, `> ` lines in the text. See [Quotes](#quotes). |
 | `paste-as-file` | off | With `attachments`, a paste of at least this many characters becomes a text file attachment instead of filling the box. Without a number, 2,000. |
@@ -290,6 +290,7 @@ The labels of the modes, models and thinking levels come from your own lists.
 | Ctrl+Enter or ⌘+Enter | the prompt | Sends, with `submit-on="mod-enter"`. |
 | `/` at the start, `@` anywhere | the prompt | Opens the suggestions. |
 | ↑ ↓, Enter or Tab, Esc | the suggestions | Move, choose (without sending), close. |
+| ↑ on the first line, ↓ on the last | the prompt, with `history` | Bring back earlier prompts, and go forward again to what you were typing. Edits to a prompt brought back stay while you step through the others. |
 | ← → | Mode | Switch modes. |
 | Tab | anywhere | Prompt, Attach, Mode, your `start` buttons, Model, Thinking, your `end` buttons, Voice, Send. |
 
@@ -298,6 +299,7 @@ Input methods for Chinese, Japanese and Korean are left alone: Enter that confir
 ## Accessibility
 
 - The composer is a `group` named by `label`, and the prompt has the same name.
+- On a small touch screen, Model and Thinking open as a sheet from the bottom of the screen (ui-sdk's `presentation="auto"`), with rows at least 44px tall. A swipe down closes it. Elsewhere they open as a list beside the button.
 - Every button has a name from `strings`; the icons are hidden from screen readers.
 - Send stays in the tab order while there's nothing to send, marked `aria-disabled`, with a tooltip that says why.
 - Voice status ("Listening…", or why listening stopped), rejected files and the character limit show under the box, and are announced through ui-sdk's shared polite live region. While listening, the mic button is still named "Voice input" and reports `aria-pressed="true"`, so screen readers hear "Voice input, pressed"; pressing it again stops. The suggestions announce how many results there are.

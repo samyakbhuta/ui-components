@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `<ai-composer>`'s `history` is now ui-sdk's `createInputHistory`. ArrowUp brings back an earlier prompt from the first line of the box, not only from an empty box or its very start, and ArrowDown goes forward from the last line, counting the lines a long prompt wraps onto. Edits to a prompt brought back stay while stepping through the others, and the arrows are left to the `/` and `@` suggestions while they're open. Bringing one back reports `valuechange` with `reason: "history"`.
+- On a small touch screen, `<ai-composer>`'s Model and Thinking open as a sheet from the bottom of the screen (`presentation="auto"`), with rows tall enough to tap.
 - `<ai-composer>` is now built as a ui-sdk primitive, `composer`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`. `promptsubmit`'s `value` is the prompt, now typed `ComposerPrompt`, and its fields, like `text`, also sit beside `value` for now, as the starters read `event.detail.text`. `voiceerror`'s code is `value`. Like ui-sdk's events, they don't bubble.
   - `modechange`, `modelchange` and `thinkingchange` come before the choice changes, and can be cancelled. Setting `value`, `mode`, `model`, `thinking` or `quotes` fires nothing.

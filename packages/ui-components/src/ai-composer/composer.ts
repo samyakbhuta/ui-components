@@ -1,4 +1,4 @@
-import { announce, definePrimitive, dispatch, prepareAnnouncements, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
+import { announce, createInputHistory, definePrimitive, dispatch, prepareAnnouncements, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
 import type { TriggerItemsLoader, TriggerMenuData } from "@ui-sdk/web/trigger-menu";
 import { formatFileSize } from "@ui-sdk/web/file-input";
 
@@ -549,9 +549,6 @@ export const composer = definePrimitive({
     let statusTimer: ReturnType<typeof setTimeout> | undefined;
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     let listening: { stop(): void } | null = null;
-    /** Where ArrowUp has got to in the history, or -1 while not browsing it; and what was typed before. */
-    let historyIndex = -1;
-    let draft = "";
     /** The language of the page around the element, which voice input listens for unless `voice-lang` says otherwise. */
     let speechLang: string | null = null;
     // `@` references people picked from the menu, which the list itself may not hold.
@@ -601,13 +598,20 @@ export const composer = definePrimitive({
 
     const setText = (value: string, options: Press<ComposerValueReason> = {}, report = true) => {
       if (value === get().value) return;
-      if (options.reason !== "history") historyIndex = -1;
       context.store.set({ value });
       save();
       if (report) dispatch(context, "onValueChange", value, details(options, "input"));
     };
 
     const stopListening = () => listening?.stop();
+
+    // ui-sdk's own way through earlier prompts: ArrowUp on the first line brings back the one
+    // before, ArrowDown on the last line the one after, and past the newest, what was being typed.
+    const inputHistory = createInputHistory<string>({
+      entries: () => get().history,
+      read: () => get().value,
+      write: (value, event) => setText(value, { reason: "history", event }),
+    });
 
     // Locked, voice input stops.
     context.store.subscribe(() => {
@@ -793,7 +797,7 @@ export const composer = definePrimitive({
         context.store.set({ parts: [], value: "" });
         if (view) view.clearFiles();
         else pendingFiles = [];
-        historyIndex = -1;
+        inputHistory.reset();
         save();
         if (hadQuotes) dispatch(context, "onQuotesChange", [], details(options, "press"));
       },
@@ -841,35 +845,16 @@ export const composer = definePrimitive({
       getHistory: () => [...get().history],
       /** Seeds or clears the history. */
       setHistory(list: string[] | null | undefined) {
-        historyIndex = -1;
         context.store.set({ history: [...(list ?? [])].filter((entry) => typeof entry === "string").slice(-historyLimit) });
+        inputHistory.reset();
         save();
       },
       /**
-       * ArrowUp and ArrowDown walk through sent prompts, with `history`. Returns the text to show,
-       * or null when the key isn't for the history, like ArrowUp on a later line.
+       * Hands ArrowUp and ArrowDown on the text box to ui-sdk's input history, with `history` on.
+       * Returns true when it brought back a prompt. It leaves the keys alone with a modifier held,
+       * while the `/` and `@` menu is open, and while the caret can still move up or down a line.
        */
-      browse(key: "ArrowUp" | "ArrowDown", caret: { start: number; end: number }) {
-        const { keepHistory, history, value } = get();
-        if (!keepHistory || caret.start !== caret.end || history.length === 0) return null;
-        const browsing = historyIndex !== -1;
-        let next: number;
-        if (key === "ArrowUp") {
-          // Start from an empty box or the very start, and keep going from the first line.
-          const onFirstLine = !value.slice(0, caret.start).includes("\n");
-          if (browsing ? !onFirstLine : value !== "" && caret.start !== 0) return null;
-          if (browsing && historyIndex === 0) return value;
-          if (!browsing) draft = value;
-          next = browsing ? historyIndex - 1 : history.length - 1;
-        } else {
-          if (!browsing || value.slice(caret.end).includes("\n")) return null;
-          next = historyIndex + 1;
-        }
-        const text = next >= history.length ? draft : history[next];
-        historyIndex = next >= history.length ? -1 : next;
-        setText(text, { reason: "history" });
-        return text;
-      },
+      historyKey: (event: KeyboardEvent) => get().keepHistory && inputHistory.keydown(event),
 
       isListening: () => get().listening,
       /** Starts voice input, as the microphone button does. Returns false when it can't. */
