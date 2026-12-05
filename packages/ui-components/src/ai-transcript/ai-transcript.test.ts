@@ -1,4 +1,4 @@
-import { settle } from "@ui-sdk/core/testing";
+import { checkServer, mount as mountPrimitive, settle } from "@ui-sdk/core/testing";
 import { createAgent } from "@ui-sdk/web/agent";
 import { expect, onTestFinished, test } from "vitest";
 import "../ai-message/ai-message.ts";
@@ -9,7 +9,8 @@ import "../ai-questions/ai-questions.ts";
 import "../ai-question/ai-question.ts";
 import "../ai-composer/ai-composer.ts";
 import "./ai-transcript.ts";
-import type { AiTranscriptElement } from "./ai-transcript.ts";
+import type { AiTranscriptElement, MessageQuoteDetail } from "./ai-transcript.ts";
+import { transcript as transcriptPrimitive } from "./transcript.ts";
 
 async function mount(markup = "<ai-transcript></ai-transcript>") {
   document.body.insertAdjacentHTML("beforeend", markup);
@@ -17,13 +18,14 @@ async function mount(markup = "<ai-transcript></ai-transcript>") {
   await settle();
   return {
     transcript,
-    // The transcript's own status region; each message has one too.
-    announced: () => [...transcript.children].find((child) => (child as HTMLElement).dataset.part === "announcement")!.textContent,
+    // ui-sdk's shared polite live region, where `announce` writes for screen readers.
+    announced: () => document.querySelector("[data-ui-sdk-announcer='']")?.textContent ?? "",
     parts: () => [...transcript.children].map((child) => (child as HTMLElement).dataset.part ?? child.tagName.toLowerCase()),
   };
 }
 
-const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+/** Lets a moment pass: ui-sdk's live region writes 100ms after it's asked. */
+const frame = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 test("it's a named, focusable region that isn't a live region itself", async () => {
   const { transcript } = await mount();
@@ -44,7 +46,7 @@ test("its own parts stay after the messages", async () => {
   const { transcript, parts } = await mount('<ai-transcript><p slot="empty">Ask me anything</p></ai-transcript>');
   transcript.append(document.createElement("ai-message"), document.createElement("ai-message"));
   await settle();
-  expect(parts()).toEqual(["p", "ai-message", "ai-message", "jump-bar", "announcement"]);
+  expect(parts()).toEqual(["p", "ai-message", "ai-message", "jump-bar"]);
 });
 
 test("it's busy while a message streams, and reads each finished reply out once", async () => {
@@ -160,7 +162,7 @@ test('announce="none" keeps replies quiet', async () => {
 
 test("it follows new content until scrolled up, and a new message of yours follows again", async () => {
   const { transcript } = await mount();
-  expect(transcript.following).toBe(true);
+  expect(transcript.api.isFollowing()).toBe(true);
 
   // jsdom has no layout, so give the element sizes to scroll with.
   let top = 0;
@@ -169,12 +171,14 @@ test("it follows new content until scrolled up, and a new message of yours follo
     clientHeight: { get: () => 300, configurable: true },
     scrollTop: { get: () => top, set: (value: number) => (top = Math.min(value, 700)), configurable: true },
   });
-  transcript.scrollToLatest();
+  transcript.api.scrollToLatest();
+  // A browser fires scroll when code scrolls; jsdom doesn't.
+  transcript.dispatchEvent(new Event("scroll"));
   expect(top).toBe(700);
 
   top = 400;
   transcript.dispatchEvent(new Event("scroll"));
-  expect(transcript.following).toBe(false);
+  expect(transcript.api.isFollowing()).toBe(false);
   expect((transcript.querySelector("[data-part='jump']") as HTMLElement).hidden).toBe(false);
 
   transcript.append(document.createElement("ai-message"));
@@ -183,13 +187,23 @@ test("it follows new content until scrolled up, and a new message of yours follo
 
   transcript.append(Object.assign(document.createElement("ai-message"), { from: "user" as const }));
   await settle();
-  expect(transcript.following).toBe(true);
+  expect(transcript.api.isFollowing()).toBe(true);
   expect(top).toBe(700);
   expect((transcript.querySelector("[data-part='jump']") as HTMLElement).hidden).toBe(true);
 });
 
 test("a reply with a notice, like a usage limit, is read out with it, and the notice doesn't announce itself too", async () => {
   const { transcript, announced } = await mount();
+  // Everything the shared live region says, as it says it.
+  const said: string[] = [];
+  const recorder = new MutationObserver((records) => {
+    for (const record of records) {
+      if (!(record.target instanceof Element) || !record.target.closest("[aria-live]")) continue;
+      for (const node of record.addedNodes) if (node.textContent) said.push(node.textContent);
+    }
+  });
+  recorder.observe(document.body, { childList: true, subtree: true });
+  onTestFinished(() => recorder.disconnect());
   const reply = document.createElement("ai-message");
   reply.streaming = true;
   transcript.append(reply);
@@ -202,9 +216,9 @@ test("a reply with a notice, like a usage limit, is read out with it, and the no
   reply.done();
   await frame();
   expect(announced()).toBe("You've reached your usage limit. Upgrade, or wait until it resets.");
-  // The notice itself stays quiet inside a transcript: ui-sdk's shared live region has nothing from it.
-  await new Promise(requestAnimationFrame);
-  expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).not.toContain("usage limit");
+  // The notice itself stays quiet inside a transcript: the limit is said once, with the reply.
+  await frame();
+  expect(said.filter((words) => words.includes("usage limit"))).toEqual(["You've reached your usage limit. Upgrade, or wait until it resets."]);
 });
 
 test("`waiting` is the newest card still waiting on the person, and the jump button says what for", async () => {
@@ -214,16 +228,16 @@ test("`waiting` is the newest card still waiting on the person, and the jump but
     <ai-message><ai-approval slot="footer" name="run_command"></ai-approval></ai-message>
   </ai-transcript>`);
   // An answered question and an info notice don't count.
-  expect(transcript.waiting?.localName).toBe("ai-approval");
+  expect(transcript.api.getWaiting()?.localName).toBe("ai-approval");
 
   transcript.querySelector("ai-approval")!.setAttribute("decided", "");
-  expect(transcript.waiting).toBeNull();
+  expect(transcript.api.getWaiting()).toBeNull();
 
   // A set's own questions count as the set.
   transcript.insertAdjacentHTML("beforeend", `<ai-message><ai-questions slot="footer"></ai-questions></ai-message>`);
   const set = transcript.querySelector("ai-questions")!;
   set.append(Object.assign(document.createElement("ai-question"), { question: "Which day?" }));
-  expect(transcript.waiting).toBe(set);
+  expect(transcript.api.getWaiting()).toBe(set);
 
   // Pretend the set is below the view: the jump button points to it, in words that can be changed.
   const jump = transcript.querySelector<HTMLButtonElement>("[data-part='jump']")!;
@@ -250,7 +264,7 @@ test("with `quotable`, selecting words in a message offers Quote, which fires me
   const composer = document.querySelector("ai-composer")!;
   const quote = transcript.querySelector<HTMLButtonElement>("[data-part='quote-button']")!;
   const quoted: { text: string; from: string }[] = [];
-  transcript.addEventListener("messagequote", (event) => quoted.push({ text: event.detail.text, from: event.detail.from }));
+  transcript.addEventListener("messagequote", (event) => quoted.push({ text: event.detail.value.text, from: event.detail.value.from }));
 
   const select = async (node: Node, start: number, endNode: Node, end: number) => {
     const range = document.createRange();
@@ -301,7 +315,7 @@ test("words in a card, like a plan or a tool call, can be quoted too, saying whi
   await settle();
   const quote = transcript.querySelector<HTMLButtonElement>("[data-part='quote-button']")!;
   const quoted: { text: string; source?: string }[] = [];
-  transcript.addEventListener("messagequote", (event) => quoted.push({ text: event.detail.text, source: event.detail.source }));
+  transcript.addEventListener("messagequote", (event) => quoted.push({ text: event.detail.value.text, source: event.detail.value.source }));
   const select = async (node: Node, start = 0, end = node.textContent!.length) => {
     const range = document.createRange();
     range.setStart(node, start);
@@ -355,6 +369,8 @@ test("agents see Quote and the jump button while they show, and can press them",
   const labels = () => agent.snapshot().filter((entry) => !entry.offPage).map((entry) => entry.label);
   expect(labels()).not.toContain("Quote");
   expect(labels()).not.toContain("Jump to latest");
+  // The conversation itself has nothing for an agent to do: it uses the messages and buttons in it.
+  expect(agent.snapshot().some((entry) => entry.component === "transcript")).toBe(false);
 
   const words = transcript.querySelector("ai-message [data-part='body'] p")!.firstChild!;
   const range = document.createRange();
@@ -382,4 +398,100 @@ test("agents see Quote and the jump button while they show, and can press them",
   const jumped = await agent.act({ steps: [{ ref: "Waiting for your approval", action: "press" }] });
   expect(jumped.ok, jumped.error?.message).toBe(true);
   expect(document.activeElement).toBe(allow);
+});
+
+/** Gives a transcript sizes to scroll with, since jsdom has no layout, and returns where it's scrolled to. */
+function sized(transcript: AiTranscriptElement) {
+  const at = { top: 0 };
+  Object.defineProperties(transcript, {
+    scrollHeight: { get: () => 1000, configurable: true },
+    clientHeight: { get: () => 300, configurable: true },
+    scrollTop: { get: () => at.top, set: (value: number) => (at.top = Math.min(value, 700)), configurable: true },
+  });
+  return at;
+}
+
+test("a key a widget in a message uses, like a question's arrows, keeps following; the conversation's own keys let go", async () => {
+  const { transcript } = await mount();
+  const reply = document.createElement("ai-message");
+  const question = document.createElement("ai-question");
+  question.slot = "footer";
+  question.question = "Which city?";
+  question.options = ["Paris", "Rome"];
+  reply.append(question);
+  transcript.append(reply);
+  await settle();
+  const at = sized(transcript);
+  transcript.api.scrollToLatest();
+  transcript.dispatchEvent(new Event("scroll"));
+  expect(at.top).toBe(700);
+
+  const radio = question.querySelector<HTMLElement>("[role='radio']")!;
+  radio.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+  await settle();
+  expect(transcript.api.isFollowing()).toBe(true);
+  expect(transcript.hasAttribute("data-following")).toBe(true);
+
+  // The same key on the conversation itself is the reader scrolling up.
+  transcript.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
+  await settle();
+  expect(transcript.api.isFollowing()).toBe(false);
+  expect(transcript.hasAttribute("data-following")).toBe(false);
+});
+
+test("what a quote reports, and where the Quote button is placed", async () => {
+  const { transcript } = await mount(`<ai-transcript quotable><ai-message>Hello there.</ai-message></ai-transcript>`);
+  const details: MessageQuoteDetail[] = [];
+  transcript.addEventListener("messagequote", (event) => details.push(event.detail));
+  const message = transcript.querySelector("ai-message")!;
+  const body = message.querySelector("[data-part='body'] p")!.firstChild!;
+  const range = document.createRange();
+  range.setStart(body, 0);
+  range.setEnd(body, 5);
+  document.getSelection()!.removeAllRanges();
+  document.getSelection()!.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
+  await frame();
+  const quote = transcript.querySelector<HTMLButtonElement>("[data-part='quote-button']")!;
+  expect(quote.hidden).toBe(false);
+  // Placed through custom properties the stylesheet reads, not inline top and left.
+  expect(quote.style.top).toBe("");
+  quote.click();
+  await settle();
+  expect(details).toEqual([expect.objectContaining({ value: { text: "Hello", message, from: "assistant" }, reason: "press" })]);
+  // Quoting is the person's: the element offers no way to quote from code.
+  expect((transcript.api as { quote?: unknown }).quote).toBeUndefined();
+});
+
+test("setting strings keeps the jump bar and the Quote button it built", async () => {
+  const { transcript } = await mount();
+  const bar = transcript.querySelector("[data-part='jump-bar']");
+  const quote = transcript.querySelector("[data-part='quote-button']");
+  transcript.strings = { jump: "Latest", quote: "Cite" };
+  await settle();
+  expect(transcript.querySelector("[data-part='jump-bar']")).toBe(bar);
+  expect(transcript.querySelectorAll("[data-part='jump-bar']")).toHaveLength(1);
+  expect(transcript.querySelector("[data-part='quote-button']")).toBe(quote);
+  expect(quote!.textContent).toBe("Cite");
+  expect(transcript.querySelector("[data-part='jump-label']")!.textContent).toBe("Latest");
+});
+
+test("the primitive renders on a server, and reports a quote and being busy", async () => {
+  checkServer(transcriptPrimitive, { quotable: true }, "<root></root>");
+  const quotes: string[] = [];
+  const view = mountPrimitive(transcriptPrimitive, { onQuote: (value) => quotes.push(value.text) }, "<root></root>");
+  try {
+    expect(view.part("root")!.hasAttribute("data-following")).toBe(true);
+    view.api.setBusy(true);
+    await view.settle();
+    expect(view.part("root")!.getAttribute("aria-busy")).toBe("true");
+    const message = document.createElement("ai-message");
+    expect(view.api.quote({ text: "Hi", message, from: "user" })).toBe(true);
+    expect(quotes).toEqual(["Hi"]);
+    view.api.say("Done");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(view.announced).toContain("Done");
+  } finally {
+    view.unmount();
+  }
 });

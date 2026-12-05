@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `<ai-transcript>` is now built as a ui-sdk primitive, `transcript`, exported beside the element and rendered with ui-sdk's `createParts`. It follows its end with ui-sdk's `createStickToBottom`, in place of its own follow-the-reply code; messages are still its children. Breaking changes:
+  - `following`, `waiting` and `scrollToLatest()` are `api.isFollowing()`, `api.getWaiting()` and `api.scrollToLatest()`, and there's `api.release()`. The element has `data-following` while it follows.
+  - `messagequote` carries `{ value, reason, source }`, with the words, message, author and card in `value`. It doesn't bubble.
+  - Finished replies are read through ui-sdk's shared live region, so the `announcement` part is gone.
+  - The Quote button is placed through `--_quote-top` and `--_quote-left`, and `data-offscreen` hides it, instead of inline `top`, `left` and `visibility`.
+  - Keys a widget in a message uses, like a question's arrows, keep it following.
 - `<ai-chat-list>` is now built as a ui-sdk primitive, `chat-list`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`, where `value` is the chat's id, or `{ id, title }` for `chatrename`. The old `id` and `title` stay beside `value` for now, while the recipes follow the released package. Like ui-sdk's events, they don't bubble.
   - New `api`: `getChats()`, `select()`, `newChat()`, `rename()`, `exportChat()` and `remove()`. The `focus()` override is gone.

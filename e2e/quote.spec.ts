@@ -174,7 +174,7 @@ test("on the docs page, the box can take quotes as > lines instead", async ({ pa
   });
   await section.locator("[data-part='quote-button']").click();
   await expect(section.getByRole("textbox", { name: "Prompt" })).toHaveValue("> Custom elements\n\n");
-  await expect(section.locator(".event-log")).toHaveText('messagequote {"text":"Custom elements","message":"<ai-message>","from":"assistant"}');
+  await expect(section.locator(".event-log")).toHaveText('messagequote {"reason":"press","source":"mouse","value":{"text":"Custom elements","message":"<ai-message>","from":"assistant"}}');
 });
 
 test.describe("on a touch screen", () => {

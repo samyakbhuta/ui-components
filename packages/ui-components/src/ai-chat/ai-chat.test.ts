@@ -615,8 +615,7 @@ test("selected words can be quoted into the box, are sent with the prompt, and t
   // Quote the reply, as the Quote button does.
   const reply = chat.querySelectorAll("ai-message")[1] as HTMLElementTagNameMap["ai-message"];
   const quoted = new CustomEvent("messagequote", {
-    detail: { text: "your own HTML tags", message: reply, from: "assistant" as const },
-    bubbles: true,
+    detail: { value: { text: "your own HTML tags", message: reply, from: "assistant" as const }, reason: "press", source: "mouse" },
     cancelable: true,
   });
   chat.transcript.dispatchEvent(quoted);

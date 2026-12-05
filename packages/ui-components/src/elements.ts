@@ -116,6 +116,8 @@ export interface AiTranscriptProps {
   announce?: "none";
   /** The id of the `<ai-composer>` that Quote adds to. */
   for?: string;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiThinkingProps {

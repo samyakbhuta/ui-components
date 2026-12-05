@@ -424,8 +424,8 @@ export class AiChatElement extends BaseElement {
     transcript.quotable = true;
     transcript.addEventListener("messagequote", (event) => {
       event.preventDefault();
-      const index = this.#turns.findIndex(({ element }) => element === event.detail.message);
-      const { text, from, source } = event.detail;
+      const { text, from, source, message } = event.detail.value;
+      const index = this.#turns.findIndex(({ element }) => element === message);
       this.composer.addQuote({ text, from, ...(source ? { source } : {}), ...(index >= 0 ? { id: String(index) } : {}) });
     });
     transcript.addEventListener("quoteopen", (event) => {

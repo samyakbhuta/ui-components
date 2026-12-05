@@ -876,7 +876,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
         transcript.append(message);
       }
     }
-    transcript.scrollToLatest();
+    transcript.api.scrollToLatest();
     refreshList();
     showTitle();
   }
@@ -1122,8 +1122,8 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   // Quote: the words go into the box as a card, with the message they came from, so the quote can take you back.
   transcript.addEventListener("messagequote", (event) => {
     event.preventDefault();
-    const index = messages().indexOf(event.detail.message as AiMessageElement);
-    const { text, from, source } = event.detail;
+    const { text, from, source, message } = event.detail.value;
+    const index = messages().indexOf(message as AiMessageElement);
     composer.addQuote({ text, from, ...(source ? { source } : {}), id: String(index) });
   });
   transcript.addEventListener("quoteopen", (event) => {

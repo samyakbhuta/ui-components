@@ -25,7 +25,7 @@ export const valid = (
       onvaluechange={(event) => event.detail.value.toUpperCase()}
       ref={(element) => element?.focus()}
     />
-    <ai-transcript>
+    <ai-transcript quotable for="box" onmessagequote={(event) => event.detail.value.text}>
       <ai-message from="assistant" text="Hi [1]" time="2026-11-28T15:04:00Z" model="Sonnet 5.5" actions="copy retry feedback" feedback="good" versions={2} onmessagefeedback={(event) => event.detail}>
         <ai-sources slot="footer" max={2} defaultExpanded sources={[{ title: "MDN", url: "https://developer.mozilla.org" }]} onexpandedchange={(event) => event.detail.reason} />
       </ai-message>
