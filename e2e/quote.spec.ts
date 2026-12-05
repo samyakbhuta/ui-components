@@ -165,6 +165,9 @@ test("on the docs page, the box can take quotes as > lines instead", async ({ pa
   const section = page.locator("#quotes");
   await section.getByLabel("Markdown quotes").check();
   const paragraph = section.locator("ai-message [data-part='body'] p");
+  // The tag in the reply is text, not a message of its own inside it.
+  await expect(paragraph.locator("code")).toHaveText("<ai-message>");
+  await expect(section.locator("ai-message ai-message")).toHaveCount(0);
   await paragraph.evaluate((element) => {
     const range = document.createRange();
     range.setStart(element.firstChild!, 0);

@@ -1,5 +1,10 @@
 import "../../styles/base.css";
 import "./docs.css";
+// The page's own controls are ui-sdk parts too, so keyboards, screen readers and agents use them
+// the way they use the components.
+import "@ui-sdk/web/button";
+import "@ui-sdk/web/checkbox";
+import "@ui-sdk/web/toggle";
 import "@samyakbhuta/ui-components/ai-message";
 import "@samyakbhuta/ui-components/ai-thinking";
 import "@samyakbhuta/ui-components/ai-tool-call";
@@ -132,7 +137,7 @@ function resetDemo(root: HTMLElement, settled: string, events: string[], reset: 
   // The events come before the element shows it's settled, so check once it has.
   // Capture, since ui-sdk change events like `decisionchange` don't bubble.
   for (const type of events) root.addEventListener(type, () => queueMicrotask(sync), true);
-  button.addEventListener("click", () => {
+  button.closest("ui-button")!.addEventListener("action", () => {
     const next = reset();
     sync();
     next?.focus();
@@ -410,7 +415,7 @@ composer.models = [
       "One message. Assistant messages render Markdown safely and offer Copy and Retry; yours show as typed and offer Copy and Edit. Text streams in with appendText(). Point at a message, or focus its buttons, to see when it was sent and the model that wrote it.",
     html: `<ai-message from="user" class="sample-question">Show me what a reply can look like</ai-message>
 <ai-message class="sample-reply" model="Sonnet 5.5"></ai-message>
-<button type="button" class="replay">Stream it again</button>`,
+<ui-button><button type="button" class="replay">Stream it again</button></ui-button>`,
     script: `const reply = document.createElement("ai-message")
 reply.time = new Date() // shows as "just now", then "2 minutes ago"
 reply.model = "Sonnet 5.5"
@@ -428,7 +433,7 @@ reply.addEventListener("messageaction", (event) => {
       root.querySelector<HTMLElementTagNameMap["ai-message"]>(".sample-question")!.time = Date.now() - 2 * 86_400_000;
       reply.time = new Date();
       reply.text = sampleReply;
-      root.querySelector(".replay")!.addEventListener("click", () => stream(reply, sampleReply));
+      root.querySelector(".replay")!.closest("ui-button")!.addEventListener("action", () => stream(reply, sampleReply));
       reply.addEventListener("messageaction", (event) => {
         if (event.detail.value === "retry") stream(reply, sampleReply);
       });
@@ -440,10 +445,10 @@ reply.addEventListener("messageaction", (event) => {
     intro:
       "Select words in the reply, then press Quote: they go into the box, ready to ask about. Quote more than once to add several. Switch the box to Markdown to get > lines in the text instead of cards. The event shows below.",
     html: `<ai-transcript quotable for="quote-box" style="max-height: 16rem">
-  <ai-message>Custom elements let you define **your own HTML tags**, like \`<ai-message>\`. The browser upgrades each one when its class is registered.</ai-message>
+  <ai-message>Custom elements let you define **your own HTML tags**, like \`&lt;ai-message&gt;\`. The browser upgrades each one when its class is registered.</ai-message>
 </ai-transcript>
 <ai-composer id="quote-box"></ai-composer>
-<label><input type="checkbox" class="markdown-style"> Markdown quotes</label>`,
+<label class="demo-check"><ui-checkbox class="markdown-style"><ui-checkbox-indicator aria-hidden="true">✓</ui-checkbox-indicator></ui-checkbox> Markdown quotes</label>`,
     script: `<ai-transcript quotable for="quote-box">…</ai-transcript>
 <ai-composer id="quote-box"></ai-composer>
 
@@ -453,8 +458,8 @@ composer.addEventListener("promptsubmit", (event) => {
 })`,
     setup: (root) => {
       const composer = root.querySelector<HTMLElementTagNameMap["ai-composer"]>("ai-composer")!;
-      root.querySelector<HTMLInputElement>(".markdown-style")!.addEventListener("change", (event) => {
-        composer.quoteStyle = (event.target as HTMLInputElement).checked ? "markdown" : "card";
+      root.querySelector<HTMLElementTagNameMap["ui-checkbox"]>("ui-checkbox.markdown-style")!.addEventListener("checkedchange", (event) => {
+        composer.quoteStyle = event.detail.value === true ? "markdown" : "card";
       });
       composer.addEventListener("promptsubmit", (event) => event.preventDefault());
     },
@@ -521,7 +526,7 @@ reply.addEventListener("messageversion", (event) => {
   <ai-tool-call slot="header" name="read_file" label="Reading src/main.ts…"></ai-tool-call>
   <ai-tool-call slot="header" name="run_tests" label="Running the tests…"></ai-tool-call>
 </ai-message>
-<button type="button" class="rerun">Run them again</button>`,
+<ui-button><button type="button" class="rerun">Run them again</button></ui-button>`,
     script: `const call = document.createElement("ai-tool-call")
 call.slot = "header"
 call.name = "search_web"
@@ -563,7 +568,7 @@ call.api.done(results) // or call.api.fail("Timed out after 30s")`,
         }, 3200);
       };
       run();
-      root.querySelector(".rerun")!.addEventListener("click", run);
+      root.querySelector(".rerun")!.closest("ui-button")!.addEventListener("action", run);
     },
   },
   {
@@ -642,7 +647,7 @@ reply.append(sources)`,
     <li>Nightlife</li>
   </ul>
 </ai-question>
-<button type="button" class="reset-demo">Reset demo</button>`,
+<ui-button><button type="button" class="reset-demo">Reset demo</button></ui-button>`,
     script: `question.options = ["Paris", "Rome", { value: "Lisbon", description: "The cheapest flights this month" }]
 question.addEventListener("answerchange", (event) => {
   const answer = event.detail.value // { value, labels, other }, or { skipped: true }
@@ -667,7 +672,7 @@ question.answer = savedAnswer // shows a saved answer, like when a chat opens ag
     intro:
       "Several questions at once, one at a time, with arrows to move between them. A single choice picked by tap or click moves on by itself; Continue does too. Send on the last one sends every answer together, and the card then sums them up.",
     html: `<ai-questions class="gift-questions" label="About the gift"></ai-questions>
-<button type="button" class="reset-demo">Reset demo</button>`,
+<ui-button><button type="button" class="reset-demo">Reset demo</button></ui-button>`,
     script: `questions.questions = [
   { question: "Who is it for?", options: ["A friend", "A parent", "A child"], other: true },
   { question: "What do they enjoy?", options: ["Books", "Cooking", "Games", "Gardening"], multiple: true, max: 2 },
@@ -690,7 +695,7 @@ questions.addEventListener("answerschange", (event) => console.log(event.detail.
       "An agent asks permission before it acts. Allow once and Deny are always there; always adds Always allow, for apps that remember it, and reason adds a box to say what to do instead, sent with Deny. What the tool would get shows as text, never HTML.",
     html: `<ai-approval class="command-approval" name="run_command" label="Run a command" description="This deletes files in your project, and can't be undone." always reason></ai-approval>
 <ai-approval class="email-approval" name="send_email"></ai-approval>
-<button type="button" class="reset-demo">Reset demo</button>`,
+<ui-button><button type="button" class="reset-demo">Reset demo</button></ui-button>`,
     script: `approval.input = "rm -rf dist"
 approval.addEventListener("decisionchange", (event) => {
   const { decision, reason } = event.detail.value
@@ -716,7 +721,7 @@ approval.decision = savedDecision // shows a saved decision, like when a chat op
     intro:
       "An agent proposes a plan before it starts. Open plan shows it in place, as Markdown. People Accept it, Accept and switch mode, Reject it, or Revise it by saying what to change.",
     html: `<ai-plan class="sample-plan" heading="Surprise party for Sam's 40th" summary="Five steps, about three weeks. Nothing is booked yet."></ai-plan>
-<button type="button" class="reset-demo">Reset demo</button>`,
+<ui-button><button type="button" class="reset-demo">Reset demo</button></ui-button>`,
     script: `plan.plan = "## Steps\\n\\n1. Pick a date: the Saturday after Sam's birthday.\\n…"
 plan.accepts = [{ value: "auto", label: "auto mode" }] // adds "Accept and use auto mode"
 plan.addEventListener("decisionchange", (event) => {
@@ -809,7 +814,7 @@ chat.addEventListener("noticeaction", (event) => {
     intro:
       "Code blocks are coloured by a small built-in highlighter that never parses code as HTML. Each colour passes 4.5:1 contrast in light and dark. Set highlighter to your own function, or to null for plain code.",
     html: `<ai-message class="syntax-sample"></ai-message>
-<button type="button" class="toggle-colouring" aria-pressed="true">Colouring on</button>`,
+<ui-toggle default-pressed><button type="button" class="toggle-colouring">Colouring</button></ui-toggle>`,
     script: `message.highlighter = null // plain code
 message.highlighter = (code, language) => myHighlighter(code, language) // your own`,
     setup: (root) => {
@@ -852,12 +857,9 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
         "+<ai-composer attachments voice></ai-composer>",
         "```",
       ].join("\n");
-      const toggle = root.querySelector<HTMLButtonElement>(".toggle-colouring")!;
-      toggle.addEventListener("click", () => {
-        const on = toggle.getAttribute("aria-pressed") !== "true";
-        message.highlighter = on ? highlight : null;
-        toggle.setAttribute("aria-pressed", String(on));
-        toggle.textContent = on ? "Colouring on" : "Colouring off";
+      // A ui-sdk Toggle keeps its name, "Colouring", and says whether it's pressed.
+      root.querySelector(".toggle-colouring")!.closest("ui-toggle")!.addEventListener("pressedchange", (event) => {
+        message.highlighter = event.detail.value ? highlight : null;
       });
     },
   },
@@ -869,7 +871,7 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
     html: `<ai-transcript class="short-transcript">
   <p slot="empty">No messages yet.</p>
 </ai-transcript>
-<button type="button" class="add-reply">Add a long reply</button>`,
+<ui-button><button type="button" class="add-reply">Add a long reply</button></ui-button>`,
     script: `<ai-transcript>
   <p slot="empty">What can I help with?</p>
   <!-- <ai-message> elements go here -->
@@ -877,7 +879,7 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
     setup: (root) => {
       const transcript = root.querySelector("ai-transcript")!;
       let count = 0;
-      root.querySelector(".add-reply")!.addEventListener("click", () => {
+      root.querySelector(".add-reply")!.closest("ui-button")!.addEventListener("action", () => {
         count += 1;
         const question = Object.assign(document.createElement("ai-message"), { from: "user" as const, text: `Question ${count}` });
         const reply = document.createElement("ai-message");

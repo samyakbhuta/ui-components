@@ -355,3 +355,41 @@ kbd {
 .toggle-colouring:hover {
   background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
+
+/* The Colouring toggle, while pressed. */
+.toggle-colouring[aria-pressed="true"] {
+  border-color: CanvasText;
+  background: color-mix(in srgb, CanvasText 12%, Canvas);
+}
+
+/* ui-sdk Checkbox, like Markdown quotes: a box with a tick while checked. */
+.demo-check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-self: start;
+}
+
+[data-slot="checkbox"] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, CanvasText 70%, Canvas);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+[data-slot="checkbox"][data-checked] {
+  border-color: CanvasText;
+  background: CanvasText;
+  color: Canvas;
+}
+
+[data-slot="checkbox"]:focus-visible {
+  outline: auto;
+  outline-offset: 2px;
+}
