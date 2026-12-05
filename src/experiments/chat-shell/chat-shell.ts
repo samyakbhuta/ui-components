@@ -557,8 +557,8 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
         const tools = [...message.querySelectorAll("ai-tool-call")]
           .filter((call) => call.status !== "running")
           .map((call): StoredToolCall => ({
-            name: call.name,
-            summary: call.summary,
+            name: call.name ?? "",
+            summary: call.summary ?? "",
             input: call.input,
             output: call.status === "done" ? call.output : undefined,
             error: call.status === "error" ? call.error : undefined,
@@ -955,7 +955,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
         message.append(call);
         await wait(600, signal);
         call.summary = `Read ${reference.label}`;
-        call.done(pretendFile(reference.label));
+        call.api.done(pretendFile(reference.label));
       }
       // With Always allow chosen in this chat, the cleanup runs without asking again.
       const preapproved = script?.cleanup === "ask" && (current.allowed ?? []).includes(cleanupApproval.name);
@@ -964,7 +964,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
         message.append(call);
         await wait(600, signal);
         call.summary = "Ran rm -rf dist";
-        call.done("Removed dist/ (42 files)");
+        call.api.done("Removed dist/ (42 files)");
         if (preapproved) message.append(meta(`Allowed without asking: you chose Always allow for ${cleanupApproval.name}`));
       }
       // Stream a few characters at a time, the way a model's tokens arrive.
@@ -1008,7 +1008,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       }
     } catch {
       thinking?.remove();
-      for (const call of message.querySelectorAll("ai-tool-call")) if (call.status === "running") call.fail("Stopped");
+      for (const call of message.querySelectorAll("ai-tool-call")) if (call.status === "running") call.api.fail("Stopped");
       message.append(meta("Stopped"));
     } finally {
       versionTexts.set(message, [...earlier, message.text]);

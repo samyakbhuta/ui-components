@@ -18,7 +18,7 @@ test("a starter sends, and the reply streams in with thinking, a tool call, sour
   await idle(page);
   const reply = chat.locator("ai-message:not([from='user'])").last();
   await expect(reply.locator("ai-thinking")).toHaveAttribute("data-done", "");
-  await expect(reply.locator("ai-tool-call")).toHaveAttribute("status", "done");
+  await expect(reply.locator("ai-tool-call")).toHaveAttribute("data-done", "");
   await expect(reply.getByRole("link", { name: "Source 1: Using custom elements" })).toBeVisible();
   await expect(reply.getByRole("list", { name: "Follow-up questions" })).toBeVisible();
   await expect(page.locator("#chat .event-log")).toHaveText('chatchange {"messages": 2 messages}');
@@ -47,7 +47,7 @@ test("an approval waits; Allow once runs the tool, and Always allow isn't asked 
   await expect(chat).toHaveAttribute("waiting", "");
   await chat.locator("ai-approval").getByRole("button", { name: "Always allow" }).click();
   await idle(page);
-  await expect(chat.locator("ai-message:not([from='user'])").last().locator("ai-tool-call")).toHaveAttribute("status", "done");
+  await expect(chat.locator("ai-message:not([from='user'])").last().locator("ai-tool-call")).toHaveAttribute("data-done", "");
 
   await prompt.fill("Clean up again");
   await prompt.press("Enter");

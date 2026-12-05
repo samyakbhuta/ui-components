@@ -38,7 +38,7 @@ import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, P
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
 import type { AiSuggestionsElement, Suggestion, SuggestionsEvents, SuggestionsStrings } from "./ai-suggestions/ai-suggestions.ts";
 import type { AiThinkingElement, ThinkingEvents, ThinkingStatus, ThinkingStrings } from "./ai-thinking/ai-thinking.ts";
-import type { AiToolCallElement, ToolCallStatus, ToolCallStrings } from "./ai-tool-call/ai-tool-call.ts";
+import type { AiToolCallElement, ToolCallEvents, ToolCallStatus, ToolCallStrings } from "./ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement, TranscriptEvents, TranscriptStrings } from "./ai-transcript/ai-transcript.ts";
 
 /** A number written as an attribute, which frameworks may pass as a string. */
@@ -144,6 +144,14 @@ export interface AiToolCallProps {
   output?: unknown;
   error?: string;
   strings?: Partial<ToolCallStrings>;
+  /** The status it starts with, read once. `status` changes it at any time. */
+  defaultStatus?: ToolCallStatus;
+  /** Whether the input and result are showing. */
+  open?: boolean;
+  /** Whether they start showing, read once. */
+  defaultOpen?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiSourcesProps {
@@ -272,7 +280,7 @@ export interface CustomElements {
   "ai-message": { element: AiMessageElement; props: AiMessageProps; events: MessageEvents };
   "ai-transcript": { element: AiTranscriptElement; props: AiTranscriptProps; events: TranscriptEvents };
   "ai-thinking": { element: AiThinkingElement; props: AiThinkingProps; events: ThinkingEvents };
-  "ai-tool-call": { element: AiToolCallElement; props: AiToolCallProps; events: {} };
+  "ai-tool-call": { element: AiToolCallElement; props: AiToolCallProps; events: ToolCallEvents };
   "ai-sources": { element: AiSourcesElement; props: AiSourcesProps; events: SourcesEvents };
   "ai-suggestions": { element: AiSuggestionsElement; props: AiSuggestionsProps; events: SuggestionsEvents };
   "ai-question": { element: AiQuestionElement; props: AiQuestionProps; events: QuestionEvents };

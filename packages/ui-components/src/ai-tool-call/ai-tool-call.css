@@ -28,28 +28,45 @@
     max-width: 100%;
   }
 
-  ai-tool-call summary[data-part="summary"] {
-    cursor: pointer;
+  /* With something to show, the summary is the Collapsible's trigger: a plain-looking button. */
+  ai-tool-call [data-part="toggle"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
     border-radius: 0.25rem;
-    list-style: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
   }
 
-  ai-tool-call summary[data-part="summary"]::-webkit-details-marker {
-    display: none;
+  ai-tool-call [data-part="toggle"]:focus-visible {
+    outline: 2px solid var(--_ai-tool-call-highlight);
+    outline-offset: 2px;
   }
 
-  ai-tool-call summary[data-part="summary"]:focus-visible {
-    outline: auto;
-  }
-
-  ai-tool-call summary[data-part="summary"]::after {
-    content: "›";
+  /* The disclosure arrow after the text, turned when open. It points the way text runs. Its
+     empty alternative text keeps it out of the button's name. */
+  ai-tool-call [data-part="toggle"]::after {
+    content: "›" / "";
     display: inline-block;
     transition: rotate 150ms;
   }
 
-  ai-tool-call details[open] > summary[data-part="summary"]::after {
+  ai-tool-call [data-part="toggle"]:dir(rtl)::after {
+    content: "‹" / "";
+  }
+
+  ai-tool-call[data-open] [data-part="toggle"]::after {
     rotate: 90deg;
+  }
+
+  ai-tool-call[data-open] [data-part="toggle"]:dir(rtl)::after {
+    rotate: -90deg;
   }
 
   ai-tool-call [data-part="icon"] {
@@ -102,6 +119,11 @@
   ai-tool-call [data-part="panel"] {
     display: grid;
     gap: 0.25rem;
+  }
+
+  /* Its spacing only while open: closed, hidden="until-found" keeps it laid out for find in page,
+     and its margin and padding would still take room. */
+  ai-tool-call [data-part="panel"]:not([hidden]) {
     margin: 0.5rem 0 0.25rem;
     padding-inline-start: 1.5rem;
   }
@@ -135,15 +157,6 @@
     border-color: var(--_ai-tool-call-error);
   }
 
-  ai-tool-call [data-part="announcement"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   @keyframes ai-tool-call-spin {
     to {
       rotate: 1turn;
@@ -172,7 +185,7 @@
       animation: none;
     }
 
-    ai-tool-call summary[data-part="summary"]::after {
+    ai-tool-call [data-part="toggle"]::after {
       transition: none;
     }
   }
@@ -189,9 +202,10 @@
     }
   }
 
-  /* The element's own display would otherwise beat the hidden attribute. */
+  /* The element's own display would otherwise beat the hidden attribute. A closed panel's
+     hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-tool-call[hidden],
-  ai-tool-call [hidden] {
+  ai-tool-call [hidden]:not([hidden="until-found"]) {
     display: none !important;
   }
 }

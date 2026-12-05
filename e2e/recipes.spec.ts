@@ -82,7 +82,7 @@ test("5. a reply shows thinking, a finished tool call, linked sources and follow
   await idle(page);
   const reply = replies(page).last();
   await expect(reply.locator("ai-thinking")).toContainText("Thought for");
-  await expect(reply.locator("ai-tool-call")).toHaveAttribute("status", "done");
+  await expect(reply.locator("ai-tool-call")).toHaveAttribute("data-done", "");
   await expect(reply.locator("ai-tool-call")).toContainText("Found 2 pages");
   await expect(reply.locator("ai-sources").getByRole("link", { name: "Using custom elements" })).toHaveAttribute("href", /developer\.mozilla\.org/);
   // The [1] and [2] in the text link to them.
