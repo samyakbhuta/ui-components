@@ -31,7 +31,7 @@ export const valid = (
       </ai-message>
       <ai-message from="user" time={new Date()} actions={["copy", "edit"]} attachments={[{ name: "a.txt", type: "text/plain", size: 1 }]} />
     </ai-transcript>
-    <ai-thinking status="done" duration={12} timer />
+    <ai-thinking status="done" duration={12} timer defaultOpen onopenchange={(event) => event.detail.reason} onstatuschange={(event) => event.detail.value === "done"} />
     <ai-tool-call name="search" status="running" input={{ query: "x" }} />
     <ai-suggestions
       for="box"

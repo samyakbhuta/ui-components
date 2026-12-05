@@ -37,7 +37,7 @@ import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, Notice
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, PlanStrings } from "./ai-plan/ai-plan.ts";
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
 import type { AiSuggestionsElement, Suggestion, SuggestionsEvents, SuggestionsStrings } from "./ai-suggestions/ai-suggestions.ts";
-import type { AiThinkingElement, ThinkingStatus, ThinkingStrings } from "./ai-thinking/ai-thinking.ts";
+import type { AiThinkingElement, ThinkingEvents, ThinkingStatus, ThinkingStrings } from "./ai-thinking/ai-thinking.ts";
 import type { AiToolCallElement, ToolCallStatus, ToolCallStrings } from "./ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement, TranscriptEvents, TranscriptStrings } from "./ai-transcript/ai-transcript.ts";
 
@@ -120,11 +120,19 @@ export interface AiTranscriptProps {
 
 export interface AiThinkingProps {
   status?: ThinkingStatus;
+  /** The status it starts with, read once. `status` changes it at any time. */
+  defaultStatus?: ThinkingStatus;
   label?: string;
   duration?: NumberAttribute | null;
   timer?: boolean;
   reasoning?: string;
   strings?: Partial<ThinkingStrings>;
+  /** Whether the reasoning is open. */
+  open?: boolean;
+  /** Whether the reasoning starts open, read once. */
+  defaultOpen?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiToolCallProps {
@@ -263,7 +271,7 @@ export interface CustomElements {
   "ai-composer": { element: AiComposerElement; props: AiComposerProps; events: ComposerEvents };
   "ai-message": { element: AiMessageElement; props: AiMessageProps; events: MessageEvents };
   "ai-transcript": { element: AiTranscriptElement; props: AiTranscriptProps; events: TranscriptEvents };
-  "ai-thinking": { element: AiThinkingElement; props: AiThinkingProps; events: {} };
+  "ai-thinking": { element: AiThinkingElement; props: AiThinkingProps; events: ThinkingEvents };
   "ai-tool-call": { element: AiToolCallElement; props: AiToolCallProps; events: {} };
   "ai-sources": { element: AiSourcesElement; props: AiSourcesProps; events: SourcesEvents };
   "ai-suggestions": { element: AiSuggestionsElement; props: AiSuggestionsProps; events: SuggestionsEvents };

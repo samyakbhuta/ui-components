@@ -183,7 +183,7 @@ composer.addEventListener("promptsubmit", async (event) => {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      thinking.done(); // the first words end the thinking
+      thinking.api.done(); // the first words end the thinking
       reply.appendText(value);
     }
   } catch (error) {

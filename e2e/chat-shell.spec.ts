@@ -53,8 +53,13 @@ test("a reply thinks with a shimmer, then streams in as Markdown with readable c
   expect(colours.kinds.length, colours.kinds.join(", ")).toBeGreaterThanOrEqual(4);
   expect(colours.worst.ratio, `${colours.worst.token} is the least readable`).toBeGreaterThanOrEqual(4.5);
 
-  await thinking.locator("summary").click();
-  await expect(thinking.locator("details")).toHaveJSProperty("open", true);
+  // The summary is ui-sdk's Collapsible trigger: it opens the reasoning in place.
+  const summary = thinking.getByRole("button", { name: /^Thought for \ds$/ });
+  await expect(summary).toHaveAttribute("aria-expanded", "false");
+  await summary.click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect(thinking.locator("[data-part='reasoning']")).toBeVisible();
+  await expect(thinking).toHaveJSProperty("open", true);
 });
 
 test("Stop ends a reply part way, and focus goes back to the prompt", async ({ page }) => {

@@ -19,32 +19,44 @@
     gap: 0.5rem;
   }
 
-  ai-thinking summary[data-part="summary"] {
-    cursor: pointer;
+  /* With reasoning, the summary is the Collapsible's trigger: a plain-looking button. */
+  ai-thinking [data-part="toggle"] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
     border-radius: 0.25rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
   }
 
-  ai-thinking summary[data-part="summary"]:focus-visible {
-    outline: auto;
+  ai-thinking [data-part="toggle"]:focus-visible {
+    outline: 2px solid var(--_ai-thinking-highlight);
+    outline-offset: 2px;
   }
 
-  /* Draw the disclosure arrow after the text, and turn it when open. */
-  ai-thinking summary[data-part="summary"]::-webkit-details-marker {
-    display: none;
-  }
-
-  ai-thinking summary[data-part="summary"] {
-    list-style: none;
-  }
-
-  ai-thinking summary[data-part="summary"]::after {
-    content: "›";
+  /* The disclosure arrow after the text, turned when open. It points the way text runs. Its
+     empty alternative text keeps it out of the button's name. */
+  ai-thinking [data-part="toggle"]::after {
+    content: "›" / "";
     display: inline-block;
     transition: rotate 150ms;
   }
 
-  ai-thinking details[open] > summary[data-part="summary"]::after {
+  ai-thinking [data-part="toggle"]:dir(rtl)::after {
+    content: "‹" / "";
+  }
+
+  ai-thinking[data-open] [data-part="toggle"]::after {
     rotate: 90deg;
+  }
+
+  ai-thinking[data-open] [data-part="toggle"]:dir(rtl)::after {
+    rotate: -90deg;
   }
 
   ai-thinking [data-part="time"] {
@@ -70,19 +82,16 @@
   }
 
   ai-thinking [data-part="reasoning"] {
-    margin: 0.5rem 0 0;
-    padding-inline-start: 0.75rem;
-    border-inline-start: 2px solid color-mix(in srgb, CanvasText 20%, Canvas);
+    display: block;
     white-space: pre-wrap;
   }
 
-  ai-thinking [data-part="announcement"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* Its box only while open: closed, hidden="until-found" keeps it laid out for find in page, and
+     its margin and border would still take room. */
+  ai-thinking [data-part="reasoning"]:not([hidden]) {
+    margin: 0.5rem 0 0;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid color-mix(in srgb, CanvasText 20%, Canvas);
   }
 
   @keyframes ai-thinking-shimmer {
@@ -102,7 +111,7 @@
       animation: ai-thinking-fade 3s ease-in-out infinite alternate;
     }
 
-    ai-thinking summary[data-part="summary"]::after {
+    ai-thinking [data-part="toggle"]::after {
       transition: none;
     }
   }
@@ -122,9 +131,10 @@
     }
   }
 
-  /* The element's own display would otherwise beat the hidden attribute. */
+  /* The element's own display would otherwise beat the hidden attribute. A closed panel's
+     hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-thinking[hidden],
-  ai-thinking [hidden] {
+  ai-thinking [hidden]:not([hidden="until-found"]) {
     display: none !important;
   }
 }

@@ -573,7 +573,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           model: message.model || undefined,
           prompt: prompts.get(message),
           thinking: thinking
-            ? { seconds: thinking.duration ?? Math.round(thinking.elapsed / 1000), reasoning: thinking.reasoning }
+            ? { seconds: thinking.duration ?? Math.round(thinking.api.getElapsed() / 1000), reasoning: thinking.reasoning ?? "" }
             : undefined,
           tools: tools.length ? tools : undefined,
           sources: message.querySelector("ai-sources")?.sources,
@@ -947,7 +947,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           thinking.reasoning = reasoning.join("\n");
           await wait(thinkingTime[detail.thinking!] / steps.length, signal);
         }
-        thinking.done();
+        thinking.api.done();
       }
       // Each @reference is read with a tool, the way an agent would.
       for (const reference of detail.references) {

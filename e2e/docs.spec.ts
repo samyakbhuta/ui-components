@@ -162,6 +162,32 @@ test("the thinking examples show their labels and summaries", async ({ page }) =
   await expect(labels.nth(3)).toHaveText("Thought for 3s", { timeout: 6_000 });
 });
 
+test("closed reasoning and a closed plan stay findable with find in page: hidden until found, not removed", async ({ page }) => {
+  const panels = [
+    example(page, "thinking").locator("ai-thinking").nth(2).locator("[data-part='reasoning']"),
+    example(page, "plan").locator("ai-plan").first().locator("[data-part='plan']"),
+  ];
+  for (const panel of panels) {
+    await expect(panel).toHaveAttribute("hidden", "until-found");
+    // The browser can only search a closed panel that's still laid out, with its content skipped.
+    await expect(panel).not.toHaveCSS("display", "none");
+    await expect(panel).toHaveCSS("content-visibility", "hidden");
+    // Laid out, but taking no room: no margin, padding or border while it's closed.
+    const room = await panel.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [element.getBoundingClientRect().height, style.marginTop, style.marginBottom, style.borderTopWidth];
+    });
+    expect(room).toEqual([0, "0px", "0px", "0px"]);
+  }
+  // Keyboard: the summary opens the reasoning, which then shows.
+  const thinking = example(page, "thinking").locator("ai-thinking").nth(2);
+  await thinking.getByRole("button").focus();
+  await page.keyboard.press("Enter");
+  await expect(thinking.getByRole("button")).toHaveAttribute("aria-expanded", "true");
+  await expect(panels[0]).toBeVisible();
+  await expect(panels[0]).toHaveText("Reading the question. Checking the files it mentions.");
+});
+
 test("custom properties set once, on :root or on ai-chat, reach the components inside", async ({ page }) => {
   await page.addStyleTag({
     content: ":root { --ai-composer-accent: rgb(1, 2, 3); } #chat ai-chat { --ai-message-bubble: rgb(4, 5, 6); --ai-chat-gap: 30px; }",
