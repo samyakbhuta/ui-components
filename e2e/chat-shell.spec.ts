@@ -269,6 +269,11 @@ test.describe("without speech recognition", () => {
   test("voice is greyed out with a reason", async ({ page }) => {
     const voice = page.getByRole("button", { name: "Voice input" });
     await expect(voice).toBeDisabled();
-    await expect(voice).toHaveAttribute("title", /isn't supported/);
+    await expect(voice).toHaveAccessibleDescription(/isn't supported/);
+    // It stays focusable, so the tooltip that says why shows from the keyboard too.
+    await page.getByRole("button", { name: "Send message" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(voice).toBeFocused();
+    await expect(page.getByRole("tooltip", { name: /isn't supported/ })).toBeVisible();
   });
 });

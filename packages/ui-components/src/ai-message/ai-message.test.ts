@@ -14,6 +14,9 @@ const html = (source: string) => {
 };
 
 /** What ui-sdk's shared live region says, where `announce` writes for screen readers, 100ms after it's asked. */
+/** What a button's tooltip says, as its name. */
+const tipName = (button: Element) => document.getElementById(button.getAttribute("aria-labelledby") ?? "")?.textContent;
+
 const announced = () => [...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ");
 
 async function mount(markup: string, setup?: (message: AiMessageElement) => void) {
@@ -191,6 +194,9 @@ test("Copy copies the source, says so, and can be taken over", async () => {
 
   await user.click(copy);
   await vi.waitFor(() => expect(copy.getAttribute("aria-label")).toBe("Copied"));
+  // Its tooltip says so too, and stays open after the press.
+  expect(tipName(copy)).toBe("Copied");
+  expect(copy.closest("ui-tooltip")!.getAttribute("close-on-press")).toBe("false");
   expect(await navigator.clipboard.readText()).toBe("Some **text**");
   await vi.waitFor(() => expect(announced()).toContain("Copied"));
 
@@ -213,6 +219,9 @@ test("the actions are one ui-sdk Toolbar named Message actions, with one tab sto
   const toolbar = within(message).getByRole("toolbar", { name: "Message actions" });
   const names = within(toolbar).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
   expect(names).toEqual(["Previous version", "Next version", "Copy", "Retry", "Good response", "Bad response"]);
+  // Each icon button's name shows in a tooltip on hover and keyboard focus, which gives the name.
+  expect(within(toolbar).getAllByRole("button").map(tipName)).toEqual(names);
+  expect(toolbar.querySelector("[title]")).toBeNull();
   // One tab stop: the first item that works, then the arrow keys.
   expect(within(toolbar).getAllByRole("button").filter((button) => button.tabIndex === 0)).toHaveLength(1);
   within(toolbar).getByRole("button", { name: "Previous version" }).focus();
@@ -271,6 +280,20 @@ test("agents can copy, retry or edit a message", async () => {
   const result = await agent.act({ steps: [{ ref: "Retry", action: "press" }] });
   expect(result.ok, result.error?.message).toBe(true);
   expect(retried).toHaveBeenCalledOnce();
+});
+
+test("agents find the buttons, not the tooltips that share their names", async () => {
+  const { message } = await mount(`<ai-message actions="retry feedback">Answer</ai-message>`);
+  const ratings: unknown[] = [];
+  message.addEventListener("messagefeedback", (event) => ratings.push(event.detail.value));
+  const agent = createAgent();
+  // A tooltip also takes toggle and open, so either would be ambiguous, or open the tooltip.
+  const rated = await agent.act({ steps: [{ ref: "Good response", action: "toggle" }] });
+  expect(rated.ok, rated.error?.message).toBe(true);
+  expect(ratings).toEqual(["good"]);
+  const opened = await agent.act({ steps: [{ ref: "Retry", action: "open" }] });
+  expect(opened.ok).toBe(false);
+  expect(message.querySelector("[data-slot='tooltip-content'][data-open]")).toBeNull();
 });
 
 test("fail() keeps what arrived, shows why, announces it, and ends streaming", async () => {

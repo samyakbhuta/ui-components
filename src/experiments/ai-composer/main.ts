@@ -116,6 +116,8 @@ function logEvents(root: HTMLElement) {
   for (const type of types) {
     // Capture, since ui-sdk change events like `decisionchange` don't bubble.
     root.addEventListener(type, (event) => {
+      // Only the components' own: a ui-sdk Tooltip's `openchange` shares its name with a notice's.
+      if (!(event.target as Element).localName.startsWith("ai-")) return;
       const detail = (event as CustomEvent).detail;
       // A whole conversation is too long to show; its size says enough.
       if (type === "chatchange") return void (log.textContent = `chatchange {"messages": ${detail.messages.length} messages}`);

@@ -548,6 +548,36 @@
     }
   }
 
+  /* Icon buttons show their name in a ui-sdk Tooltip on hover and keyboard focus. ui-sdk places
+     it in the top layer; only its look is ours. */
+  ai-composer [data-slot="tooltip-content"] {
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    /* Transparent, so it only shows where forced colors replace the background. */
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    background: CanvasText;
+    color: Canvas;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 400;
+    font-style: normal;
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+    transition: opacity 120ms ease-out;
+  }
+
+  ai-composer [data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  ai-composer [data-slot="tooltip-content"][data-instant] {
+    transition: none;
+  }
+
   /* The element's own display would otherwise beat the hidden attribute. A closed panel's
      hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-composer[hidden],

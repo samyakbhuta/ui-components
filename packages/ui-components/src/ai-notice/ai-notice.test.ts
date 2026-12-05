@@ -20,6 +20,9 @@ const limitActions: NoticeAction[] = [
 ];
 
 /** What ui-sdk's shared live region says, where `announce` writes for screen readers. */
+/** What a button's tooltip says, as its name. */
+const tipName = (button: Element) => document.getElementById(button.getAttribute("aria-labelledby") ?? "")?.textContent;
+
 const announced = () => [...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ");
 
 async function mount(markup: string, setup?: (notice: AiNoticeElement) => void) {
@@ -133,6 +136,9 @@ test("dismissible adds Dismiss, which hides it unless cancelled", async () => {
   const { notice, view } = await mount(`<ai-notice heading="New model available" tone="info" dismissible></ai-notice>`);
   const dismissed = vi.fn((event: Event) => event.preventDefault());
   notice.addEventListener("openchange", dismissed, { once: true });
+  // The icon button's name shows in a tooltip on hover and keyboard focus.
+  expect(tipName(view.getByRole("button", { name: "Dismiss" }))).toBe("Dismiss");
+  expect(notice.querySelector("[title]")).toBeNull();
   await user.click(view.getByRole("button", { name: "Dismiss" }));
   expect(dismissed).toHaveBeenCalledOnce();
   expect(notice.hidden).toBe(false);
@@ -256,5 +262,5 @@ test("setting strings keeps the action buttons, so focus stays on one", async ()
   await settle();
   expect(view.getByRole("button", { name: "Upgrade" })).toBe(upgrade);
   expect(document.activeElement).toBe(upgrade);
-  expect(view.getByRole("button", { name: "Close" })).toBeTruthy();
+  expect(tipName(view.getByRole("button", { name: "Close" }))).toBe("Close");
 });

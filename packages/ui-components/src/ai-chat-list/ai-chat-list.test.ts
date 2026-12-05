@@ -203,7 +203,10 @@ test("every word can be replaced", async () => {
   expect(within(list).getByRole("navigation", { name: "Discussions" })).toBeDefined();
   expect(within(list).getByRole("button", { name: "Nouvelle discussion" })).toBeDefined();
   expect(list.querySelector("[data-part='group-label']")!.textContent).toBe("Aujourd’hui");
-  expect(within(list).getByRole("button", { name: "Options pour Haiku" })).toBeDefined();
+  // The options button's name also shows in its tooltip, which gives the name.
+  const options = within(list).getByRole("button", { name: "Options pour Haiku" });
+  expect(document.getElementById(options.getAttribute("aria-labelledby")!)!.textContent).toBe("Options pour Haiku");
+  expect(options.hasAttribute("title")).toBe(false);
 });
 
 test("agents can start a new chat and open one by name", async () => {

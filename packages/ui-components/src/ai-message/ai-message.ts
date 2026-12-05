@@ -7,6 +7,7 @@ import { isRTL, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { showTip, withTooltip } from "../tooltip.ts";
 import styles from "./ai-message.css?inline";
 import type { Highlighter } from "./highlight.ts";
 import { type MarkdownBlock, renderMarkdown, renderPlainText } from "./markdown.ts";
@@ -229,7 +230,10 @@ const tag = <K extends keyof HTMLElementTagNameMap>(name: K, part: string) => {
   return element;
 };
 
-/** An icon button: a native button in a ui-sdk Button, so agents can press it, in a toolbar item. */
+/**
+ * An icon button: a native button in a ui-sdk Button, so agents can press it, with its name in a
+ * tooltip, in a toolbar item.
+ */
 function toolbarButton(name: string, label: string, svg: string) {
   const item = document.createElement("ui-toolbar-button");
   item.dataset.action = name;
@@ -238,11 +242,12 @@ function toolbarButton(name: string, label: string, svg: string) {
   button.type = "button";
   button.dataset.button = "icon";
   button.setAttribute("aria-label", label);
-  button.title = label;
   button.innerHTML = svg;
   wrapper.append(button);
-  item.append(wrapper);
-  return { item, wrapper, button };
+  const tooltip = withTooltip(wrapper);
+  showTip(button);
+  item.append(tooltip);
+  return { item, wrapper, button, tooltip };
 }
 
 type Viewer = HTMLElement & { open: boolean };
@@ -632,6 +637,7 @@ function render(el: HTMLElement, instance: Instance) {
     if (button.dataset.part === "code-copy") button.textContent = words;
     else if (copied && icon) button.innerHTML = icon;
     button.setAttribute("aria-label", words);
+    showTip(button);
     button.toggleAttribute("data-copied", copied);
     clearTimeout(memory.flashes.get(button));
     memory.flashes.set(
@@ -641,6 +647,7 @@ function render(el: HTMLElement, instance: Instance) {
         button.innerHTML = content;
         if (label) button.setAttribute("aria-label", label);
         else button.removeAttribute("aria-label");
+        showTip(button);
         button.removeAttribute("data-copied");
       }, 2000),
     );
@@ -680,7 +687,9 @@ function render(el: HTMLElement, instance: Instance) {
     }
     for (const action of state.actions) {
       if (action === "feedback") continue;
-      const { item, wrapper, button } = toolbarButton(action, s[action], state.icons[action]);
+      const { item, wrapper, button, tooltip } = toolbarButton(action, s[action], state.icons[action]);
+      // Copy's tooltip stays open to say "Copied".
+      if (action === "copy") tooltip.setAttribute("close-on-press", "false");
       wrapper.addEventListener("action", (event) => void act(action, button, (event as CustomEvent<UiActionDetail>).detail.source));
       bar.append(item);
     }
@@ -695,10 +704,10 @@ function render(el: HTMLElement, instance: Instance) {
         button.type = "button";
         button.dataset.button = "icon";
         button.setAttribute("aria-label", s[value]);
-        button.title = s[value];
         button.innerHTML = state.icons[value];
         toggle.append(button);
-        group.append(toggle);
+        group.append(withTooltip(toggle));
+        showTip(button);
       }
       if (state.feedback) group.setAttribute("default-value", state.feedback);
       group.addEventListener("valuechange", (event) => {
