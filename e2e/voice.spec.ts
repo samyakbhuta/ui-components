@@ -1,4 +1,4 @@
-import { contrastRatio, expect, test } from "./fixtures";
+import { announced, contrastRatio, expect, test } from "./fixtures";
 
 test.use({ viewport: { width: 900, height: 760 } });
 
@@ -71,7 +71,8 @@ test("a blocked microphone says so", async ({ page }) => {
   await page.evaluate(() => (window as unknown as { fail(error: string): void }).fail("not-allowed"));
   const status = page.locator("ai-composer [data-part='status']");
   await expect(status).toHaveText(/^Microphone access is blocked/);
-  await expect(status).toHaveAttribute("role", "status");
+  // Screen readers hear it through ui-sdk's shared live region.
+  await expect.poll(() => announced(page)).toContainEqual(expect.stringMatching(/^Microphone access is blocked/));
   await expect(page.getByRole("button", { name: "Voice input" })).toHaveAttribute("aria-pressed", "false");
 });
 

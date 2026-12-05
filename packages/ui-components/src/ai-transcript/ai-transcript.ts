@@ -265,8 +265,10 @@ function render(el: HTMLElement, instance: Instance) {
     document.getSelection()?.removeAllRanges();
     const id = instance.get().for;
     const composer = id ? (el.getRootNode() as Document | ShadowRoot).getElementById?.(id) : null;
-    if (go && composer && typeof (composer as HTMLElement & { addQuote?: unknown }).addQuote === "function") {
-      (composer as HTMLElement & { addQuote(quote: { text: string; from: string; source?: string }): boolean }).addQuote({
+    type Quotable = HTMLElement & { api?: { addQuote?(quote: { text: string; from: string; source?: string }): boolean } };
+    const target = (composer as Quotable | null)?.api;
+    if (go && target && typeof target.addQuote === "function") {
+      target.addQuote({
         text: value.text,
         from: value.from,
         ...(value.source ? { source: value.source } : {}),

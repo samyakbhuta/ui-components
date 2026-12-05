@@ -12,7 +12,7 @@ import "../ai-tool-call/ai-tool-call.ts";
 import "../ai-transcript/ai-transcript.ts";
 import type { AiApprovalElement, ApprovalDecisionDetail, ApprovalStrings } from "../ai-approval/ai-approval.ts";
 import { needsPerson } from "../agent.ts";
-import { type AiComposerElement, type PromptSubmitDetail, quotesToMarkdown } from "../ai-composer/ai-composer.ts";
+import { type AiComposerElement, type ComposerPrompt, quotesToMarkdown } from "../ai-composer/ai-composer.ts";
 import type { AiMessageElement, MessageAttachment, MessageFeedback, MessageStrings } from "../ai-message/ai-message.ts";
 import { type AiNoticeElement, type NoticeAction, type NoticeActionDetail, type NoticeStrings, type NoticeTone, resetDate } from "../ai-notice/ai-notice.ts";
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanStrings } from "../ai-plan/ai-plan.ts";
@@ -138,7 +138,7 @@ export type ChatMessage = {
 };
 
 /** What `model` gets. `messages` ends with the newest message; `signal` aborts when Stop is pressed. */
-export type ChatRequest = { messages: ChatMessage[]; prompt: PromptSubmitDetail; signal: AbortSignal };
+export type ChatRequest = { messages: ChatMessage[]; prompt: ComposerPrompt; signal: AbortSignal };
 
 /**
  * Your model: given the conversation, it streams the reply. Return an async generator (or any
@@ -407,7 +407,7 @@ export class AiChatElement extends BaseElement {
     transcript.append(starters);
     this.append(transcript, composer);
 
-    composer.addEventListener("promptsubmit", (event) => this.#submit(event.detail));
+    composer.addEventListener("promptsubmit", (event) => this.#submit(event.detail.value));
     composer.addEventListener("promptstop", () => this.stop());
     // Selected words in a message can be quoted into the box, and a quote takes you back to them.
     transcript.quotable = true;
@@ -415,7 +415,7 @@ export class AiChatElement extends BaseElement {
       event.preventDefault();
       const { text, from, source, message } = event.detail.value;
       const index = this.#turns.findIndex(({ element }) => element === message);
-      this.composer.addQuote({ text, from, ...(source ? { source } : {}), ...(index >= 0 ? { id: String(index) } : {}) });
+      this.composer.api.addQuote({ text, from, ...(source ? { source } : {}), ...(index >= 0 ? { id: String(index) } : {}) });
     });
 
     const saved = this.#pending;
@@ -439,7 +439,7 @@ export class AiChatElement extends BaseElement {
   send(text: string) {
     const composer = this.composer;
     composer.value = text;
-    return composer.submit();
+    return composer.api.submit();
   }
 
   /** Stops the reply that's coming in. */
@@ -462,7 +462,7 @@ export class AiChatElement extends BaseElement {
 
   // ---- Running a turn ------------------------------------------------------------------------
 
-  #submit(prompt: PromptSubmitDetail) {
+  #submit(prompt: ComposerPrompt) {
     // With a question or an approval open, what's typed answers it.
     if (this.#waitingOn && this.#answer) {
       const card = this.#waitingOn;
@@ -514,13 +514,13 @@ export class AiChatElement extends BaseElement {
   }
 
   /** Runs the model for one turn, from the newest message. */
-  async #run(prompt: PromptSubmitDetail) {
+  async #run(prompt: ComposerPrompt) {
     const controller = new AbortController();
     this.#controller = controller;
     const composer = this.composer;
     composer.busy = true;
     // The model chosen when it was sent, by its label, for the reply's line.
-    let chosenModel = composer.models.find((option) => option.value === composer.model)?.label;
+    let chosenModel = composer.models?.find((option) => option.value === composer.model)?.label;
     this.#syncRetry();
 
     let turn: Turn | null = null;
@@ -958,7 +958,7 @@ export class AiChatElement extends BaseElement {
       if (!decision) return;
       // Accepting with a mode switches the composer to it, when it offers that mode.
       const { mode } = decision;
-      if (mode && this.composer.modes.some((option) => option.value === mode)) this.composer.mode = mode;
+      if (mode && this.composer.modes?.some((option) => option.value === mode)) this.composer.mode = mode;
       if (card !== this.#waitingOn) return;
       queueMicrotask(() => this.#settle(decision));
     });

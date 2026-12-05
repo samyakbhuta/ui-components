@@ -167,13 +167,13 @@ test("attached files go with the prompt and the reply looks at them", async () =
   const user = userEvent.setup();
   const { composer, prompt, metas, replies, idle } = await renderShell();
 
-  composer.addFiles([new File(["a"], "notes.txt")]);
+  composer.api.addFiles([new File(["a"], "notes.txt")]);
   await settle();
   await user.type(prompt, "{Enter}");
   expect(metas()).toEqual(["Auto · Sonnet 5.5 · Thinking: Medium · Attached: notes.txt"]);
   const mine = document.querySelector<AiMessageElement>("ai-message[from='user']")!;
   expect(within(within(mine).getByRole("list", { name: "Attachments" })).getByRole("listitem").textContent).toBe("notes.txt1 B");
-  expect(composer.files).toHaveLength(0);
+  expect(composer.api.getFiles()).toHaveLength(0);
   await idle();
   expect(replies()[0].querySelector("ai-thinking")!.reasoning).toBe("Looking at notes.txt.\nThinking.");
 });

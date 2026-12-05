@@ -58,11 +58,22 @@ export interface AiComposerProps {
   mode?: string;
   model?: string;
   thinking?: string;
-  /** `true` turns history on, like the attribute; a list seeds it. */
-  history?: string[] | boolean;
+  /** Whether ArrowUp brings back earlier prompts. The prompts are `api.getHistory()` and `api.setHistory()`. */
+  history?: boolean;
   attachments?: boolean;
   voice?: boolean | "hide";
   pasteAsFile?: boolean | number;
+  maxFiles?: NumberAttribute;
+  maxSize?: NumberAttribute;
+  voiceLang?: string;
+  submitOn?: "enter" | "mod-enter";
+  maxLength?: NumberAttribute;
+  /** The choice each control starts on. `mode`, `model` and `thinking` change it at any time. */
+  defaultMode?: string;
+  defaultModel?: string;
+  defaultThinking?: string;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
   /** How quotes are added: cards above the text, or `> ` lines in it. */
   quoteStyle?: "card" | "markdown";
   quotes?: ComposerQuote[];

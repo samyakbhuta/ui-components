@@ -17,7 +17,8 @@ export const message: Props<"ai-message"> = { from: "user", actions: ["copy", "e
 export const suggestions: Props<"ai-suggestions"> = { for: "box", suggestions: ["Hi"], action: "fill" };
 
 declare const emitComposer: Emit<"ai-composer">;
-emitComposer("promptsubmit", new CustomEvent("promptsubmit", { detail: { text: "", files: [], references: [] } }));
+const prompt = { text: "", files: [], references: [] };
+emitComposer("promptsubmit", new CustomEvent("promptsubmit", { detail: { value: prompt, reason: "press", source: "mouse", ...prompt } }));
 declare const emitSuggestions: Emit<"ai-suggestions">;
 emitSuggestions("suggestionselect", new CustomEvent("suggestionselect", { detail: { value: "a", reason: "press", source: "mouse" } }));
 

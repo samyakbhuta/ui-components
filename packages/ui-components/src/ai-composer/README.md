@@ -2,7 +2,7 @@
 
 The input box of an AI chat. Out of the box it's a prompt and a **Send** button. Attachments, voice input, **Mode**, **Model**, **Thinking**, `/` commands and `@` references are each turned on only when you ask for them.
 
-It's a plain custom element that arranges [ui-sdk](../../../../AGENTS.md) parts (Textarea, Button, Trigger Menu, File Input, Segmented Control, Select and Toggle). Their keyboard, focus and screen reader behavior comes with them, and AI agents can use every control through ui-sdk's agent bridge.
+It's ui-sdk's `composer` primitive (`composer.ts`) rendered as custom elements, arranging [ui-sdk](../../../../AGENTS.md) parts (Textarea, Button, Trigger Menu, File Input, Segmented Control, Select and Toggle). Their keyboard, focus and screen reader behavior comes with them, and AI agents can use every control through ui-sdk's agent bridge.
 
 Live examples: run `npm run dev` and open [`/experiments/ai-composer.html`](../../../../experiments/ai-composer.html).
 
@@ -33,7 +33,7 @@ import "@samyakbhuta/ui-components/ai-composer"; // registers <ai-composer> and 
 ```ts
 const composer = document.querySelector("ai-composer")!;
 composer.addEventListener("promptsubmit", (event) => {
-  console.log(event.detail.text);
+  console.log(event.detail.value.text);
 });
 ```
 
@@ -98,9 +98,9 @@ The composer has the `listening` attribute meanwhile, for your own styles.
 | `submit-on` | `enter` | `enter`: Enter sends and Shift+Enter adds a line. `mod-enter`: Ctrl+Enter (⌘+Enter on a Mac) sends and Enter adds a line. |
 | `rows` | `1` | How many lines tall the prompt starts. It grows as people type, up to `--ai-composer-max-height`. |
 | `max-length` | no limit | The most characters the prompt holds. A counter appears from 80% of the limit, and screen readers hear when it's reached. |
-| `history` | off | ArrowUp in an empty box (or at its very start) brings back earlier prompts; ArrowDown goes forward, back to what you were typing. Sent prompts are added to `history`. |
+| `history` | off | ArrowUp in an empty box (or at its very start) brings back earlier prompts; ArrowDown goes forward, back to what you were typing. Sent prompts are added to the history, which `api.getHistory()` and `api.setHistory()` read and seed. |
 | `persist` | off | Saves the draft, the choices and the history in `localStorage` under this name, like `persist="chat"`, so a reload doesn't lose them. Sending clears the saved draft. |
-| `quote-style` | `card` | How `addQuote()` adds words quoted from the conversation: `card`, a card above the text, sent in `quotes`; or `markdown`, `> ` lines in the text. See [Quotes](#quotes). |
+| `quote-style` | `card` | How `api.addQuote()` adds words quoted from the conversation: `card`, a card above the text, sent in `quotes`; or `markdown`, `> ` lines in the text. See [Quotes](#quotes). |
 | `paste-as-file` | off | With `attachments`, a paste of at least this many characters becomes a text file attachment instead of filling the box. Without a number, 2,000. |
 | `busy` | off | The AI is responding. Send becomes **Stop**, which fires `promptstop`, and nothing can be sent. People can keep typing. |
 | `disabled` | off | Locks every control. |
@@ -117,49 +117,52 @@ Every attribute can change at any time, and what people have typed, attached and
 | `strings` | `Partial<ComposerStrings>` | Words to replace. See [Translation](#translation). |
 | `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop` and `chevron`. |
 | `speechRecognizer` | `SpeechRecognizer` | The speech engine. Defaults to the browser's own; see [Recipes](#use-a-cloud-speech-service). |
-| `value` | `string` | The prompt's text. Setting it fires `valuechange`. |
-| `mode`, `model`, `thinking` | `string \| undefined` | The chosen values, or `undefined` while that control is off. |
-| `files` | `File[]` (read-only) | The attached files. Use `addFiles()` and `clear()` to change them. Image attachments show a thumbnail. |
-| `history` | `string[]` | Sent prompts, oldest first, up to 100. Set it to seed or clear the history. Setting `true` or `false` turns the `history` attribute on or off instead, which is what frameworks do for `<ai-composer history>`. |
-| `attachments`, `busy`, `disabled` | `boolean` | The same as the attributes. |
-| `voice` | `boolean \| "hide"` | The same as the attribute. `false` turns it off. |
+| `value` | `string` | The prompt's text. Setting it fires nothing. |
+| `mode`, `model`, `thinking` | `string \| undefined` | The chosen values, or `undefined` while that control is off. Setting one shows it and fires nothing. |
+| `attachments`, `busy`, `disabled`, `history` | `boolean` | The same as the attributes. |
+| `voice` | `boolean \| "hide"` | The same as the attribute. `false` turns it off. Reads back as the attribute's words. |
 | `quoteStyle` | `"card" \| "markdown"` | The same as `quote-style`. |
 | `quotes` | `ComposerQuote[]` | The quote cards, in order, as `{ text, from?, id?, source?, at? }`. Set `value` first and then `quotes`, and quotes with `at` go back between the words. `source` says which card the words came from, like "Plan: Surprise party", and shows above them. Set it to restore them, or `[]` to clear them. |
-| `pasteAsFile` | `boolean \| number` | The same as `paste-as-file`: `true` for the default of 2,000 characters, or a number. `false` turns it off. |
+| `pasteAsFile` | `boolean \| number` | The same as `paste-as-file`: `true` for the default of 2,000 characters, or a number. `false` turns it off. Reads back as the attribute's words. |
 
 `ComposerOption` is `{ value, label, description?, disabled? }`. A `description` shows under the label in the Model and Thinking menus, and as a tooltip on a mode. A `disabled` option shows but can't be chosen.
 
-Properties and attributes set before the element is on the page, or straight after, are all applied together.
+Properties and attributes set before the element is on the page, or straight after, are all applied together. Like ui-sdk's options, the lists, `strings`, `icons`, `speechRecognizer` and the attributes' properties read back `undefined` when unset.
 
 ## Methods
 
+`focus()` is on the element. The rest are on its `api`, which is there once the composer is on the page.
+
 | Method | What it does |
 | --- | --- |
-| `submit()` | Sends what's in the box, like pressing Send. Returns `false` when nothing was sent: the box was empty, the composer was busy or disabled, or a listener cancelled the event. |
-| `clear()` | Empties the prompt and removes the attachments and quotes. |
-| `focus()` | Moves focus to the prompt. |
-| `insert(text)` | Types `text` at the caret, replacing any selection. Use it to add a reference chosen elsewhere in your app. |
-| `addFiles(files)` | Attaches files through the same checks as a drop. Returns `false` when attachments are off. |
-| `addQuote(quote)` | Quotes words from the conversation into the prompt, as a card or `> ` lines (see `quote-style`), and moves focus to the box. Takes a string or `{ text, from?, id? }`. Returns `false` while disabled, or for empty text. |
+| `focus()` | Moves focus to the prompt, even before the composer has rendered. |
+| `api.submit()` | Sends what's in the box, like pressing Send. Returns `false` when nothing was sent: the box was empty, the composer was busy or disabled, or a listener cancelled the event. |
+| `api.clear()` | Empties the prompt and removes the attachments and quotes. |
+| `api.insert(text)` | Types `text` at the caret, replacing any selection. Use it to add a reference chosen elsewhere in your app. |
+| `api.addFiles(files)` | Attaches files through the same checks as a drop. Returns `false` when attachments are off. |
+| `api.getFiles()` | The attached files. Image attachments show a thumbnail. |
+| `api.addQuote(quote)` | Quotes words from the conversation into the prompt, as a card or `> ` lines (see `quote-style`), and moves focus to the box. Takes a string or `{ text, from?, id? }`. Returns `false` while disabled, or for empty text. |
+| `api.getHistory()`, `api.setHistory(prompts)` | Sent prompts, oldest first, up to 100. Set them to seed or clear the history. |
+| `api.startVoice()`, `api.stopVoice()` | Starts or stops voice input, as the microphone button does. |
 
 ## Events
 
-All events bubble from `<ai-composer>`, and the values are in `event.detail`.
+Each `detail` is `{ value, reason, source }`, as ui-sdk's events are: what happened, why, and how (`"mouse"`, `"keyboard"`, `"touch"`, `"agent"` or `"programmatic"`). Like ui-sdk's events, they don't bubble: listen on the composer, or with `{ capture: true }` around it.
 
-| Event | `detail` | When |
+| Event | `value` | When |
 | --- | --- | --- |
-| `promptsubmit` | `PromptSubmitDetail` | Send, Enter or `submit()`. Cancelable: `preventDefault()` keeps the prompt in the box. |
+| `promptsubmit` | the prompt, a `ComposerPrompt` | Send, Enter or `api.submit()`. `reason` is `"press"`, `"enter-key"`, `"command"` (a `/` command that sends) or `"imperative"`. Cancelable: `preventDefault()` keeps the prompt in the box. The prompt's fields, like `text`, also sit beside `value`, for code written for the released package. |
 | `promptstop` | `null` | Stop was pressed while `busy`. |
-| `valuechange` | `{ value }` | The prompt's text changed. |
-| `modechange`, `modelchange`, `thinkingchange` | `{ value }` | A choice changed. |
-| `fileschange` | `{ value: File[] }` | Files were attached or removed. |
-| `filereject` | `{ value: { file, reasons }[] }` | Files broke `accept`, `max-size` or `max-files`. The composer also says why, under the box. |
+| `valuechange` | the text | The prompt's text changed: `reason` is `"input"`, `"voice"`, `"history"` or `"imperative"`. Setting `value` fires nothing. |
+| `modechange`, `modelchange`, `thinkingchange` | the choice | A control is about to change. Cancelable: `preventDefault()` keeps the old one. Setting `mode`, `model` or `thinking` fires nothing. |
+| `fileschange` | `File[]` | Files were attached or removed. |
+| `filereject` | `{ file, reasons }[]` | Files broke `accept`, `max-size` or `max-files`. The composer also says why, under the box. |
 | `voicestart`, `voiceend` | `null` | Voice input started or stopped listening. |
-| `quoteschange` | `{ value: ComposerQuote[] }` | A quote card was added or removed, or the cards were cleared. |
-| `voiceerror` | `{ error }` | Voice input stopped because something went wrong, just before `voiceend`. `error` is the speech engine's code, like `"not-allowed"` (the microphone is blocked), `"no-speech"`, `"audio-capture"` (no microphone) or `"network"`. The composer already says why under the box. |
+| `quoteschange` | `ComposerQuote[]` | A quote card was added or removed, or the cards were cleared. Setting `quotes` fires nothing. |
+| `voiceerror` | the error | Voice input stopped because something went wrong, just before `voiceend`. `value` is the speech engine's code, like `"not-allowed"` (the microphone is blocked), `"no-speech"`, `"audio-capture"` (no microphone) or `"network"`. The composer already says why under the box. |
 
 ```ts
-type PromptSubmitDetail = {
+type ComposerPrompt = {
   text: string; // trimmed
   mode?: string; // undefined while Mode is off
   model?: string;
@@ -173,10 +176,10 @@ type PromptSubmitDetail = {
 
 ## Quotes
 
-People can quote words from the conversation and ask about them. [`<ai-transcript quotable>`](../ai-transcript/README.md) offers a Quote button over words selected in a message, and calls `addQuote()` on the composer named by its `for`. You can also call it yourself:
+People can quote words from the conversation and ask about them. [`<ai-transcript quotable>`](../ai-transcript/README.md) offers a Quote button over words selected in a message, and calls `api.addQuote()` on the composer named by its `for`. You can also call it yourself:
 
 ```ts
-composer.addQuote({ text: "Custom elements are your own HTML tags.", from: "assistant" });
+composer.api.addQuote({ text: "Custom elements are your own HTML tags.", from: "assistant" });
 ```
 
 - **`quote-style="card"`** (the default): each quote is a card above the text, a few lines long, with × to remove it. Several can be added. They're sent in `promptsubmit`'s `quotes`, apart from the text, so your app decides how the model sees them, and a quote alone can be sent.
@@ -297,7 +300,7 @@ Input methods for Chinese, Japanese and Korean are left alone: Enter that confir
 - The composer is a `group` named by `label`, and the prompt has the same name.
 - Every button has a name from `strings`; the icons are hidden from screen readers.
 - Send stays in the tab order while there's nothing to send, marked `aria-disabled`, with a tooltip that says why.
-- Voice status ("Listening…", or why listening stopped) and rejected files are announced through a polite live region. While listening, the mic button is still named "Voice input" and reports `aria-pressed="true"`, so screen readers hear "Voice input, pressed"; pressing it again stops. The suggestions announce how many results there are.
+- Voice status ("Listening…", or why listening stopped), rejected files and the character limit show under the box, and are announced through ui-sdk's shared polite live region. While listening, the mic button is still named "Voice input" and reports `aria-pressed="true"`, so screen readers hear "Voice input, pressed"; pressing it again stops. The suggestions announce how many results there are.
 - Quote cards are a list named "Quoted". Each × is named "Remove quote:" and the start of the quote; removing one moves focus back to the box. "Quote added" is announced.
 - Mode is a radio group; Model and Thinking are select menus. All of them work by keyboard.
 - When Stop or Send is pressed, focus goes back to the prompt.
@@ -325,7 +328,7 @@ composer.addEventListener("promptsubmit", async (event) => {
   transcript.setAttribute("aria-busy", "true");
   composer.busy = true;
   try {
-    for await (const chunk of streamFromYourServer(event.detail, controller.signal)) {
+    for await (const chunk of streamFromYourServer(event.detail.value, controller.signal)) {
       thinking.api.done(); // the first chunk ends the thinking
       // …append chunk to the reply
     }
@@ -345,8 +348,8 @@ composer.addEventListener("promptsubmit", async (event) => {
 composer.addEventListener("promptsubmit", (event) => {
   event.preventDefault(); // keep the text and files
   composer.busy = true;
-  send(event.detail)
-    .then(() => composer.clear())
+  send(event.detail.value)
+    .then(() => composer.api.clear())
     .finally(() => (composer.busy = false));
 });
 ```
@@ -419,6 +422,7 @@ composer.model = localStorage.getItem("model") ?? "haiku-5.5";
 
 ## Files
 
-- `ai-composer.ts`: the element, its types, and the default lists, strings and icons.
+- `composer.ts`: the primitive, with its state, events, types, and the default lists, strings and icons.
+- `ai-composer.ts`: the element, which renders the primitive's parts.
 - `ai-composer.css`: its styles.
 - `ai-composer.test.ts`: tests for every attribute, property, method, event and slot, the extras (history, drafts, long pastes, thumbnails, the counter), plus agent use.

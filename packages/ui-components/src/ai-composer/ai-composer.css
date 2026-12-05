@@ -51,7 +51,7 @@
   ai-composer textarea {
     box-sizing: border-box;
     width: 100%;
-    min-height: calc(var(--ai-composer-rows, 1) * 1.5em + 0.5rem);
+    min-height: calc(var(--_ai-composer-rows, var(--ai-composer-rows, 1)) * 1.5em + 0.5rem);
     max-height: var(--_ai-composer-max-height);
     padding: 0.25rem;
     border: 0;
