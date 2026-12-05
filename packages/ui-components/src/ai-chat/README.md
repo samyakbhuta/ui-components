@@ -6,7 +6,7 @@ A whole chat in one tag. Give it a `model`, a function that streams a reply, and
 - thinking, tool calls, cited sources and follow-up questions;
 - questions, approvals and plans that wait for the person.
 
-It's built from the other components: [`<ai-transcript>`](../ai-transcript/README.md), [`<ai-composer>`](../ai-composer/README.md), [`<ai-message>`](../ai-message/README.md), and the parts a reply can hold.
+It's built from the other components: [`<ai-transcript>`](../ai-transcript/README.md), [`<ai-composer>`](../ai-composer/README.md), [`<ai-message>`](../ai-message/README.md), and the parts a reply can hold. Each of those is a ui-sdk primitive. The chat itself is a plain custom element that runs the conversation: a model's reply paused on a `yield` while a card waits for the person, and the messages it has made so far, which a primitive's plain-data state doesn't fit.
 
 ```ts
 import "@samyakbhuta/ui-components/ai-chat"; // registers <ai-chat> and the parts it uses
@@ -130,13 +130,15 @@ chat.model = async function* () {
 
 ## Events
 
-| Event | `detail` | When |
+Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like theirs, the chat's events don't bubble: listen on the chat.
+
+| Event | `value` | When |
 | --- | --- | --- |
-| `chatchange` | `{ messages }` | The conversation changed and is worth saving: a reply finished or stopped, a question was asked or answered, or a reply was rated. |
-| `chaterror` | `{ error }` | The model threw, or its request failed. The reply shows the error's message, with Retry. Stop doesn't fire it. |
+| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`. The conversation is also `event.detail.messages`, as before. |
+| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`, and it's also `event.detail.error`, as before. The reply shows the error's message, with Retry. Stop doesn't fire it. |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
 
-The composer's own events, like `promptsubmit`, bubble from the chat too.
+The composer's own events, like `promptsubmit`, don't bubble either: listen on `chat.composer`.
 
 ## Limits and other notices
 
@@ -306,4 +308,6 @@ Style the parts inside through their own custom properties and parts.
 - Always allow;
 - restoring a saved chat and answering its open question;
 - no model;
-- starters, and setting it up in markup.
+- starters, and setting it up in markup;
+- `chatchange`'s and `chaterror`'s details, and that they don't bubble;
+- an agent using the whole chat: everything it sees is named, it types and sends, answers a question, and is refused, then allowed, an approval.
