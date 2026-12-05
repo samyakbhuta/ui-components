@@ -4,6 +4,8 @@ The list of saved chats, for a sidebar or a drawer. **New chat** is at the top, 
 
 The list shows the chats you give it and tells you what people do. Saving chats is up to your page; the chat shell experiment keeps them in `localStorage` (`src/experiments/chat-shell/chat-store.ts`).
 
+It's built as a ui-sdk primitive, `chat-list` (in `chat-list.ts`), rendered as custom elements with ui-sdk's `createParts`. Its events carry a reason and a source like ui-sdk's own, and on a phone each chat's options open as a sheet from the bottom of the screen.
+
 Live examples: run `npm run dev` and open [`/experiments/ai-composer.html#chat-list`](../../../../experiments/ai-composer.html), or the chat shell, which uses it as its sidebar.
 
 ## Quick start
@@ -25,9 +27,9 @@ list.chats = [
 list.href = (chat) => `#chat/${chat.id}`; // chats become links
 
 list.addEventListener("chatnew", () => startNewChat());
-list.addEventListener("chatrename", (event) => saveTitle(event.detail.id, event.detail.title));
-list.addEventListener("chatdelete", (event) => removeChat(event.detail.id));
-list.addEventListener("chatexport", (event) => exportChat(event.detail.id));
+list.addEventListener("chatrename", (event) => saveTitle(event.detail.value.id, event.detail.value.title));
+list.addEventListener("chatdelete", (event) => removeChat(event.detail.value));
+list.addEventListener("chatexport", (event) => exportChat(event.detail.value));
 ```
 
 ## Attributes and properties
@@ -36,27 +38,42 @@ list.addEventListener("chatexport", (event) => exportChat(event.detail.id));
 | --- | --- |
 | `chats` | The chats to list: `{ id, title, updatedAt?, status? }`. With `updatedAt` on every chat, they're sorted newest first and grouped by day; otherwise they're listed as given. `status` is a short note shown under the title, after a dot, like `Needs your answer` for a chat waiting on the person. Screen readers hear it after the chat's name. |
 | `selected` | The id of the open chat. Its item is highlighted and marked `aria-current`. |
-| `actions` | Which actions the options menu offers, from `rename`, `export` and `delete`, separated by spaces. Defaults to `rename delete`; `actions=""` leaves the menu out. |
+| `actions` | Which actions the options menu offers, from `rename`, `export` and `delete`, separated by spaces or commas. Defaults to `rename delete`; `actions=""` leaves the menu out. |
 | `href` | A function that gives each chat an address. Chats become links, so they open in a new tab and work with Back. Without it, chats are buttons. |
 | `strings` | Words to replace; see below. |
-| `focus()` | Moves focus to the open chat, or to New chat. |
+
+Renames and deletions show in the list at once, and stay through other changes, like a new `selected`. Setting `chats` again shows exactly the new list. Like ui-sdk's options, the properties read back what was set, or `undefined`.
+
+## Methods
+
+Its methods are on `api`, like ui-sdk's elements:
+
+| Method | What it does |
+| --- | --- |
+| `api.getChats()` | The chats as shown, with renames and deletions so far. |
+| `api.select(id)` | Opens a chat, as choosing it does, and fires `chatselect`. Returns `false` when a listener cancelled it. |
+| `api.newChat()` | Fires `chatnew`, as New chat does. |
+| `api.rename(id, title)` | Saves a new name and fires `chatrename`. Returns `false` when the name is empty or the same, or a listener cancelled it. |
+| `api.exportChat(id)` | Fires `chatexport`, as its Export item does. |
+| `api.remove(id)` | Deletes a chat without asking, fires `chatdelete` and says so to screen readers. Returns `false` when a listener cancelled it. |
 
 ## Events
 
-All events bubble from `<ai-chat-list>`.
+Like ui-sdk's events, these don't bubble: listen on `<ai-chat-list>` itself. Each `detail` is `{ value, reason, source }`: what it's about, why, and how, like `"mouse"`, `"keyboard"` or `"agent"`. The chat's `id`, and a rename's `title`, also sit beside `value` for now, as before, while the recipes in the [guide](../../../../docs/making-ai-chat-your-own.md) follow the released package.
 
-| Event | `detail` | When |
+| Event | `value` | When |
 | --- | --- | --- |
-| `chatselect` | `{ id }` | A chat was chosen. Cancelable: `preventDefault()` stops a link from navigating. |
+| `chatselect` | the chat's id | A chat was chosen: `reason` is `"press"`, or `"imperative"` from `api.select()`. Cancelable: `preventDefault()` stops a link from navigating. |
 | `chatnew` | `null` | New chat was pressed. |
-| `chatrename` | `{ id, title }` | A new name was saved. Cancelable: `preventDefault()` keeps the old name. |
-| `chatexport` | `{ id }` | Export was chosen from the menu. |
-| `chatdelete` | `{ id }` | Delete was confirmed. Cancelable: `preventDefault()` keeps the chat in the list. |
+| `chatrename` | `{ id, title }` | A new name is about to be saved: `reason` is `"enter-key"`, `"blur"` (leaving the field), `"agent"` or `"imperative"`. Cancelable: `preventDefault()` keeps the old name. |
+| `chatexport` | the chat's id | Export was chosen from the menu (`"item-press"`). |
+| `chatdelete` | the chat's id | Delete forever was pressed (`"confirm-press"`), or `api.remove()` ran. Cancelable: `preventDefault()` keeps the chat in the list. |
 
 ## How the actions work
 
 - **Rename** swaps the title for a text field. Enter or leaving the field saves; Escape cancels. Focus goes back to the chat afterwards.
-- **Delete** asks first, in a ui-sdk alert dialog: "Delete “Trip ideas”?" with Cancel and Delete. Escape or Cancel keeps the chat. After a delete, focus moves to the next chat (or the one before, or New chat), and screen readers hear "Deleted “Trip ideas”".
+- **Delete** asks first, in a ui-sdk alert dialog: "Delete “Trip ideas”?" with Cancel and Delete. Escape or Cancel keeps the chat. After a delete, focus moves to the next chat (or the one before, or New chat), and screen readers hear "Deleted “Trip ideas”" through ui-sdk's shared live region.
+- **On a phone**, each chat's options menu opens as a sheet from the bottom of the screen (ui-sdk's `presentation="auto"`), with rows tall enough to tap. A swipe down closes it. Elsewhere it's a menu beside the button.
 - **Export** fires `chatexport`. Your page makes the file. The chat shell's `chatToMarkdown()` and `download()` show one way.
 
 ## Translation
@@ -87,7 +104,7 @@ list.strings = {
 
 ## Styling
 
-The CSS sits in the `ai-chat-list` cascade layer. Custom properties: `--ai-chat-list-muted`, `--ai-chat-list-hover`, `--ai-chat-list-current` and `--ai-chat-list-status`. Parts: `[data-part="nav"]`, `new`, `groups`, `group`, `group-label`, `list`, `item` (with `data-current` on the open chat, and `data-status` on one with a `status`), `chat`, `title`, `status`, `options`, `menu`, `popup`, `rename`, `empty`, and the dialog's `backdrop`, `dialog`, `dialog-title`, `dialog-description`, `dialog-actions`, `cancel` and `confirm-delete`.
+The CSS sits in the `ai-chat-list` cascade layer. Custom properties: `--ai-chat-list-muted`, `--ai-chat-list-hover`, `--ai-chat-list-current` and `--ai-chat-list-status`. Parts: `[data-part="nav"]`, `new`, `groups`, `group`, `group-label`, `list`, `item` (with `data-current` on the open chat, and `data-status` on one with a `status`), `chat`, `title`, `status`, `options`, `menu`, `popup` (with `data-presentation="sheet"` while it's a sheet), `rename`, `empty`, and the dialog's `backdrop`, `dialog`, `dialog-title`, `dialog-description`, `dialog-actions`, `cancel` and `confirm-delete`.
 
 Set its custom properties on `ai-chat-list` itself, or once on an element around it, like `ai-chat` or `:root`, and every `<ai-chat-list>` inside takes them.
 
@@ -103,6 +120,7 @@ Long titles shorten with an ellipsis; the full title is in the tooltip. With a m
 
 ## Files
 
-- `ai-chat-list.ts`: the element.
-- `ai-chat-list.css`: its styles.
-- `ai-chat-list.test.ts`: tests for grouping, links, selection, each action, translation and agent use.
+- `chat-list.ts`: the primitive: its options, state, `api` and slots.
+- `ai-chat-list.ts`: the elements, rendered from the primitive.
+- `ai-chat-list.css`: its styles, and the sheet's on a phone.
+- `ai-chat-list.test.ts`: tests for grouping, links, selection, each action and what it reports, renames that last, the sheet setting, translation, agent use, and the primitive on a server. `e2e/chat-list-sheet.spec.ts` opens the sheet on an emulated phone and swipes it away.

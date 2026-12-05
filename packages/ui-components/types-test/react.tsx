@@ -91,7 +91,7 @@ export const valid = (
       onchatchange={(event) => event.detail.messages.length}
       onchaterror={(event) => event.detail.error}
     />
-    <ai-chat-list chats={[{ id: "1", title: "Chat" }]} selected="1" onchatselect={(event) => event.detail.id} />
+    <ai-chat-list chats={[{ id: "1", title: "Chat" }]} selected="1" onchatselect={(event) => event.detail.value} onchatrename={(event) => event.detail.value.title} />
   </>
 );
 

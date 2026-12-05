@@ -2,6 +2,7 @@ import { settle } from "@ui-sdk/core/testing";
 import { expect, test } from "vitest";
 import "./index.ts";
 import source from "./elements.ts?raw";
+import { actionsOf } from "./ai-chat-list/chat-list.ts";
 
 const tags = [
   "ai-composer",
@@ -96,7 +97,10 @@ test("actions take a list or the attribute's words", () => {
   setProp(message, "actions", ["copy"]);
   expect(message.getAttribute("actions")).toBe("copy");
 
+  // The list reads `actions` back as set, words or a list, and shows the actions it names.
   const list = document.createElement("ai-chat-list");
   setProp(list, "actions", "rename export");
-  expect(list.actions).toEqual(["rename", "export"]);
+  expect(actionsOf(list.actions)).toEqual(["rename", "export"]);
+  setProp(list, "actions", ["export", "delete"]);
+  expect(actionsOf(list.actions)).toEqual(["export", "delete"]);
 });

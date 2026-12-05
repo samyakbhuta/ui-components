@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `<ai-chat-list>` is now built as a ui-sdk primitive, `chat-list`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`, where `value` is the chat's id, or `{ id, title }` for `chatrename`. The old `id` and `title` stay beside `value` for now, while the recipes follow the released package. Like ui-sdk's events, they don't bubble.
+  - New `api`: `getChats()`, `select()`, `newChat()`, `rename()`, `exportChat()` and `remove()`. The `focus()` override is gone.
+  - On a phone, each chat's options menu opens as a sheet from the bottom of the screen (`presentation="auto"`), with rows tall enough to tap.
+  - "Deleted …" is heard through ui-sdk's shared live region, so the `announcement` part is gone.
 - `<ai-sources>` is now built as a ui-sdk primitive, `sources`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - `citation(n)` and `cardId` are `api.citation(n)` and `api.getCardId()`.
   - Show more is now state: `expanded`, `default-expanded`, `api.setExpanded()`, and the new `expandedchange` (`"toggle-press"` or `"imperative"`), which can be cancelled.

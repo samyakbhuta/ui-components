@@ -15,6 +15,19 @@ if (typeof document !== "undefined") {
   Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
   document.elementFromPoint = () => null;
   document.elementsFromPoint = () => [];
+  // jsdom has no matchMedia. A menu with presentation="auto" asks it whether the screen is a small
+  // touch screen; answering no makes it a popover, as on a desktop.
+  window.matchMedia ??= (media: string) =>
+    ({
+      matches: false,
+      media,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
