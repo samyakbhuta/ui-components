@@ -158,6 +158,12 @@ export interface AiSourcesProps {
   sources?: Source[];
   max?: NumberAttribute | null;
   strings?: Partial<SourcesStrings>;
+  /** Whether the sources past `max` are showing. */
+  expanded?: boolean;
+  /** Whether they start showing, read once. */
+  defaultExpanded?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiSuggestionsProps {

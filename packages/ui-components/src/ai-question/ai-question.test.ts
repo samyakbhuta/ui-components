@@ -240,3 +240,15 @@ test("the primitive renders on a server, and its parts come and go with the answ
     view.unmount();
   }
 });
+
+test("setting strings keeps the choices built, so focus and what's chosen stay", async () => {
+  const { question, view } = await mount(`<ai-question question="Where?"></ai-question>`, (q) => (q.options = ["Paris", "Rome"]));
+  const rome = view.getByRole("radio", { name: "Rome" });
+  question.value = "Rome";
+  rome.focus();
+  question.strings = { send: "Go" };
+  await settle();
+  expect(view.getByRole("radio", { name: "Rome" })).toBe(rome);
+  expect(document.activeElement).toBe(rome);
+  expect(view.getByRole("button", { name: "Go" })).toBeTruthy();
+});

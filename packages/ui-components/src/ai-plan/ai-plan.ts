@@ -5,6 +5,7 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import { renderMarkdown } from "../ai-message/markdown.ts";
+import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { plan, type PlanAcceptOption, type PlanDecision, type PlanDecisionDetail, type PlanDecisionReason, type PlanOpenReason, type PlanStrings } from "./plan.ts";
 import styles from "./ai-plan.css?inline";
@@ -156,8 +157,7 @@ function render(el: HTMLElement, instance: Instance) {
   }
 
   const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
-  let shownPlan: string | null = null;
-  let shownAccepts = "";
+  const memory = remember(el, () => ({ plan: null as string | null, accepts: "" }));
 
   const sync = () => {
     const { decision, open, feedbackText, heading, summary, href, disabled, plan: markdown, accepts, strings: s } = instance.get();
@@ -168,8 +168,8 @@ function render(el: HTMLElement, instance: Instance) {
     summaryLine.textContent = summary;
     summaryLine.hidden = !summary;
 
-    if (markdown !== shownPlan) {
-      shownPlan = markdown;
+    if (markdown !== memory.plan) {
+      memory.plan = markdown;
       const panel = part("plan");
       panel.replaceChildren(...renderMarkdown(markdown).map((block) => block.node));
       // Code blocks come with a Copy button that only <ai-message> handles.
@@ -199,8 +199,8 @@ function render(el: HTMLElement, instance: Instance) {
 
     // One "Accept and use …" per option, after plain Accept.
     const acceptsKey = JSON.stringify([accepts, s.acceptWith(""), s.acceptWithConfirm("")]);
-    if (acceptsKey !== shownAccepts) {
-      shownAccepts = acceptsKey;
+    if (acceptsKey !== memory.accepts) {
+      memory.accepts = acceptsKey;
       const primary = part("primary");
       for (const old of primary.querySelectorAll("[data-part='accept-with']")) old.remove();
       for (const option of accepts) {

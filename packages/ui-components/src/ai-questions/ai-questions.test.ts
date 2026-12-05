@@ -298,3 +298,18 @@ test("the primitive renders on a server, and its parts come and go with the answ
     view.unmount();
   }
 });
+
+test("setting strings, or any other property, keeps the questions and what's chosen in them", async () => {
+  const { set, showing } = await mount();
+  const first = set.querySelector("ai-question")!;
+  first.value = "A child";
+  await settle();
+  // ui-sdk renders again when a property is set; what was built is remembered, not built again.
+  set.strings = { waiting: "Hold on" };
+  set.disabled = false;
+  await settle();
+  expect(set.querySelector("ai-question")).toBe(first);
+  expect(first.value).toBe("A child");
+  expect(showing().getByRole("radio", { name: "A child" }).getAttribute("aria-checked")).toBe("true");
+  expect(within(document.body).queryByRole("region", { description: "Hold on" })).toBeTruthy();
+});

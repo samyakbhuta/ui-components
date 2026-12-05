@@ -4,6 +4,7 @@ import "@ui-sdk/web/input";
 import "@ui-sdk/web/radio";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { canSend, normalize, OTHER, question, type QuestionAnswer, type QuestionAnswerReason, type QuestionOption, type QuestionStrings } from "./question.ts";
 import styles from "./ai-question.css?inline";
@@ -149,8 +150,8 @@ function render(el: HTMLElement, instance: Instance) {
   }
 
   const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
-  let shape = "";
-  const describedBy = `ai-question-${++count}-description`;
+  const memory = remember(el, () => ({ shape: "", describedBy: `ai-question-${++count}-description` }));
+  const describedBy = memory.describedBy;
 
   /** The choices as radios or checkboxes, with Other last. Rebuilt only when they change. */
   const build = () => {
@@ -184,8 +185,8 @@ function render(el: HTMLElement, instance: Instance) {
     const state = instance.get();
     const { question: asked, options, multiple, other, max, skippable, disabled, selected, otherText, answer, strings: s } = state;
     const next = JSON.stringify([options, multiple, other, s.other]);
-    if (next !== shape) {
-      shape = next;
+    if (next !== memory.shape) {
+      memory.shape = next;
       build();
     }
     const answered = answer !== null;

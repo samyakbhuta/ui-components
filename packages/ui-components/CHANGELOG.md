@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `<ai-sources>` is now built as a ui-sdk primitive, `sources`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - `citation(n)` and `cardId` are `api.citation(n)` and `api.getCardId()`.
+  - Show more is now state: `expanded`, `default-expanded`, `api.setExpanded()`, and the new `expandedchange` (`"toggle-press"` or `"imperative"`), which can be cancelled.
+  - `sourceschange` still bubbles, and now fires only when the sources or their citation names actually change.
+- Fixed: setting `strings` on `<ai-questions>`, `<ai-question>`, `<ai-notice>`, `<ai-plan>` or `<ai-suggestions>` rebuilt what they showed. `<ai-questions>` lost the person's choices, and the others lost focus. ui-sdk renders again whenever a property is set, and each render now remembers what it built.
 - `<ai-suggestions>` is now built as a ui-sdk primitive, `suggestions`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - `suggestionselect` carries `{ value, reason, source }`: `label` is gone, and `reason` is `"press"` or `"imperative"`. Like ui-sdk's events, it doesn't bubble.
   - `select()` is `api.select()`, and the `composer` property is `api.getComposer()`.

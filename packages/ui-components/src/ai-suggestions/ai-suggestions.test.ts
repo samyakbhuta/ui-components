@@ -139,3 +139,16 @@ test("the primitive renders on a server, and reports what's chosen", async () =>
     view.unmount();
   }
 });
+
+test("setting strings keeps the suggestion buttons, so focus stays", async () => {
+  const { suggestions } = await mount(`<ai-suggestions></ai-suggestions>`);
+  suggestions.suggestions = ["One", "Two"];
+  await settle();
+  const two = within(suggestions).getByRole("button", { name: "Two" });
+  two.focus();
+  suggestions.strings = { label: "Ideas" };
+  await settle();
+  expect(within(suggestions).getByRole("button", { name: "Two" })).toBe(two);
+  expect(document.activeElement).toBe(two);
+  expect(within(suggestions).getByRole("list", { name: "Ideas" })).toBeTruthy();
+});

@@ -302,3 +302,19 @@ test("the primitive renders on a server, and its parts come and go as people rev
     view.unmount();
   }
 });
+
+test("setting strings keeps the accept buttons and the plan built, so focus stays", async () => {
+  const { card, view } = await mount(`<ai-plan heading="Clean up"></ai-plan>`, (c) => {
+    c.plan = "1. Look.\n2. Delete.";
+    c.accepts = [{ value: "auto", label: "auto mode" }];
+  });
+  const accept = view.getByRole("button", { name: "Accept and use auto mode" });
+  accept.focus();
+  const plan = card.querySelector("[data-part='plan'] ol");
+  card.strings = { reject: "Refuser" };
+  await settle();
+  expect(view.getByRole("button", { name: "Accept and use auto mode" })).toBe(accept);
+  expect(document.activeElement).toBe(accept);
+  expect(card.querySelector("[data-part='plan'] ol")).toBe(plan);
+  expect(view.getByRole("button", { name: "Refuser" })).toBeTruthy();
+});

@@ -17,8 +17,10 @@ test.describe("on the docs page", () => {
     await first.hover();
     const preview = section.locator("[data-part='preview']");
     await expect(preview).toBeVisible();
-    await expect(preview).toContainText("HTML Standard");
-    await expect(preview).toContainText("The specification for defining and upgrading custom elements.");
+    // The source's number and site, its title, and its description.
+    await expect(preview.locator("[data-part='preview-site']")).toHaveText("3 · HTML Standard");
+    await expect(preview.locator("[data-part='preview-title']")).toHaveText("Custom elements");
+    await expect(preview.locator("[data-part='preview-description']")).toHaveText("The specification for defining and upgrading custom elements.");
     await page.mouse.move(0, 0);
     await expect(preview).toBeHidden();
 
@@ -27,6 +29,7 @@ test.describe("on the docs page", () => {
     await page.keyboard.press("Tab");
     await expect(section.getByRole("link", { name: "Source 2: Using custom elements" })).toBeFocused();
     await expect(preview).toBeVisible();
+    await expect(preview.locator("[data-part='preview-title']")).toHaveText("Using custom elements");
     await expect(preview).toContainText("How to define a custom element");
     await page.keyboard.press("Escape");
     await expect(preview).toBeHidden();

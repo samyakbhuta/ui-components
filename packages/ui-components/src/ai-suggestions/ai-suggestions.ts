@@ -1,6 +1,7 @@
 import "@ui-sdk/web/button";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { normalize, suggestions, type Suggestion, type SuggestionsAction, type SuggestionsComposer, type SuggestionSelectReason, type SuggestionsLayout, type SuggestionsStrings } from "./suggestions.ts";
 import styles from "./ai-suggestions.css?inline";
@@ -75,14 +76,14 @@ function render(el: HTMLElement, instance: Instance) {
   }
 
   const list = el.querySelector<HTMLElement>(":scope > [data-part='list']")!;
-  let shownItems = "";
+  const memory = remember(el, () => ({ items: "" }));
 
   const sync = () => {
     const { suggestions: items, disabled, label, strings: s } = instance.get();
     list.setAttribute("aria-label", label || s.label);
     const key = JSON.stringify(items);
-    if (key !== shownItems) {
-      shownItems = key;
+    if (key !== memory.items) {
+      memory.items = key;
       list.replaceChildren(
         ...items.map((suggestion) => {
           const { label: text, description } = normalize(suggestion);
