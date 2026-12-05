@@ -23,6 +23,7 @@ import type { Suggestion } from "../ai-suggestions/ai-suggestions.ts";
 import type { AiThinkingElement, ThinkingStrings } from "../ai-thinking/ai-thinking.ts";
 import type { AiToolCallElement, ToolCallStrings } from "../ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement } from "../ai-transcript/ai-transcript.ts";
+import type { ChangeSource } from "@ui-sdk/core";
 import { adoptStyles, BaseElement, define } from "../styles.ts";
 import styles from "./ai-chat.css?inline";
 
@@ -201,10 +202,26 @@ export const defaultChatStrings: ChatStrings = {
       : "Sending is paused. See the notice above.",
 };
 
-/** The events this element fires, by name. */
+/**
+ * Why the conversation changed: a reply ended (finished, stopped or failed), a card it asked
+ * started waiting, a reply was rated, a notice's lock was lifted, or it was cleared.
+ */
+export type ChatChangeReason = "reply" | "waiting" | "feedback" | "unlock" | "clear";
+
+/**
+ * What `chatchange` carries in `event.detail`: the conversation as `value`, and why it changed.
+ * `messages` is the same conversation, kept beside `value` for the recipes, which follow the
+ * released package and read `event.detail.messages`.
+ */
+export type ChatChangeDetail = { value: ChatMessage[]; reason: ChatChangeReason; source: ChangeSource; messages: ChatMessage[] };
+
+/** What `chaterror` carries in `event.detail`: what the model threw as `value`, and also as `error`. */
+export type ChatErrorDetail = { value: unknown; reason: "model"; source: ChangeSource; error: unknown };
+
+/** The events this element fires, by name. Like ui-sdk's, they don't bubble: listen on the chat. */
 export type ChatEvents = {
-  chatchange: CustomEvent<{ messages: ChatMessage[] }>;
-  chaterror: CustomEvent<{ error: unknown }>;
+  chatchange: CustomEvent<ChatChangeDetail>;
+  chaterror: CustomEvent<ChatErrorDetail>;
   /** A notice's button or link was pressed, passed on from the `<ai-notice>`. Cancelable. */
   noticeaction: CustomEvent<NoticeActionDetail>;
 };
@@ -373,7 +390,7 @@ export class AiChatElement extends BaseElement {
     if (!lock) return false;
     const turn = this.#turns.find(({ element }) => element.contains(lock.notice));
     if (turn?.data.notice) turn.data.notice = { ...turn.data.notice, unlocked: true };
-    this.#changed();
+    this.#changed("unlock");
     return true;
   }
 
@@ -450,7 +467,7 @@ export class AiChatElement extends BaseElement {
   /** Empties the conversation. */
   clear() {
     this.messages = [];
-    this.#changed();
+    this.#changed("clear");
   }
 
   /** Asks again for the newest reply. Returns false when there's nothing to retry. */
@@ -649,7 +666,7 @@ export class AiChatElement extends BaseElement {
               finish();
               turn = null;
               thinking = null;
-              this.#changed();
+              this.#changed("waiting");
               answer = await this.#wait(card, controller.signal);
               if (chunk.type === "question") current.data.question = { ...(asked as ChatQuestion), answer: answer as QuestionAnswer };
               else current.data.approval = { ...(asked as ChatApproval), decision: answer as ApprovalDecisionDetail };
@@ -664,7 +681,7 @@ export class AiChatElement extends BaseElement {
               finish();
               turn = null;
               thinking = null;
-              this.#changed();
+              this.#changed("waiting");
               answer = await this.#wait(card, controller.signal);
               current.data.questions = { ...asked, answers: (answer as QuestionsAnswerDetail).answers };
               break;
@@ -687,7 +704,7 @@ export class AiChatElement extends BaseElement {
               finish();
               turn = null;
               thinking = null;
-              this.#changed();
+              this.#changed("waiting");
               answer = await this.#wait(card, controller.signal);
               current.data.plan = { ...asked, decision: answer as PlanDecisionDetail };
               break;
@@ -711,7 +728,8 @@ export class AiChatElement extends BaseElement {
         const current = reply();
         current.element.fail(message);
         current.data.error = message;
-        this.dispatchEvent(new CustomEvent("chaterror", { detail: { error }, bubbles: true, composed: true }));
+        const detail: ChatErrorDetail = { value: error, reason: "model", source: "programmatic", error };
+        this.dispatchEvent(new CustomEvent("chaterror", { detail }));
       }
     } finally {
       finish();
@@ -721,7 +739,7 @@ export class AiChatElement extends BaseElement {
       composer.busy = false;
       this.#syncWaiting();
       this.#syncRetry();
-      this.#changed();
+      this.#changed("reply");
     }
   }
 
@@ -796,7 +814,7 @@ export class AiChatElement extends BaseElement {
       const turn = this.#turns.find((other) => other.element === element);
       if (!turn) return;
       turn.data.feedback = event.detail.value ?? undefined;
-      queueMicrotask(() => this.#changed());
+      queueMicrotask(() => this.#changed("feedback", event.detail.source));
     });
     return element;
   }
@@ -1095,8 +1113,10 @@ export class AiChatElement extends BaseElement {
     return { type: "question", question: card.question, options: card.options, multiple: card.multiple };
   }
 
-  #changed() {
-    this.dispatchEvent(new CustomEvent("chatchange", { detail: { messages: this.messages }, bubbles: true, composed: true }));
+  #changed(reason: ChatChangeReason, source: ChangeSource = "programmatic") {
+    const messages = this.messages;
+    const detail: ChatChangeDetail = { value: messages, reason, source, messages };
+    this.dispatchEvent(new CustomEvent("chatchange", { detail }));
   }
 
   attributeChangedCallback(_name: string, previous: string | null, next: string | null) {

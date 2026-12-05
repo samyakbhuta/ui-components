@@ -666,6 +666,7 @@ test("a quote sent while a card waits goes into the typed answer, as > lines, so
 test("an agent can use the whole chat: every control is named, it can ask and answer, and an approval needs the person", async () => {
   const answers: unknown[] = [];
   const { chat, idle, waiting } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.suggestions = ["Plan a trip"];
     c.model = async function* () {
       answers.push(yield { type: "question", question: "Which city?", options: ["Paris", "Rome"] } as ChatChunk);
       answers.push(yield { type: "approval", name: "book_hotel", label: "Book a hotel" } as ChatChunk);
@@ -673,10 +674,18 @@ test("an agent can use the whole chat: every control is named, it can ask and an
     };
   });
   let approve = false;
-  const agent = createAgent({ allow: (step) => !step.confirm || approve });
+  // The person behind the agent, asked first about what's theirs to decide.
+  const personAsked: string[] = [];
+  const agent = createAgent({
+    allow: (step) => {
+      if (step.confirm) personAsked.push(step.confirm);
+      return !step.confirm || approve;
+    },
+  });
   const components = () => agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
   for (const entry of components()) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-  expect(components().map((entry) => entry.label)).toEqual(expect.arrayContaining(["Prompt", "Send message"]));
+  // The empty chat's starters are there to press too.
+  expect(components().map((entry) => entry.label)).toEqual(expect.arrayContaining(["Prompt", "Send message", "Plan a trip"]));
 
   const asked = await agent.act({
     steps: [
@@ -699,6 +708,7 @@ test("an agent can use the whole chat: every control is named, it can ask and an
   await waiting();
 
   expect((await agent.act({ steps: [{ ref: "Allow once", action: "press" }] })).ok).toBe(false);
+  expect(personAsked).toHaveLength(1);
   expect(chat.waiting).toBe(true);
   approve = true;
   const allowed = await agent.act({ steps: [{ ref: "Allow once", action: "press" }] });
@@ -763,4 +773,44 @@ test("while an approval or a plan waits, an agent's typed answer decides it, so 
   ]);
   // Nothing waits, so sending is free again.
   expect(sendButton.hasAttribute("data-agent-confirm")).toBe(false);
+});
+
+test("chatchange says why the conversation changed, with it as value and as messages; neither event bubbles", async () => {
+  const { chat, waiting, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    let turn = 0;
+    c.model = async function* () {
+      turn++;
+      if (turn === 1) {
+        yield "Which?";
+        yield { type: "question", question: "Which city?", options: ["Paris", "Rome"] };
+        yield "Noted.";
+        return;
+      }
+      throw new Error("The server is down.");
+    };
+  });
+  const reasons: string[] = [];
+  const errors: unknown[] = [];
+  let bubbled = 0;
+  chat.addEventListener("chatchange", (event) => {
+    reasons.push(event.detail.reason);
+    expect(event.detail.value).toEqual(event.detail.messages);
+  });
+  chat.addEventListener("chaterror", (event) => errors.push([event.detail.reason, (event.detail.value as Error).message, event.detail.error === event.detail.value]));
+  document.body.addEventListener("chatchange", () => bubbled++);
+  document.body.addEventListener("chaterror", () => bubbled++);
+
+  await send(chat, "Plan a trip");
+  await waiting();
+  const question = chat.querySelector("ai-question")!;
+  question.value = "Rome";
+  question.api.submit();
+  await idle();
+  await send(chat, "Again");
+  await idle();
+  chat.clear();
+
+  expect(reasons).toEqual(["waiting", "reply", "reply", "clear"]);
+  expect(errors).toEqual([["model", "The server is down.", true]]);
+  expect(bubbled).toBe(0);
 });
