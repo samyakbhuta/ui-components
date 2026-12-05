@@ -67,7 +67,7 @@ test.describe("on the docs page", () => {
   test("a suggestion sends through its composer, and a follow-up fills the box to edit", async ({ page }) => {
     const section = page.locator("#suggestions");
     await section.getByRole("button", { name: "Write a haiku about web components" }).click();
-    await expect(section.locator(".event-log")).toHaveText(/^promptsubmit \{"text":"Write a haiku about web components"/);
+    await expect(section.locator(".event-log")).toHaveText(/^promptsubmit \{"reason":"press","source":"mouse","value":\{"text":"Write a haiku about web components"/);
 
     await section.getByRole("button", { name: /Explain the README/ }).click();
     const box = section.getByRole("textbox", { name: "Prompt with suggestions" });

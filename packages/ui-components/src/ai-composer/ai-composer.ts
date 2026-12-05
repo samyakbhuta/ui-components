@@ -5,1486 +5,815 @@ import "@ui-sdk/web/select";
 import "@ui-sdk/web/textarea";
 import "@ui-sdk/web/toggle";
 import "@ui-sdk/web/trigger-menu";
-import { formatFileSize } from "@ui-sdk/web/file-input";
+import type { ChangeSource } from "@ui-sdk/core";
+import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { textFieldAdapter } from "@ui-sdk/web/trigger-menu";
-import type { TriggerDefinition, TriggerItemsLoader, TriggerMenuData } from "@ui-sdk/web/trigger-menu";
-import { adoptStyles, BaseElement, define } from "../styles.ts";
+import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
+import { remember } from "../memory.ts";
+import { adoptStyles } from "../styles.ts";
 import styles from "./ai-composer.css?inline";
+import {
+  choiceOf,
+  composer,
+  hasContent,
+  speechOf,
+  type ComposerChoice,
+  type ComposerChoiceReason,
+  type ComposerCommands,
+  type ComposerEditReason,
+  type ComposerIcons,
+  type ComposerOption,
+  type ComposerPrompt,
+  type ComposerQuote,
+  type ComposerReferences,
+  type ComposerRejectedFile,
+  type ComposerState,
+  type ComposerStrings,
+  type ComposerSubmitReason,
+  type ComposerValueReason,
+  type ComposerView,
+  type ComposerVoiceReason,
+  type QuotePart,
+  type SpeechRecognizer,
+} from "./composer.ts";
 
-/** A choice in the Mode, Model or Thinking control. */
-export type ComposerOption = {
-  value: string;
-  label: string;
-  /** A second line in the Model and Thinking menus, or a tooltip on a mode. */
-  description?: string;
-  /** Shown but can't be chosen. */
-  disabled?: boolean;
-};
+export {
+  composer,
+  defaultIcons,
+  defaultModels,
+  defaultModes,
+  defaultStrings,
+  defaultThinkingLevels,
+  quotesToMarkdown,
+  webSpeechRecognizer,
+} from "./composer.ts";
+export type {
+  ComposerChoiceReason,
+  ComposerCommands,
+  ComposerEditReason,
+  ComposerIcons,
+  ComposerOption,
+  ComposerOptions,
+  ComposerPrompt,
+  ComposerQuote,
+  ComposerReference,
+  ComposerReferences,
+  ComposerRejectedFile,
+  ComposerStrings,
+  ComposerSubmitReason,
+  ComposerValueReason,
+  ComposerVoiceReason,
+  SpeechRecognizer,
+} from "./composer.ts";
 
-/** `/` commands: ui-sdk Trigger Menu data, so items can take `arguments` and `after: "submit"`. */
-export type ComposerCommands = TriggerMenuData;
-
-/** `@` references: a fixed list (groups allowed) or a search called as people type. */
-export type ComposerReferences = TriggerMenuData | TriggerItemsLoader;
-
-export type ComposerReference = { value: string; label: string };
-
-/** What `promptsubmit` carries in `event.detail`. */
-export type PromptSubmitDetail = {
-  /** The prompt, trimmed. */
-  text: string;
-  /** The values of the chosen options, or undefined where that control is off. */
-  mode?: string;
-  model?: string;
-  thinking?: string;
-  files: File[];
-  /** The `/` command at the start of the prompt, when it's one of `commands`. */
-  command?: string;
-  /** The `@` references still in the prompt. */
-  references: ComposerReference[];
-  /**
-   * What was quoted with `quote-style="card"`, in order; the composer always sets it, [] when none.
-   * With `markdown`, quotes are in `text` instead.
-   */
-  quotes?: ComposerQuote[];
-};
-
-/** Words quoted from the conversation into the prompt. */
-export type ComposerQuote = {
-  text: string;
-  /** Who wrote the words quoted. */
-  from?: "user" | "assistant";
-  /** Where they came from, for your app: `<ai-chat>` uses the message's index. */
-  id?: string;
-  /** For words from a card, which one, like "Plan: Surprise party". Shown above the words. */
-  source?: string;
-  /**
-   * Where the quote sits in the sent `text`: how many characters of it come before. Absent (or 0)
-   * means before all of it. Set when people write between quotes.
-   */
-  at?: number;
-};
-
-/** A quote as `> ` lines, after its card's label, which reads well as Markdown or as plain text. */
-const quoteBlock = (quote: ComposerQuote) =>
-  [...(quote.source ? [`${quote.source}:`] : []), ...quote.text.split("\n")].map((line) => `> ${line}`.trimEnd()).join("\n");
+/** What each event carries in `event.detail`: what it's about as `value`, and why and how. */
+type Detail<Value, Reason> = { value: Value; reason: Reason; source: ChangeSource; event?: Event };
 
 /**
- * The text with its quotes in place, as Markdown `> ` blocks: for a model's prompt, an export, or
- * anywhere the quotes can't be shown as cards.
+ * What `promptsubmit` carries in `event.detail`: the prompt as `value`, and why and how it was
+ * sent. The prompt's fields, like `text`, also sit beside `value`, as they did before, since the
+ * starters and recipes, which follow the released package, read `event.detail.text`.
  */
-export function quotesToMarkdown(text: string, quotes: ComposerQuote[] = []): string {
-  const pieces: string[] = [];
-  let position = 0;
-  for (const quote of [...quotes].sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) {
-    const at = Math.min(Math.max(quote.at ?? 0, position), text.length);
-    const before = text.slice(position, at).trim();
-    if (before) pieces.push(before);
-    pieces.push(quoteBlock(quote));
-    position = at;
-  }
-  const rest = text.slice(position).trim();
-  if (rest) pieces.push(rest);
-  return pieces.join("\n\n");
-}
+export type PromptSubmitDetail = Detail<ComposerPrompt, ComposerSubmitReason> & ComposerPrompt;
 
-/** What the box holds above the main text: quote cards, and what was written between them. */
-type QuotePart = { kind: "quote"; quote: ComposerQuote } | { kind: "text"; text: string };
-
-/** Every word the composer shows or announces. Override any of them through `strings`. */
-export type ComposerStrings = {
-  prompt: string;
-  placeholder: string;
-  send: string;
-  sendDisabled: string;
-  stop: string;
-  attach: string;
-  attachments: string;
-  mode: string;
-  model: string;
-  thinking: string;
-  voice: string;
-  voiceUnsupported: string;
-  listening: string;
-  listeningPlaceholder: string;
-  stopVoice: string;
-  voiceError: (error: string) => string;
-  noMatches: string;
-  enterHint: string;
-  modEnterHint: (modifier: string) => string;
-  fileRejected: (file: File, reason: string, limits: { maxFiles?: number; maxSize?: number }) => string;
-  pastedAsFile: string;
-  pastedFileName: string;
-  counter: (length: number, max: number) => string;
-  limitReached: string;
-  /** The list of quote cards. */
-  quotes: string;
-  /** A quote card's remove button. */
-  removeQuote: (text: string) => string;
-  /** Said when a quote is added. */
-  quoteAdded: string;
-  /** The name of the text written before a quote card, when there's text between quotes. */
-  quoteNote: (quote: number) => string;
-};
-
-export const defaultStrings: ComposerStrings = {
-  prompt: "Prompt",
-  placeholder: "Ask anything…",
-  send: "Send message",
-  sendDisabled: "Type a prompt or attach a file to send",
-  stop: "Stop",
-  attach: "Attach files",
-  attachments: "Attachments",
-  mode: "Mode",
-  model: "Model",
-  thinking: "Thinking",
-  voice: "Voice input",
-  voiceUnsupported: "Voice input isn't supported in this browser",
-  listening: "Listening…",
-  listeningPlaceholder: "Listening… speak now",
-  stopVoice: "Stop voice input",
-  voiceError: (error) =>
-    error === "not-allowed" || error === "service-not-allowed"
-      ? "Microphone access is blocked. Allow it in your browser's site settings, then try again."
-      : error === "no-speech"
-        ? "Didn't hear anything. Try again, a little closer to the microphone."
-        : error === "audio-capture"
-          ? "No microphone was found."
-          : error === "network"
-            ? "Voice input needs an internet connection."
-            : "Voice input stopped.",
-  noMatches: "No matches",
-  enterHint: "Enter to send · Shift+Enter for a new line",
-  modEnterHint: (modifier) => `${modifier}+Enter to send · Enter for a new line`,
-  fileRejected: (file, reason, limits) => {
-    const why =
-      reason === "file-type"
-        ? "that type of file isn't accepted"
-        : reason === "file-too-large"
-          ? `it's larger than ${formatFileSize(limits.maxSize ?? 0)}`
-          : reason === "too-many-files"
-            ? limits.maxFiles === 1
-              ? "only one file can be attached"
-              : `only ${limits.maxFiles} files can be attached`
-            : reason;
-    return `${file.name} wasn't attached: ${why}.`;
-  },
-  pastedAsFile: "Long paste added as an attachment",
-  pastedFileName: "Pasted text.txt",
-  counter: (length, max) => `${length.toLocaleString()} / ${max.toLocaleString()}`,
-  limitReached: "Character limit reached",
-  quotes: "Quoted",
-  removeQuote: (text) => `Remove quote: ${text.length > 40 ? `${text.slice(0, 40)}…` : text}`,
-  quoteAdded: "Quote added",
-  quoteNote: (quote) => `Text before quote ${quote}`,
-};
-
-/** SVG markup for each icon. Icons are decorative: buttons are named by `strings`. */
-export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string };
-
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-
-export const defaultIcons: ComposerIcons = {
-  attach: icon('<path d="M12 5v14M5 12h14"/>'),
-  voice: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-  send: icon('<path d="M12 19V5M5 12l7-7 7 7"/>'),
-  stop: icon('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>'),
-  chevron: icon('<path d="m6 9 6 6 6-6"/>'),
-};
-
-export const defaultModes: ComposerOption[] = [
-  { value: "auto", label: "Auto" },
-  { value: "plan", label: "Plan" },
-  { value: "accept-edits", label: "Accept-edits" },
-];
-
-export const defaultModels: ComposerOption[] = [
-  { value: "opus-5.5", label: "Opus 5.5" },
-  { value: "sonnet-5.5", label: "Sonnet 5.5" },
-  { value: "haiku-5.5", label: "Haiku 5.5" },
-];
-
-export const defaultThinkingLevels: ComposerOption[] = [
-  { value: "off", label: "Off" },
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-];
-
-/** A speech-to-text engine for voice input. The default uses the browser's Web Speech API. */
-export interface SpeechRecognizer {
-  readonly supported: boolean;
-  start(options: {
-    lang: string;
-    /** Call with each finished phrase. */
-    onText(text: string): void;
-    /** Optional: call with the words heard so far in the phrase being spoken, as they change. `""` clears them. */
-    onInterim?(text: string): void;
-    /** Optional: call when listening stops because something went wrong, before `onEnd`. Web Speech API codes, like `"not-allowed"` or `"no-speech"`, get their own messages. */
-    onError?(error: string): void;
-    /** Call once listening stops, for any reason. */
-    onEnd(): void;
-  }): { stop(): void };
-}
-
-type WebSpeechResult = { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
-type WebSpeechSession = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: WebSpeechResult) => void) | null;
-  onend: (() => void) | null;
-  onerror: ((event: { error?: string }) => void) | null;
-  start(): void;
-  stop(): void;
-};
-
-/** The browser's own speech recognition, where it has one. */
-export function webSpeechRecognizer(): SpeechRecognizer {
-  const speech = window as unknown as Record<string, (new () => WebSpeechSession) | undefined>;
-  const Recognition = speech.SpeechRecognition ?? speech.webkitSpeechRecognition;
-  return {
-    supported: Boolean(Recognition),
-    start({ lang, onText, onInterim, onError, onEnd }) {
-      const session = new Recognition!();
-      session.continuous = true;
-      session.interimResults = Boolean(onInterim);
-      session.lang = lang;
-      session.onresult = (event) => {
-        let interim = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) onText(transcript.trim());
-          else interim += transcript;
-        }
-        onInterim?.(interim.trim());
-      };
-      let ended = false;
-      const end = () => {
-        if (ended) return;
-        ended = true;
-        onEnd();
-      };
-      session.onend = end;
-      // Stopping on purpose reports "aborted"; that's not worth a message.
-      session.onerror = (event) => {
-        if (event?.error && event.error !== "aborted") onError?.(event.error);
-      };
-      session.start();
-      return { stop: () => session.stop() };
-    },
-  };
-}
-
-/** The events this element fires, by name. */
+/** The events this element fires, by name. None of them bubble: listen on the composer, or with `{ capture: true }` around it. */
 export type ComposerEvents = {
+  /** Send, Enter or `api.submit()`. Cancelable: the prompt stays in the box. */
   promptsubmit: CustomEvent<PromptSubmitDetail>;
-  promptstop: CustomEvent<null>;
-  valuechange: CustomEvent<{ value: string }>;
-  modechange: CustomEvent<{ value: string }>;
-  modelchange: CustomEvent<{ value: string }>;
-  thinkingchange: CustomEvent<{ value: string }>;
-  fileschange: CustomEvent<{ value: File[] }>;
-  filereject: CustomEvent<{ value: { file: File; reasons: string[] }[] }>;
-  voicestart: CustomEvent<null>;
-  voiceend: CustomEvent<null>;
-  voiceerror: CustomEvent<{ error: string }>;
-  quoteschange: CustomEvent<{ value: ComposerQuote[] }>;
+  /** Stop was pressed while busy. */
+  promptstop: CustomEvent<Detail<null, "press" | "imperative">>;
+  /** The prompt's text changed, by typing, voice or the history. */
+  valuechange: CustomEvent<Detail<string, ComposerValueReason>>;
+  /** A choice is about to change. Cancelable. */
+  modechange: CustomEvent<Detail<string, ComposerChoiceReason>>;
+  modelchange: CustomEvent<Detail<string, ComposerChoiceReason>>;
+  thinkingchange: CustomEvent<Detail<string, ComposerChoiceReason>>;
+  /** Files were attached or removed. */
+  fileschange: CustomEvent<Detail<File[], ComposerEditReason>>;
+  /** Files broke `accept`, `max-size` or `max-files`. */
+  filereject: CustomEvent<Detail<ComposerRejectedFile[], ComposerEditReason>>;
+  voicestart: CustomEvent<Detail<null, ComposerVoiceReason>>;
+  voiceend: CustomEvent<Detail<null, ComposerVoiceReason>>;
+  /** Voice input stopped because something went wrong: `value` is the speech engine's code, like "not-allowed". */
+  voiceerror: CustomEvent<Detail<string, ComposerVoiceReason>>;
+  /** A quote card was added or removed, or the cards were cleared. */
+  quoteschange: CustomEvent<Detail<ComposerQuote[], ComposerEditReason>>;
 };
 
-const escape = (text: string) =>
-  text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-
-const flatten = (data: TriggerMenuData): ComposerReference[] =>
-  data.flatMap((entry): ComposerReference[] => {
-    if (typeof entry === "string") return [{ value: entry, label: entry }];
-    if ("items" in entry) return flatten(entry.items as TriggerMenuData);
-    if ("value" in entry) return [{ value: String(entry.value), label: entry.label ?? String(entry.value) }];
-    return [];
-  });
-
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
-
-let instances = 0;
-
-/** Attributes whose change rebuilds the inside; the rest update in place. */
-const rebuildAttributes = ["attachments", "voice", "accept", "max-files", "max-size", "hint", "label"];
-const liveAttributes = [
-  "placeholder",
-  "busy",
-  "disabled",
-  "max-length",
-  "rows",
-  "submit-on",
-  "voice-lang",
-  "history",
-  "persist",
-  "paste-as-file",
-  "quote-style",
-];
-
-/** The most prompts `history` keeps. */
-const historyLimit = 100;
-/** Pastes at least this long become a file when `paste-as-file` has no number. */
-const defaultPasteLimit = 2000;
-
-type Saved = { value?: string; mode?: string; model?: string; thinking?: string; history?: string[] };
+/** Every event `<ai-composer>` takes listeners for: its own and the usual HTML ones. */
+export interface ComposerElementEventMap extends HTMLElementEventMap, ComposerEvents {}
 
 /**
  * `<ai-composer>`: the input box of an AI chat. A prompt and a Send button, plus whichever of
  * attachments, voice, Mode, Model, Thinking, `/` commands and `@` references you turn on.
- * See README.md beside this file.
- *
- * @customElement ai-composer
- * @fires promptsubmit - Send, Enter or submit(). Cancelable: preventDefault() keeps the prompt in the box.
- * @fires promptstop - Stop was pressed while busy.
- * @fires valuechange - The prompt's text changed.
- * @fires modechange - The mode changed.
- * @fires modelchange - The model changed.
- * @fires thinkingchange - The thinking level changed.
- * @fires fileschange - Files were attached or removed.
- * @fires filereject - Files broke accept, max-size or max-files.
- * @fires voicestart - Voice input started listening.
- * @fires voiceend - Voice input stopped listening.
- * @fires voiceerror - Voice input stopped because something went wrong, like the microphone being blocked.
- * @fires quoteschange - A quote card was added or removed.
+ * It's ui-sdk's `composer` primitive (`composer.ts`) rendered as custom elements. See README.md
+ * beside this file.
  */
-export class AiComposerElement extends BaseElement {
-  static observedAttributes = [...rebuildAttributes, ...liveAttributes, "default-mode", "default-model", "default-thinking"];
+export interface AiComposerElement extends HTMLElement {
+  /** The prompt's text. Setting it fires nothing. */
+  value: string;
+  /** The chosen values, or undefined while that control is off. Setting one fires nothing. */
+  get mode(): string | undefined;
+  set mode(value: string | null | undefined);
+  get model(): string | undefined;
+  set model(value: string | null | undefined);
+  get thinking(): string | undefined;
+  set thinking(value: string | null | undefined);
+  /** The quote cards, in order. Set `value` first, then `quotes`, and quotes with `at` go back between the words. */
+  get quotes(): ComposerQuote[];
+  set quotes(value: ComposerQuote[] | null | undefined);
+  modes: ComposerOption[] | undefined;
+  models: ComposerOption[] | undefined;
+  thinkingLevels: ComposerOption[] | undefined;
+  commands: ComposerCommands | undefined;
+  references: ComposerReferences | undefined;
+  strings: Partial<ComposerStrings> | undefined;
+  icons: Partial<ComposerIcons> | undefined;
+  /** The speech engine. Unset uses the browser's own. */
+  speechRecognizer: SpeechRecognizer | undefined;
+  /** The same as the attributes. Each reads back undefined when unset, like ui-sdk's options. */
+  attachments: boolean;
+  /** `true`, `"hide"`, or `false` for off. Reads back as the attribute's words. */
+  get voice(): string | undefined;
+  set voice(value: boolean | "hide" | string | null | undefined);
+  /** `true` for 2,000 characters, a number, or `false` for off. Reads back as the attribute's words. */
+  get pasteAsFile(): string | undefined;
+  set pasteAsFile(value: boolean | number | string | null | undefined);
+  /** Whether ArrowUp brings back earlier prompts. The prompts themselves are `api.getHistory()`. */
+  history: boolean;
+  busy: boolean;
+  disabled: boolean;
+  quoteStyle: string | undefined;
+  /** Moves focus to the prompt. */
+  focus(options?: FocusOptions): void;
+  api: {
+    /** Sends what's in the box, as Send does. Returns false when nothing was sent. */
+    submit(): boolean;
+    /** Empties the prompt and removes the attachments and quotes. */
+    clear(): void;
+    /** Types text at the caret, replacing any selection. */
+    insert(text: string): void;
+    /** Attaches files through the same checks as a drop. Returns false when attachments are off. */
+    addFiles(files: File[] | FileList): boolean;
+    /** The attached files. */
+    getFiles(): File[];
+    /** Quotes words from the conversation into the prompt. Returns false while disabled, or for empty text. */
+    addQuote(quote: ComposerQuote | string): boolean;
+    /** Sent prompts, oldest first, up to 100. */
+    getHistory(): string[];
+    /** Seeds or clears the history. */
+    setHistory(prompts: string[]): void;
+    /** Starts or stops voice input, as the microphone button does. */
+    startVoice(): boolean;
+    stopVoice(): void;
+  };
+  // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
+  addEventListener<K extends keyof ComposerElementEventMap>(
+    type: K,
+    listener: (this: AiComposerElement, event: ComposerElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof ComposerElementEventMap>(
+    type: K,
+    listener: (this: AiComposerElement, event: ComposerElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
 
-  #id = `ai-composer-${++instances}`;
-  #rendered = false;
-  #scheduled = false;
-  #slotted: HTMLElement[] = [];
-  #observer = new MutationObserver((records) => this.#adopt(records));
+type Instance = ReturnType<typeof composer>;
 
-  #modes: ComposerOption[] = [];
-  #models: ComposerOption[] = [];
-  #thinkingLevels: ComposerOption[] = [];
-  #commands?: ComposerCommands;
-  #references?: ComposerReferences;
-  #strings: ComposerStrings = defaultStrings;
-  #icons: ComposerIcons = defaultIcons;
-  #speech?: SpeechRecognizer;
+const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
-  /** Values set before the inside exists, or kept across a rebuild. */
-  #pending: { value?: string; mode?: string; model?: string; thinking?: string; files?: File[]; focused?: boolean } = {};
-  #picked = new Map<string, string>();
-  #history: string[] = [];
-  /** Where ArrowUp has got to in `history`, or -1 while not browsing it. */
-  #historyIndex = -1;
-  #draft = "";
-  #recalling = false;
-  #saveTimer?: ReturnType<typeof setTimeout>;
-  #previews = new Map<File, string>();
-  #restored = false;
-  #atLimit = false;
-  #namedGroup = false;
-  #listening?: { stop(): void };
-  #statusTimer?: ReturnType<typeof setTimeout>;
-  /** The quote cards, and the text written between them, in order; the main text box comes after. */
-  #parts: QuotePart[] = [];
+let instances = 0;
 
-  // ---- Options -------------------------------------------------------------------------------
+/** Elements asked to take focus before they've rendered. */
+const focusLater = new WeakSet<Element>();
 
-  /** Mode choices. An empty list (the default) leaves Mode out. */
-  get modes() {
-    return this.#modes;
-  }
-  set modes(value: ComposerOption[]) {
-    this.#modes = value ?? [];
-    this.#rebuild();
-  }
+type Control = HTMLElement & { disabled?: boolean; api: { getValue(): unknown; setValue(value: string): boolean } };
 
-  /** Model choices. An empty list (the default) leaves Model out. */
-  get models() {
-    return this.#models;
-  }
-  set models(value: ComposerOption[]) {
-    this.#models = value ?? [];
-    this.#rebuild();
-  }
+/** What a composer's render remembers between runs. */
+type Memory = {
+  /** The instance in use: a composer taken off the page and put back gets a new one. */
+  instance: Instance;
+  id: string;
+  buildKey: string | null;
+  slotted: HTMLElement[];
+  previews: Map<File, string>;
+  atLimit: boolean;
+  namedGroup: boolean;
+  quotesKey: string | null;
+  triggers: unknown[] | null;
+  sync: () => void;
+};
 
-  /** Thinking levels. An empty list (the default) leaves Thinking out. */
-  get thinkingLevels() {
-    return this.#thinkingLevels;
-  }
-  set thinkingLevels(value: ComposerOption[]) {
-    this.#thinkingLevels = value ?? [];
-    this.#rebuild();
-  }
+/** What the parts are built from: rebuilding keeps the text, the choices, the files and focus. */
+function buildKeyOf(state: ComposerState) {
+  const words = Object.entries(state.strings).filter(([, value]) => typeof value === "string");
+  return JSON.stringify([
+    state.attachments,
+    state.accept,
+    state.maxFiles,
+    state.maxSize,
+    state.voice,
+    speechOf(state).supported,
+    words,
+    state.icons,
+    state.lists,
+  ]);
+}
 
-  /** `/` commands, offered at the start of the prompt. Unset (the default) turns `/` off. */
-  get commands() {
-    return this.#commands;
-  }
-  set commands(value: ComposerCommands | undefined) {
-    this.#commands = value?.length ? value : undefined;
-    this.#updateTriggers();
-  }
+/** The parts, as markup. Every word in it is escaped. */
+function markup(state: ComposerState, id: string) {
+  const s = state.strings;
+  const select = (part: "model" | "thinking", name: string) => {
+    const options = state.lists[part];
+    if (options.length === 0) return "";
+    const items = options
+      .map(
+        (option) => `
+          <ui-select-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
+            <span data-part="option-label">${escape(option.label)}</span>
+            ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
+          </ui-select-item>`,
+      )
+      .join("");
+    return `
+      <ui-select data-part="${part}" default-value="${escape(choiceOf(state, part) ?? "")}">
+        <ui-select-label data-part="visually-hidden">${escape(name)}</ui-select-label>
+        <ui-select-trigger>
+          <button type="button" data-part="${part}-trigger" data-button="ghost">
+            <span data-part="select-name" aria-hidden="true">${escape(name)}</span>
+            <ui-select-value></ui-select-value>
+            <span data-part="chevron" aria-hidden="true">${state.icons.chevron}</span>
+          </button>
+        </ui-select-trigger>
+        <ui-select-content data-part="popup">${items}</ui-select-content>
+      </ui-select>`;
+  };
 
-  /** `@` references: a list, or a search `(query, { signal }) => items`. Unset (the default) turns `@` off. */
-  get references() {
-    return this.#references;
-  }
-  set references(value: ComposerReferences | undefined) {
-    this.#references = typeof value === "function" || value?.length ? value : undefined;
-    this.#updateTriggers();
-  }
+  const modes = state.lists.mode.length
+    ? `
+      <ui-segmented-control data-part="mode" aria-label="${escape(s.mode)}" default-value="${escape(choiceOf(state, "mode") ?? "")}">
+        <ui-segmented-control-indicator></ui-segmented-control-indicator>
+        ${state.lists.mode
+          .map(
+            (option) =>
+              `<ui-segmented-control-item value="${escape(option.value)}"${option.disabled ? " disabled" : ""}${
+                option.description ? ` title="${escape(option.description)}"` : ""
+              }>${escape(option.label)}</ui-segmented-control-item>`,
+          )
+          .join("")}
+      </ui-segmented-control>`
+    : "";
 
-  /** Words to replace. Missing keys keep their defaults. */
-  get strings(): ComposerStrings {
-    return this.#strings;
-  }
-  set strings(value: Partial<ComposerStrings>) {
-    this.#strings = { ...defaultStrings, ...value };
-    this.#rebuild();
-  }
-
-  /** Icons to replace, as SVG markup. Missing keys keep their defaults. */
-  get icons(): ComposerIcons {
-    return this.#icons;
-  }
-  set icons(value: Partial<ComposerIcons>) {
-    this.#icons = { ...defaultIcons, ...value };
-    this.#rebuild();
-  }
-
-  /** The speech engine for voice input. Defaults to the browser's own. */
-  get speechRecognizer(): SpeechRecognizer {
-    return (this.#speech ??= webSpeechRecognizer());
-  }
-  set speechRecognizer(value: SpeechRecognizer | undefined) {
-    this.#speech = value;
-    this.#rebuild();
-  }
-
-  // ---- State ---------------------------------------------------------------------------------
-
-  /** The prompt's text. */
-  get value(): string {
-    return this.#textarea?.value ?? this.#pending.value ?? "";
-  }
-  set value(text: string) {
-    if (this.#rendered) this.#prompt!.api.setValue(text);
-    else this.#pending.value = text;
-  }
-
-  get mode(): string | undefined {
-    return this.#current("mode");
-  }
-  set mode(value: string) {
-    this.#choose("mode", value);
-  }
-
-  get model(): string | undefined {
-    return this.#current("model");
-  }
-  set model(value: string) {
-    this.#choose("model", value);
-  }
-
-  get thinking(): string | undefined {
-    return this.#current("thinking");
-  }
-  set thinking(value: string) {
-    this.#choose("thinking", value);
-  }
-
-  /** The attached files. */
-  get files(): File[] {
-    if (!this.#rendered) return this.#pending.files ?? [];
-    return [...(this.#fileInput?.api.getValue() ?? [])];
-  }
-
-  /**
-   * Sent prompts, oldest first. With the `history` attribute, ArrowUp brings them back.
-   * Setting `true` or `false` turns the attribute on or off instead, as a framework does for
-   * `<ai-composer history>`.
-   */
-  get history(): string[] {
-    return [...this.#history];
-  }
-  set history(value: string[] | boolean | "") {
-    if (typeof value === "boolean" || value === "") {
-      this.toggleAttribute("history", value !== false);
-      return;
+  const voice = state.voice !== "off" && (speechOf(state).supported || state.voice !== "hide");
+  const card = `
+    ${
+      state.attachments
+        ? `<ui-file-input-list data-part="attachments" aria-label="${escape(s.attachments)}">
+            <template>
+              <ui-file-input-item data-part="attachment">
+                <img data-part="attachment-preview" alt="" hidden>
+                <span data-part="attachment-name" data-file="name"></span>
+                <span data-part="attachment-size" data-file="size"></span>
+                <ui-file-input-item-remove>
+                  <button type="button" data-part="attachment-remove">×</button>
+                </ui-file-input-item-remove>
+              </ui-file-input-item>
+            </template>
+          </ui-file-input-list>`
+        : ""
     }
-    this.#history = [...(value ?? [])].slice(-historyLimit);
-    this.#historyIndex = -1;
-    this.#save();
-  }
+    <ul data-part="quotes" aria-label="${escape(s.quotes)}" hidden></ul>
+    <ui-textarea data-part="prompt" auto-resize>
+      <textarea id="${id}-prompt" rows="1"></textarea>
+    </ui-textarea>
+    <ui-trigger-menu data-part="menu" data-agent-hidden>
+      <ui-trigger-menu-hint data-part="menu-hint"></ui-trigger-menu-hint>
+      <div data-part="visually-hidden"><ui-trigger-menu-status></ui-trigger-menu-status></div>
+      <ui-trigger-menu-content data-part="popup">
+        <ui-trigger-menu-empty>${escape(s.noMatches)}</ui-trigger-menu-empty>
+        <ui-trigger-menu-list></ui-trigger-menu-list>
+      </ui-trigger-menu-content>
+    </ui-trigger-menu>
+    <div data-part="bar">
+      <div data-part="start">
+        ${
+          state.attachments
+            ? `<ui-file-input-trigger>
+                <button type="button" data-part="attach" data-button="icon" aria-label="${escape(s.attach)}" title="${escape(s.attach)}">${state.icons.attach}</button>
+              </ui-file-input-trigger>`
+            : ""
+        }
+        ${modes}
+      </div>
+      <div data-part="end">
+        ${select("model", s.model)}
+        ${select("thinking", s.thinking)}
+        ${
+          voice
+            ? `<ui-toggle data-part="voice" data-agent-hidden${speechOf(state).supported ? "" : " disabled"}>
+                <button type="button" data-button="icon" aria-label="${escape(s.voice)}"></button>
+              </ui-toggle>`
+            : ""
+        }
+        <span data-part="counter" id="${id}-counter" hidden></span>
+        <ui-button data-part="send" disabled focusable-when-disabled>
+          <button type="button" data-button="icon" data-part="send-button"></button>
+        </ui-button>
+      </div>
+    </div>`;
 
-  /** The same as the `attachments` attribute. */
-  get attachments(): boolean {
-    return this.hasAttribute("attachments");
-  }
-  set attachments(value: boolean) {
-    this.toggleAttribute("attachments", value !== false);
-  }
-
-  /** The same as the `voice` attribute: `true`, `"hide"`, or `false` for off. */
-  get voice(): boolean | "hide" {
-    const value = this.getAttribute("voice");
-    return value === null ? false : value === "hide" ? "hide" : true;
-  }
-  set voice(value: boolean | "hide") {
-    if (value === "hide") this.setAttribute("voice", "hide");
-    else this.toggleAttribute("voice", value !== false);
-  }
-
-  /** The same as the `paste-as-file` attribute: `true` for 2,000 characters, a number, or `false` for off. */
-  get pasteAsFile(): boolean | number {
-    const value = this.getAttribute("paste-as-file");
-    if (value === null) return false;
-    return Number(value) > 0 ? Number(value) : true;
-  }
-  set pasteAsFile(value: boolean | number) {
-    if (typeof value === "number") this.setAttribute("paste-as-file", String(value));
-    else this.toggleAttribute("paste-as-file", value !== false);
-  }
-
-  get busy() {
-    return this.hasAttribute("busy");
-  }
-  set busy(value: boolean) {
-    this.toggleAttribute("busy", value);
-  }
-
-  get disabled() {
-    return this.hasAttribute("disabled");
-  }
-  set disabled(value: boolean) {
-    this.toggleAttribute("disabled", value);
-  }
-
-  // ---- Methods -------------------------------------------------------------------------------
-
-  override focus(options?: FocusOptions) {
-    if (this.#textarea) this.#textarea.focus(options);
-    else this.#pending.focused = true;
-  }
-
-  /** How `addQuote()` adds a quote: `card` (the default), a card above the text; or `markdown`, `> ` lines in the text. */
-  get quoteStyle(): "card" | "markdown" {
-    return this.getAttribute("quote-style") === "markdown" ? "markdown" : "card";
-  }
-  set quoteStyle(value: "card" | "markdown") {
-    this.setAttribute("quote-style", value);
-  }
-
-  /**
-   * The quote cards, in order. Set it to restore them, or to [] to clear them. A quote with `at`
-   * goes back between the words of `value` at that point, so set `value` first.
-   */
-  get quotes(): ComposerQuote[] {
-    return this.#composed().quotes;
-  }
-  set quotes(value: ComposerQuote[]) {
-    const quotes = (value ?? []).filter((quote) => quote?.text?.trim()).map((quote) => ({ ...quote }));
-    const text = [...this.#parts.flatMap((part) => (part.kind === "text" ? [part.text] : [])), this.value].map((piece) => piece.trim()).filter(Boolean).join("\n\n");
-    const parts: QuotePart[] = [];
-    let position = 0;
-    for (const quote of quotes.sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) {
-      const at = Math.min(Math.max(quote.at ?? 0, position), text.length);
-      const before = text.slice(position, at).trim();
-      if (before) parts.push({ kind: "text", text: before });
-      delete quote.at;
-      parts.push({ kind: "quote", quote });
-      position = at;
+  const limits = [
+    state.accept ? ` accept="${escape(state.accept)}"` : "",
+    state.maxFiles ? ` max-files="${state.maxFiles}"` : "",
+    state.maxSize ? ` max-size="${state.maxSize}"` : "",
+  ].join("");
+  return `
+    ${
+      state.attachments
+        ? `<ui-file-input multiple${limits}>
+            <ui-file-input-dropzone data-part="card" paste-target="#${id}-prompt">${card}</ui-file-input-dropzone>
+          </ui-file-input>`
+        : `<div data-part="card">${card}</div>`
     }
-    this.#parts = parts;
-    const rest = text.slice(position).trim();
-    if (rest !== this.value) this.value = rest;
-    this.#renderQuotes();
-    this.#emit("quoteschange", { value: this.quotes });
-  }
+    <div data-part="footer">
+      <span data-part="status"></span>
+      <span data-part="hint"></span>
+    </div>`;
+}
 
-  /** All the text, written before, between and after the quotes, and each quote with where it sits in it. */
-  #composed(): { text: string; quotes: ComposerQuote[] } {
-    let text = "";
-    const quotes: ComposerQuote[] = [];
-    const add = (piece: string) => {
-      const trimmed = piece.trim();
-      if (trimmed) text = text ? `${text}\n\n${trimmed}` : trimmed;
-    };
-    for (const part of this.#parts) {
-      if (part.kind === "text") add(part.text);
-      else quotes.push(text.length ? { ...part.quote, at: text.length } : { ...part.quote });
-    }
-    add(this.value);
-    return { text, quotes };
-  }
+/** Builds the parts, rebuilds them when what they're built from changes, and keeps the rest in line with the state. */
+function render(el: HTMLElement, instance: Instance) {
+  const memory = remember<Memory>(el, () => ({
+    instance,
+    id: `ai-composer-${++instances}`,
+    buildKey: null,
+    slotted: [],
+    previews: new Map(),
+    atLimit: false,
+    namedGroup: false,
+    quotesKey: null,
+    triggers: null,
+    sync: () => {},
+  }));
+  memory.instance = instance;
+  // Listeners on the parts call the instance in use through here, so they keep working after a move.
+  const live = () => memory.instance.api;
+  const id = memory.id;
+  if (!el.hasAttribute("role")) el.setAttribute("role", "group");
 
-  /**
-   * Quotes words from the conversation into the prompt, and puts the caret after it, ready to ask
-   * about them. With `quote-style="card"` it's a card above the text, sent in `quotes`; with
-   * `markdown`, `> ` lines at the caret. Returns false while disabled, or for empty text.
-   */
-  addQuote(quote: ComposerQuote | string): boolean {
-    const item = typeof quote === "string" ? { text: quote } : { ...quote };
-    item.text = item.text?.replace(/\s+$/, "").replace(/^\s*\n/, "") ?? "";
-    if (!item.text.trim() || this.disabled) return false;
-    if (this.quoteStyle === "markdown") {
-      const block = `${item.text.split("\n").map((line) => `> ${line}`.trimEnd()).join("\n")}\n\n`;
-      const textarea = this.#textarea;
-      const before = textarea ? textarea.value.slice(0, textarea.selectionStart ?? textarea.value.length) : (this.#pending.value ?? "");
-      // On a line of its own, after a blank line when there's text before.
-      const lead = !before ? "" : before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-      this.insert(lead + block);
-    } else {
-      // What's written so far stays above the new quote; a fresh line opens under it.
-      const written = this.value;
-      if (written.trim()) {
-        this.#parts.push({ kind: "text", text: written.replace(/\s+$/, "") });
-        if (this.#rendered) this.#prompt!.api.clear();
-        else this.#pending.value = "";
-      }
-      delete item.at;
-      this.#parts.push({ kind: "quote", quote: item });
-      this.#renderQuotes();
-      this.#emit("quoteschange", { value: this.quotes });
-    }
-    this.#status(this.#strings.quoteAdded, 3000);
-    this.focus();
-    return true;
-  }
-
-  /** Empties the prompt and removes the attachments and quotes. */
-  clear() {
-    this.#picked.clear();
-    if (this.#parts.length) {
-      this.#parts = [];
-      this.#renderQuotes();
-      this.#emit("quoteschange", { value: [] });
-    }
-    if (!this.#rendered) {
-      this.#pending.value = "";
-      this.#pending.files = [];
-      return;
-    }
-    this.#prompt!.api.clear();
-    this.#fileInput?.api.clear();
-    this.#updateSend();
-  }
-
-  /**
-   * Sends what's in the box, like pressing Send. Fires `promptsubmit`; unless a listener calls
-   * `preventDefault()`, the box empties. Returns false when nothing was sent.
-   */
-  submit(): boolean {
-    if (!this.#rendered || this.disabled || this.busy) return false;
-    const { text, quotes } = this.#composed();
-    const files = this.files;
-    if (!text && files.length === 0 && quotes.length === 0) return false;
-    this.#listening?.stop();
-
-    const command = text.match(/^\/(\S+)/)?.[1];
-    const commands = this.#commands ? flatten(this.#commands).map((item) => item.value) : [];
-    const known = [...(this.#references && typeof this.#references !== "function" ? flatten(this.#references) : [])];
-    for (const [value, label] of this.#picked) known.push({ value, label });
-    const references = known.filter(
-      (reference, index) =>
-        text.includes(`@${reference.label}`) && known.findIndex((other) => other.value === reference.value) === index,
-    );
-
-    const detail: PromptSubmitDetail = {
-      text,
-      mode: this.mode,
-      model: this.model,
-      thinking: this.thinking,
-      files,
-      command: command && commands.includes(command) ? command : undefined,
-      references,
-      quotes,
-    };
-    const sent = this.#emit("promptsubmit", detail, true);
-    if (sent) {
-      if (text && this.#history.at(-1) !== text) this.#history = [...this.#history, text].slice(-historyLimit);
-      this.#historyIndex = -1;
-      this.clear();
-      this.#save();
-    }
-    return sent;
-  }
-
-  /** Types text at the caret, as if pasted. */
-  insert(text: string) {
-    const textarea = this.#textarea;
-    if (!textarea) {
-      this.#pending.value = (this.#pending.value ?? "") + text;
-      return;
-    }
-    const start = textarea.selectionStart ?? textarea.value.length;
-    const end = textarea.selectionEnd ?? start;
-    this.#prompt!.api.setValue(textarea.value.slice(0, start) + text + textarea.value.slice(end));
-    textarea.setSelectionRange(start + text.length, start + text.length);
-  }
-
-  /** Attaches files through the same checks as a drop. Returns false when attachments are off. */
-  addFiles(files: File[] | FileList): boolean {
-    if (!this.hasAttribute("attachments")) return false;
-    if (!this.#rendered) {
-      this.#pending.files = [...(this.#pending.files ?? []), ...files];
-      return true;
-    }
-    return this.#fileInput!.api.addFiles(files);
-  }
-
-  // ---- Lifecycle -----------------------------------------------------------------------------
-
-  connectedCallback() {
-    if (!this.hasAttribute("role")) this.setAttribute("role", "group");
-    this.#observer.observe(this, { childList: true });
-    if (!this.#rendered) this.#rebuild();
-  }
-
-  disconnectedCallback() {
-    this.#observer.disconnect();
-    this.#listening?.stop();
-  }
-
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
-    if (previous === next || !this.#rendered) return;
-    if (rebuildAttributes.includes(name)) this.#rebuild();
-    else if (liveAttributes.includes(name)) this.#sync();
-  }
-
-  // ---- Rendering -----------------------------------------------------------------------------
-
-  get #textarea() {
-    return this.querySelector<HTMLTextAreaElement>(`#${this.#id}-prompt`);
-  }
-  get #prompt() {
-    return this.querySelector<HTMLElementTagNameMap["ui-textarea"]>(":scope [data-part='prompt']");
-  }
-  get #fileInput() {
-    return this.querySelector<HTMLElementTagNameMap["ui-file-input"]>(":scope > ui-file-input");
-  }
-  get #menu() {
-    return this.querySelector<HTMLElementTagNameMap["ui-trigger-menu"]>(":scope [data-part='menu']");
-  }
-  get #send() {
-    return this.querySelector<HTMLElementTagNameMap["ui-button"]>(":scope [data-part='send']");
-  }
-  #control(part: "mode" | "model" | "thinking") {
-    return this.querySelector<HTMLElement & { api: { getValue(): unknown; setValue(value: string): boolean } }>(
-      `:scope [data-part='${part}']`,
-    );
-  }
-  #options(part: "mode" | "model" | "thinking") {
-    return part === "mode" ? this.#modes : part === "model" ? this.#models : this.#thinkingLevels;
-  }
-
-  #current(part: "mode" | "model" | "thinking"): string | undefined {
-    const control = this.#control(part);
-    if (control) return (control.api.getValue() as string | null) ?? undefined;
-    if (this.#rendered) return undefined;
-    return this.#pending[part];
-  }
-
-  #choose(part: "mode" | "model" | "thinking", value: string) {
-    const control = this.#control(part) as (HTMLElement & { disabled?: boolean; api: { setValue(value: string): boolean } }) | null;
-    if (!control) return void (this.#pending[part] = value);
-    // A disabled control ignores changes, but code may set one while the composer is disabled,
-    // like switching model during a usage limit.
-    const disabled = Boolean(control.disabled);
-    if (disabled) control.disabled = false;
-    control.api.setValue(value);
-    if (disabled) control.disabled = true;
-  }
-
-  /** The value a control starts on: the one it had, the `default-*` attribute, or the first choice. */
-  #initial(part: "mode" | "model" | "thinking") {
-    const options = this.#options(part).filter((option) => !option.disabled);
-    const wanted = [this.#pending[part], this.getAttribute(`default-${part}`)];
-    return wanted.find((value) => options.some((option) => option.value === value)) ?? options[0]?.value ?? "";
-  }
-
-  #rebuild() {
-    if (this.#scheduled || !this.isConnected) return;
-    this.#scheduled = true;
-    // Coalesce the attribute and property writes made in the same task into one build.
-    queueMicrotask(() => {
-      this.#scheduled = false;
-      if (this.isConnected) this.#render();
-    });
-  }
-
-  #render() {
-    if (this.#rendered) {
-      this.#pending = {
-        value: this.value,
-        mode: this.mode,
-        model: this.model,
-        thinking: this.thinking,
-        files: this.files,
-        focused: this.contains(document.activeElement),
-      };
-      this.#listening?.stop();
-    } else {
-      this.#slotted = [...this.children].filter((child): child is HTMLElement => child.hasAttribute("slot"));
-    }
-    this.#slotted = this.#slotted.filter((child) => child.isConnected || !this.#rendered);
-    // A saved draft comes back first, so the controls start on its choices.
-    if (!this.#restored) {
-      this.#restored = true;
-      const saved = this.#load();
-      if (saved) {
-        this.#pending.value ??= saved.value;
-        for (const part of ["mode", "model", "thinking"] as const) this.#pending[part] ??= saved[part];
-        if (saved.history && this.#history.length === 0) this.#history = saved.history.slice(-historyLimit);
-      }
-    }
-
-    const s = this.#strings;
-    const id = this.#id;
-    const attachments = this.hasAttribute("attachments");
-    const speech = this.hasAttribute("voice") ? this.speechRecognizer : undefined;
-    const showVoice = speech && (speech.supported || this.getAttribute("voice") !== "hide");
-    const label = this.getAttribute("label") || s.prompt;
-    // Name the group after the prompt, unless the page named it itself.
-    if (!this.hasAttribute("aria-label") || this.#namedGroup) {
-      this.setAttribute("aria-label", label);
-      this.#namedGroup = true;
-    }
-
-    const select = (part: "model" | "thinking", name: string) => {
-      const options = this.#options(part);
-      if (options.length === 0) return "";
-      const items = options
-        .map(
-          (option) => `
-            <ui-select-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
-              <span data-part="option-label">${escape(option.label)}</span>
-              ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
-            </ui-select-item>`,
-        )
-        .join("");
-      return `
-        <ui-select data-part="${part}" default-value="${escape(this.#initial(part))}">
-          <ui-select-label data-part="visually-hidden">${escape(name)}</ui-select-label>
-          <ui-select-trigger>
-            <button type="button" data-part="${part}-trigger" data-button="ghost">
-              <span data-part="select-name" aria-hidden="true">${escape(name)}</span>
-              <ui-select-value></ui-select-value>
-              <span data-part="chevron" aria-hidden="true">${this.#icons.chevron}</span>
-            </button>
-          </ui-select-trigger>
-          <ui-select-content data-part="popup">${items}</ui-select-content>
-        </ui-select>`;
-    };
-
-    const modes = this.#modes.length
-      ? `
-        <ui-segmented-control data-part="mode" aria-label="${escape(s.mode)}" default-value="${escape(this.#initial("mode"))}">
-          <ui-segmented-control-indicator></ui-segmented-control-indicator>
-          ${this.#modes
-            .map(
-              (option) =>
-                `<ui-segmented-control-item value="${escape(option.value)}"${option.disabled ? " disabled" : ""}${
-                  option.description ? ` title="${escape(option.description)}"` : ""
-                }>${escape(option.label)}</ui-segmented-control-item>`,
-            )
-            .join("")}
-        </ui-segmented-control>`
-      : "";
-
-    const card = `
-      ${
-        attachments
-          ? `<ui-file-input-list data-part="attachments" aria-label="${escape(s.attachments)}">
-              <template>
-                <ui-file-input-item data-part="attachment">
-                  <img data-part="attachment-preview" alt="" hidden>
-                  <span data-part="attachment-name" data-file="name"></span>
-                  <span data-part="attachment-size" data-file="size"></span>
-                  <ui-file-input-item-remove>
-                    <button type="button" data-part="attachment-remove">×</button>
-                  </ui-file-input-item-remove>
-                </ui-file-input-item>
-              </template>
-            </ui-file-input-list>`
-          : ""
-      }
-      <ul data-part="quotes" aria-label="${escape(s.quotes)}" hidden></ul>
-      <ui-textarea data-part="prompt" auto-resize>
-        <textarea id="${id}-prompt" rows="1" aria-label="${escape(label)}"></textarea>
-      </ui-textarea>
-      <ui-trigger-menu data-part="menu" data-agent-hidden>
-        <ui-trigger-menu-hint data-part="menu-hint"></ui-trigger-menu-hint>
-        <div data-part="visually-hidden"><ui-trigger-menu-status></ui-trigger-menu-status></div>
-        <ui-trigger-menu-content data-part="popup">
-          <ui-trigger-menu-empty>${escape(s.noMatches)}</ui-trigger-menu-empty>
-          <ui-trigger-menu-list></ui-trigger-menu-list>
-        </ui-trigger-menu-content>
-      </ui-trigger-menu>
-      <div data-part="bar">
-        <div data-part="start">
-          ${
-            attachments
-              ? `<ui-file-input-trigger>
-                  <button type="button" data-part="attach" data-button="icon" aria-label="${escape(s.attach)}" title="${escape(s.attach)}">${this.#icons.attach}</button>
-                </ui-file-input-trigger>`
-              : ""
-          }
-          ${modes}
-        </div>
-        <div data-part="end">
-          ${select("model", s.model)}
-          ${select("thinking", s.thinking)}
-          ${
-            showVoice
-              ? `<ui-toggle data-part="voice" data-agent-hidden${speech.supported ? "" : " disabled"}>
-                  <button type="button" data-button="icon" aria-label="${escape(s.voice)}" title="${escape(
-                    speech.supported ? s.voice : s.voiceUnsupported,
-                  )}">${this.#icons.voice}</button>
-                </ui-toggle>`
-              : ""
-          }
-          <span data-part="counter" id="${id}-counter" hidden></span>
-          <ui-button data-part="send" disabled focusable-when-disabled>
-            <button type="button" data-button="icon" data-part="send-button"></button>
-          </ui-button>
-        </div>
-      </div>`;
-
-    const footerSlot = this.#slotted.some((child) => child.slot === "footer");
-    this.innerHTML = `
-      ${
-        attachments
-          ? `<ui-file-input multiple${["accept", "max-files", "max-size"]
-              .filter((name) => this.hasAttribute(name))
-              .map((name) => ` ${name}="${escape(this.getAttribute(name)!)}"`)
-              .join("")}>
-              <ui-file-input-dropzone data-part="card" paste-target="#${id}-prompt">${card}</ui-file-input-dropzone>
-            </ui-file-input>`
-          : `<div data-part="card">${card}</div>`
-      }
-      <div data-part="footer">
-        <span data-part="status" role="status"></span>
-        ${footerSlot ? "" : `<span data-part="hint"></span>`}
-      </div>`;
-
-    for (const child of this.#slotted) this.#place(child);
-    this.#rendered = true;
-    this.#wire();
-
-    const restore = this.#pending;
-    this.#pending = {};
-    if (restore.value) this.#prompt!.api.setValue(restore.value);
-    if (restore.files?.length && this.#fileInput) this.#fileInput.api.addFiles(restore.files);
-    this.#updateTriggers();
-    this.#renderQuotes();
-    this.#sync();
-    if (restore.focused) this.#textarea!.focus();
-  }
+  const find = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(selector);
+  const textarea = () => find<HTMLTextAreaElement>(`#${id}-prompt`);
+  const prompt = () => find<HTMLElementTagNameMap["ui-textarea"]>(":scope [data-part='prompt']");
+  const fileInput = () => find<HTMLElementTagNameMap["ui-file-input"]>(":scope > ui-file-input");
+  const control = (part: ComposerChoice) => find<Control>(`:scope [data-part='${part}']`);
 
   /** Moves a `slot`ted child into its place in the bar or footer. */
-  #place(child: HTMLElement) {
+  const place = (child: HTMLElement) => {
     const region =
-      child.slot === "start"
-        ? this.querySelector("[data-part='start']")
-        : child.slot === "end"
-          ? this.querySelector("[data-part='end']")
-          : child.slot === "footer"
-            ? this.querySelector("[data-part='footer']")
-            : null;
+      child.slot === "start" ? find("[data-part='start']") : child.slot === "end" ? find("[data-part='end']") : child.slot === "footer" ? find("[data-part='footer']") : null;
     if (!region) return;
+    if (child.slot === "footer") find("[data-part='hint']")?.remove();
     if (child.slot === "end") {
       const builtIn = [...region.children].find((other) => ["voice", "counter", "send"].includes((other as HTMLElement).dataset.part ?? ""));
       region.insertBefore(child, builtIn ?? null);
-    }
-    else region.append(child);
-  }
+    } else region.append(child);
+  };
 
-  #adopt(records: MutationRecord[]) {
-    if (!this.#rendered) return;
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (!(node instanceof HTMLElement) || node.parentElement !== this || !node.hasAttribute("slot")) continue;
-        this.#slotted.push(node);
-        if (node.slot === "footer") this.querySelector("[data-part='hint']")?.remove();
-        this.#place(node);
-      }
-    }
-  }
-
-  #wire() {
-    const textarea = this.#textarea!;
-    const prompt = this.#prompt!;
-    const send = this.#send!;
-    const files = this.#fileInput;
-    const menu = this.#menu!;
-
-    const adapter = textFieldAdapter(textarea);
-    // Commands with `after: "submit"` send through the composer.
-    adapter.submit = () => {
-      this.submit();
-    };
-    menu.editor = adapter;
-
-    textarea.addEventListener("input", () => {
-      // Typing over a recalled prompt makes it the draft.
-      if (!this.#recalling) this.#historyIndex = -1;
-      this.#updateSend();
-      this.#updateCounter();
-    });
-    prompt.addEventListener("valuechange", () =>
-      queueMicrotask(() => {
-        this.#emit("valuechange", { value: this.value });
-        this.#save();
-      }),
-    );
-    textarea.addEventListener("keydown", (event) => {
-      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && this.#browseHistory(event)) return;
-      if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
-      const modEnter = this.getAttribute("submit-on") === "mod-enter";
-      if (modEnter ? !(event.metaKey || event.ctrlKey) : event.shiftKey) return;
-      // While the suggestion list is open, the menu takes Enter first and marks it handled.
-      event.preventDefault();
-      this.submit();
-    });
-
-    send.addEventListener("action", () => {
-      if (this.busy) this.#emit("promptstop", null);
-      else this.submit();
-      // Back to the prompt, so the next message can be typed straight away.
-      textarea.focus();
-    });
-
-    menu.addEventListener("itemselect", (event) => {
-      if (event.detail.trigger === "@") this.#picked.set(String(event.detail.item.value), event.detail.item.label);
-    });
-
-    for (const part of ["mode", "model", "thinking"] as const) {
-      this.#control(part)?.addEventListener("valuechange", () =>
-        queueMicrotask(() => {
-          this.#emit(`${part}change`, { value: this.#current(part) });
-          this.#save();
-        }),
-      );
-    }
-
-    if (files) {
-      files.addEventListener("valuechange", () =>
-        queueMicrotask(() => {
-          this.#updateSend();
-          this.#emit("fileschange", { value: this.files });
-          this.#releasePreviews();
-        }),
-      );
-      // Image attachments show a thumbnail.
-      const list = this.querySelector("[data-part='attachments']");
-      if (list) {
-        new MutationObserver(() => this.#showPreviews()).observe(list, { childList: true, subtree: true });
-      }
-      textarea.addEventListener("paste", (event) => this.#pasteAsFile(event));
-      files.addEventListener("reject", (event) => {
-        const rejected = event.detail.value as { file: File; reasons: string[] }[];
-        const limits = {
-          maxFiles: Number(this.getAttribute("max-files")) || undefined,
-          maxSize: Number(this.getAttribute("max-size")) || undefined,
-        };
-        this.#status(rejected.map(({ file, reasons }) => this.#strings.fileRejected(file, reasons[0], limits)).join(" "), 6000);
-        this.#emit("filereject", { value: rejected });
-      });
-    }
-
-    const voice = this.querySelector<HTMLElementTagNameMap["ui-toggle"]>(":scope [data-part='voice']");
-    voice?.addEventListener("pressedchange", (event) => {
-      if (!event.detail.value) {
-        this.#listening?.stop();
-        return;
-      }
-      if (!this.speechRecognizer.supported) return;
-      // What was in the box before the phrase being spoken, and that phrase's words so far.
-      let before = this.value;
-      let heard = "";
-      let failed = "";
-      const join = (start: string, words: string) => (!words ? start : start && !/\s$/.test(start) ? `${start} ${words}` : start + words);
-      const show = (value: string) => {
-        prompt.api.setValue(value);
-        this.#updateSend();
-        this.#updateCounter();
-      };
-      // Someone may type while listening: then the box as it is becomes the start.
-      const start = () => {
-        if (this.value !== join(before, heard)) {
-          before = this.value;
-          heard = "";
-        }
-        return before;
-      };
-      this.#listening = this.speechRecognizer.start({
-        lang: this.getAttribute("voice-lang") || this.closest("[lang]")?.getAttribute("lang") || navigator.language,
-        onText: (spoken) => {
-          before = join(start(), spoken);
-          heard = "";
-          show(before);
-        },
-        onInterim: (words) => {
-          const from = start();
-          heard = words;
-          show(join(from, words));
-        },
-        onError: (error) => {
-          failed = error;
-        },
-        onEnd: () => {
-          // Words still being heard when it stopped stay, as they are.
-          voice.pressed = false;
-          this.#listening = undefined;
-          this.#setListening(false);
-          this.#status(failed ? this.#strings.voiceError(failed) : "", failed ? 8000 : undefined);
-          if (failed) this.#emit("voiceerror", { error: failed });
-          this.#emit("voiceend", null);
-        },
-      });
-      this.#setListening(true);
-      this.#status(this.#strings.listening);
-      this.#emit("voicestart", null);
-    });
-  }
-
-  /** Shows that the microphone is on: the `listening` attribute, the Stop icon and the box's prompt. */
-  #setListening(on: boolean) {
-    this.toggleAttribute("listening", on);
-    const button = this.querySelector<HTMLButtonElement>(":scope [data-part='voice'] button");
-    if (button) {
-      const s = this.#strings;
-      button.innerHTML = on ? this.#icons.stop : this.#icons.voice;
-      button.title = on ? s.stopVoice : this.speechRecognizer.supported ? s.voice : s.voiceUnsupported;
-    }
-    this.#sync();
-  }
-
-  /** ArrowUp and ArrowDown walk through sent prompts. Returns true when the key was used. */
-  #browseHistory(event: KeyboardEvent) {
-    if (!this.hasAttribute("history") || event.defaultPrevented || event.isComposing) return false;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
-    const textarea = this.#textarea!;
-    const { selectionStart: start, selectionEnd: end, value } = textarea;
-    if (start !== end || this.#history.length === 0) return false;
-    const browsing = this.#historyIndex !== -1;
-
-    let next: number;
-    if (event.key === "ArrowUp") {
-      // Start from an empty box or the very start, and keep going from the first line.
-      const onFirstLine = !value.slice(0, start).includes("\n");
-      if (browsing ? !onFirstLine : value !== "" && start !== 0) return false;
-      if (browsing && this.#historyIndex === 0) return true;
-      if (!browsing) this.#draft = value;
-      next = browsing ? this.#historyIndex - 1 : this.#history.length - 1;
-    } else {
-      if (!browsing || value.slice(end).includes("\n")) return false;
-      next = this.#historyIndex + 1;
-    }
-
-    event.preventDefault();
-    const text = next >= this.#history.length ? this.#draft : this.#history[next];
-    this.#historyIndex = next >= this.#history.length ? -1 : next;
-    this.#recalling = true;
-    this.#prompt!.api.setValue(text);
-    this.#recalling = false;
-    textarea.setSelectionRange(text.length, text.length);
-    this.#updateSend();
-    this.#updateCounter();
-    return true;
-  }
-
-  get #storageKey() {
-    const name = this.getAttribute("persist");
-    return name ? `ai-composer:${name}` : null;
-  }
-
-  #load(): Saved | null {
-    const key = this.#storageKey;
-    if (!key) return null;
-    try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-      return saved && typeof saved === "object" ? (saved as Saved) : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /** Saves the draft, the choices and the history, a moment after the last change. */
-  #save() {
-    const key = this.#storageKey;
-    if (!key || !this.#rendered) return;
-    clearTimeout(this.#saveTimer);
-    this.#saveTimer = setTimeout(() => {
-      const saved: Saved = {
-        value: this.value,
-        mode: this.mode,
-        model: this.model,
-        thinking: this.thinking,
-        history: this.hasAttribute("history") ? this.#history : undefined,
-      };
-      try {
-        localStorage.setItem(key, JSON.stringify(saved));
-      } catch {
-        // Storage can be full or blocked; the composer works without it.
-      }
-    }, 250);
-  }
-
-  #pasteAsFile(event: ClipboardEvent) {
-    const setting = this.getAttribute("paste-as-file");
-    if (setting === null || !this.hasAttribute("attachments") || this.disabled) return;
-    const limit = Number(setting) > 0 ? Number(setting) : defaultPasteLimit;
-    const text = event.clipboardData?.getData("text/plain") ?? "";
-    if (text.length < limit || (event.clipboardData?.files.length ?? 0) > 0) return;
-    event.preventDefault();
-    const file = new File([text], this.#strings.pastedFileName, { type: "text/plain", lastModified: Date.now() });
-    if (this.addFiles([file])) this.#status(this.#strings.pastedAsFile, 4000);
-  }
-
-  #showPreviews() {
-    for (const item of this.querySelectorAll<HTMLElement & { file?: File }>("[data-part='attachment']")) {
+  const showPreviews = () => {
+    for (const item of el.querySelectorAll<HTMLElement & { file?: File }>("[data-part='attachment']")) {
       const file = item.file;
       const image = item.querySelector<HTMLImageElement>("[data-part='attachment-preview']");
       if (!file || !image || image.getAttribute("src") || !file.type.startsWith("image/")) continue;
       if (typeof URL.createObjectURL !== "function") continue;
-      let url = this.#previews.get(file);
+      let url = memory.previews.get(file);
       if (!url) {
         url = URL.createObjectURL(file);
-        this.#previews.set(file, url);
+        memory.previews.set(file, url);
       }
       image.src = url;
       image.hidden = false;
     }
-  }
+  };
 
   /** Frees the thumbnails of files that are no longer attached. */
-  #releasePreviews() {
-    const attached = new Set(this.files);
-    for (const [file, url] of this.#previews) {
+  const releasePreviews = () => {
+    const attached = new Set(live().getFiles());
+    for (const [file, url] of memory.previews) {
       if (attached.has(file)) continue;
       URL.revokeObjectURL?.(url);
-      this.#previews.delete(file);
+      memory.previews.delete(file);
     }
-  }
+  };
 
-  #updateCounter() {
-    const counter = this.querySelector<HTMLElement>("[data-part='counter']");
-    const textarea = this.#textarea;
-    if (!counter || !textarea) return;
-    const max = Number(this.getAttribute("max-length"));
-    const length = textarea.value.length;
-    // Shown from 80% of the limit, so it only appears when it matters.
-    counter.hidden = !(max > 0 && length >= max * 0.8);
-    counter.textContent = max > 0 ? this.#strings.counter(length, max) : "";
-    const atLimit = max > 0 && length >= max;
-    counter.toggleAttribute("data-limit", atLimit);
-    if (atLimit && !this.#atLimit) this.#status(this.#strings.limitReached, 4000);
-    this.#atLimit = atLimit;
-    if (max > 0) textarea.setAttribute("aria-describedby", counter.id);
-    else textarea.removeAttribute("aria-describedby");
-  }
+  /** Connects the parts just built to the composer: what people type, press, drop and say. */
+  const wire = () => {
+    const field = textarea()!;
+    const menu = find<HTMLElementTagNameMap["ui-trigger-menu"]>(":scope [data-part='menu']")!;
+    const adapter = textFieldAdapter(field);
+    // Commands with `after: "submit"` send through the composer.
+    adapter.submit = () => void live().submit({ reason: "command" });
+    menu.editor = adapter;
+    menu.addEventListener("itemselect", (event) => {
+      if (event.detail.trigger === "@") live().pickReference(String(event.detail.item.value), event.detail.item.label);
+    });
 
-  #updateTriggers() {
-    const menu = this.#menu;
-    if (!menu) return;
-    const triggers: TriggerDefinition[] = [];
-    if (this.#commands) triggers.push({ char: "/", boundary: "start", type: "command", items: this.#commands });
-    const references = this.#references;
-    if (references) {
-      triggers.push({
-        char: "@",
-        type: "reference",
-        items: references,
+    field.addEventListener("input", (event) => live().type(field.value, { event, reason: "input" }));
+    field.addEventListener("keydown", (event) => {
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.defaultPrevented && !event.isComposing) {
+        if (!(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) {
+          const text = live().browse(event.key, { start: field.selectionStart ?? 0, end: field.selectionEnd ?? 0 });
+          if (text !== null) {
+            event.preventDefault();
+            field.setSelectionRange(text.length, text.length);
+            return;
+          }
+        }
+      }
+      if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
+      const modEnter = memory.instance.get().modEnter;
+      if (modEnter ? !(event.metaKey || event.ctrlKey) : event.shiftKey) return;
+      // While the suggestion list is open, the menu takes Enter first and marks it handled.
+      event.preventDefault();
+      live().submit({ event, reason: "enter-key" });
+    });
+    field.addEventListener("paste", (event) => {
+      if ((event.clipboardData?.files.length ?? 0) > 0) return;
+      if (live().pasteAsFile(event.clipboardData?.getData("text/plain") ?? "")) event.preventDefault();
+    });
+
+    find(":scope [data-part='send']")!.addEventListener("action", (event) => {
+      const source = (event as CustomEvent<UiActionDetail>).detail.source;
+      if (memory.instance.get().busy) live().stop({ source });
+      else live().submit({ source });
+      // Back to the prompt, so the next message can be typed straight away.
+      field.focus();
+    });
+
+    for (const part of ["mode", "model", "thinking"] as const) {
+      control(part)?.addEventListener("valuechange", (event) => {
+        const { value, reason, source } = (event as CustomEvent<{ value: string | null; reason?: string; source?: ChangeSource }>).detail;
+        if (value === null || value === undefined) return;
+        const why = reason === "list-navigation" ? "list-navigation" : "item-press";
+        if (!live().choose(part, value, { reason: why, source })) event.preventDefault();
       });
     }
-    menu.triggers = triggers;
-  }
 
-  /**
-   * The quote cards above the main text, each with a remove button, and what was written between
-   * them as text boxes of their own. Text only, never HTML.
-   */
-  #renderQuotes() {
-    const list = this.querySelector<HTMLElement>(":scope [data-part='quotes']");
-    if (!list) return;
-    const s = this.#strings;
-    list.setAttribute("aria-label", s.quotes);
-    list.hidden = this.#parts.length === 0;
-    let quoteNumber = 0;
-    list.replaceChildren(
-      ...this.#parts.map((part, index) => {
-        if (part.kind === "text") return this.#noteItem(part, index, quoteNumber + 1);
-        quoteNumber++;
-        const quote = part.quote;
-        const item = document.createElement("li");
-        item.dataset.part = "quote";
-        const words = document.createElement("span");
-        words.dataset.part = "quote-words";
-        if (quote.source) {
-          const source = document.createElement("span");
-          source.dataset.part = "quote-source";
-          source.textContent = quote.source;
-          words.append(source);
-        }
-        const text = document.createElement("span");
-        text.dataset.part = "quote-text";
-        text.textContent = quote.text;
-        words.append(text);
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.dataset.part = "quote-remove";
-        remove.setAttribute("aria-label", s.removeQuote(quote.text));
-        remove.title = s.removeQuote(quote.text);
-        remove.textContent = "×";
-        const removeButton = document.createElement("ui-button");
-        removeButton.toggleAttribute("disabled", this.disabled);
-        removeButton.append(remove);
-        removeButton.addEventListener("action", () => {
-          this.#removePart(index);
-          this.#emit("quoteschange", { value: this.quotes });
-          this.focus();
+    const files = fileInput();
+    if (files) {
+      files.addEventListener("valuechange", (event) => {
+        const { source } = (event as CustomEvent<{ source?: ChangeSource }>).detail ?? {};
+        queueMicrotask(() => {
+          memory.sync();
+          live().filesChanged(live().getFiles(), { source });
+          releasePreviews();
         });
-        item.append(words, removeButton);
-        return item;
-      }),
-    );
-    this.#updateSend();
-  }
+      });
+      files.addEventListener("reject", (event) => {
+        const rejected = (event as CustomEvent<{ value: ComposerRejectedFile[] }>).detail.value;
+        live().filesRejected(rejected, { reason: "drop" });
+      });
+      // Image attachments show a thumbnail.
+      const list = find("[data-part='attachments']");
+      if (list) new MutationObserver(showPreviews).observe(list, { childList: true, subtree: true });
+    }
+
+    const voice = find<HTMLElementTagNameMap["ui-toggle"]>(":scope [data-part='voice']");
+    voice?.addEventListener("pressedchange", (event) => {
+      const { value, source } = (event as CustomEvent<{ value: boolean; source?: ChangeSource }>).detail;
+      if (!value) return live().stopVoice();
+      if (!live().startVoice({ source })) event.preventDefault();
+    });
+  };
+
+  /** The view the primitive reaches the files and the caret through. */
+  const view: ComposerView = {
+    getFiles: () => [...(fileInput()?.api.getValue() ?? [])],
+    addFiles: (list) => fileInput()?.api.addFiles(list) ?? false,
+    clearFiles: () => fileInput()?.api.clear(),
+    selection: () => {
+      const field = textarea();
+      return field ? { start: field.selectionStart ?? field.value.length, end: field.selectionEnd ?? field.value.length } : null;
+    },
+    select: (at) => textarea()?.setSelectionRange(at, at),
+    focus: () => textarea()?.focus(),
+  };
+
+  /** Builds the parts afresh, keeping what was typed, chosen, attached and focused. */
+  const build = (state: ComposerState) => {
+    const first = memory.buildKey === null;
+    // Children with a `slot`, including any added just now, before the observer has seen them.
+    for (const child of el.children) {
+      if (child instanceof HTMLElement && child.hasAttribute("slot") && !memory.slotted.includes(child)) memory.slotted.push(child);
+    }
+    const focused = el.contains(document.activeElement) || focusLater.has(el);
+    focusLater.delete(el);
+    const files = first ? [] : view.getFiles();
+    memory.slotted = memory.slotted.filter((child) => first || child.isConnected);
+    memory.quotesKey = null;
+    memory.triggers = null;
+    el.innerHTML = markup(state, id);
+    for (const child of memory.slotted) place(child);
+    wire();
+    if (files.length) view.addFiles(files);
+    if (focused) textarea()?.focus();
+  };
+
+  /** The quote cards, each with a remove button, and what was written between them as text boxes of their own. Text only. */
+  const syncQuotes = (state: ComposerState) => {
+    const list = find(":scope [data-part='quotes']");
+    if (!list) return;
+    const s = state.strings;
+    const key = JSON.stringify([
+      state.parts.map((part) => (part.kind === "quote" ? part.quote : "text")),
+      state.parts.map((part, index) => (part.kind === "quote" ? s.removeQuote(part.quote.text) : s.quoteNote(index))),
+      s.quotes,
+    ]);
+    list.setAttribute("aria-label", s.quotes);
+    list.hidden = state.parts.length === 0;
+    if (key !== memory.quotesKey) {
+      memory.quotesKey = key;
+      let quoteNumber = 0;
+      list.replaceChildren(
+        ...state.parts.map((part, index) => {
+          if (part.kind === "text") return noteItem(index, quoteNumber + 1, s);
+          quoteNumber++;
+          return quoteItem(part.quote, index, s);
+        }),
+      );
+    }
+    // What was written between quotes changes in place, so the box being typed in keeps focus.
+    state.parts.forEach((part, index) => {
+      const note = list.children[index]?.querySelector<HTMLTextAreaElement>("[data-part='note']");
+      if (part.kind === "text" && note && note.value !== part.text) note.value = part.text;
+    });
+    for (const note of list.querySelectorAll<HTMLTextAreaElement>("[data-part='note']")) note.disabled = state.disabled;
+    for (const remove of list.querySelectorAll("[data-part='quote-remove']")) remove.closest("ui-button")?.toggleAttribute("disabled", state.disabled);
+  };
+
+  const quoteItem = (quote: ComposerQuote, index: number, s: ComposerStrings) => {
+    const item = document.createElement("li");
+    item.dataset.part = "quote";
+    const words = document.createElement("span");
+    words.dataset.part = "quote-words";
+    if (quote.source) {
+      const source = document.createElement("span");
+      source.dataset.part = "quote-source";
+      source.textContent = quote.source;
+      words.append(source);
+    }
+    const text = document.createElement("span");
+    text.dataset.part = "quote-text";
+    text.textContent = quote.text;
+    words.append(text);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.dataset.part = "quote-remove";
+    remove.setAttribute("aria-label", s.removeQuote(quote.text));
+    remove.title = s.removeQuote(quote.text);
+    remove.textContent = "×";
+    const removeButton = document.createElement("ui-button");
+    removeButton.append(remove);
+    removeButton.addEventListener("action", (event) => {
+      live().removeQuote(index, { source: (event as CustomEvent<UiActionDetail>).detail.source });
+      view.focus();
+    });
+    item.append(words, removeButton);
+    return item;
+  };
 
   /** Text written before a quote card: a text box of its own, which grows with its words. */
-  #noteItem(part: QuotePart & { kind: "text" }, index: number, beforeQuote: number) {
+  const noteItem = (index: number, beforeQuote: number, s: ComposerStrings) => {
     const item = document.createElement("li");
     item.dataset.part = "quote-note";
     const note = document.createElement("textarea");
     note.dataset.part = "note";
     note.rows = 1;
-    note.value = part.text;
-    note.disabled = this.disabled;
-    note.setAttribute("aria-label", this.#strings.quoteNote(beforeQuote));
-    note.addEventListener("input", () => {
-      part.text = note.value;
-      this.#updateSend();
-    });
+    note.setAttribute("aria-label", s.quoteNote(beforeQuote));
+    note.addEventListener("input", () => live().setNote(index, note.value));
     note.addEventListener("keydown", (event) => {
       // Emptied, Backspace removes it and goes on to the main text.
       if (event.key === "Backspace" && !note.value) {
         event.preventDefault();
-        this.#parts.splice(index, 1);
-        this.#renderQuotes();
-        this.focus();
+        live().removeNote(index);
+        view.focus();
         return;
       }
       if (event.key !== "Enter" || event.isComposing) return;
-      const modEnter = this.getAttribute("submit-on") === "mod-enter";
+      const modEnter = memory.instance.get().modEnter;
       if (modEnter ? event.metaKey || event.ctrlKey : !event.shiftKey) {
         event.preventDefault();
-        this.submit();
+        live().submit({ event, reason: "enter-key" });
       }
     });
     const field = document.createElement("ui-textarea");
     field.append(note);
     item.append(field);
     return item;
-  }
+  };
 
-  /** Removes a quote card, joining the text on either side of it. */
-  #removePart(index: number) {
-    this.#parts.splice(index, 1);
-    const before = this.#parts[index - 1];
-    const after = this.#parts[index];
-    if (before?.kind === "text" && after?.kind === "text") {
-      before.text = `${before.text.trim()}\n\n${after.text.trim()}`;
-      this.#parts.splice(index, 1);
-    } else if (before?.kind === "text" && !after) {
-      // The last card: what was above it joins the main text.
-      this.#parts.pop();
-      const main = this.value.trim();
-      this.value = main ? `${before.text.trim()}\n\n${main}` : before.text.trim();
+  /** Keeps every part in line with the state. */
+  const sync = () => {
+    const state = instance.get();
+    const key = buildKeyOf(state);
+    if (key !== memory.buildKey) {
+      build(state);
+      memory.buildKey = key;
     }
-    this.#renderQuotes();
-  }
+    const field = textarea();
+    if (!field) return;
+    const s = state.strings;
+    live().setSpeechLang(el.closest("[lang]")?.getAttribute("lang") ?? null);
 
-  /** Applies the attributes that don't need a rebuild. */
-  #sync() {
-    const textarea = this.#textarea;
-    if (!textarea) return;
-    const s = this.#strings;
-    textarea.placeholder = this.hasAttribute("listening") ? s.listeningPlaceholder : (this.getAttribute("placeholder") ?? s.placeholder);
-    const maxLength = Number(this.getAttribute("max-length"));
-    if (maxLength > 0) textarea.maxLength = maxLength;
-    else textarea.removeAttribute("maxlength");
-    this.style.setProperty("--ai-composer-rows", String(Math.max(1, Number(this.getAttribute("rows")) || 1)));
+    // Name the group after the prompt, unless the page named it itself.
+    if (!el.hasAttribute("aria-label") || memory.namedGroup) {
+      el.setAttribute("aria-label", state.label);
+      memory.namedGroup = true;
+    }
+    field.setAttribute("aria-label", state.label);
+    field.placeholder = state.listening ? s.listeningPlaceholder : (state.placeholder ?? s.placeholder);
+    if (state.maxLength) field.maxLength = state.maxLength;
+    else field.removeAttribute("maxlength");
+    // The attribute's rows, kept apart from `--ai-composer-rows`, which a page can set around it.
+    if (state.rowsSet) el.style.setProperty("--_ai-composer-rows", String(state.rows));
+    else el.style.removeProperty("--_ai-composer-rows");
 
-    const disabled = this.disabled;
-    textarea.disabled = disabled;
+    // The text: the box shows the state, and what's typed comes back through `input`.
+    if (field.value !== state.value) {
+      const at = field.selectionStart;
+      // At once, so the next key lands in the new text; the Textarea follows, and grows to fit.
+      field.value = state.value;
+      prompt()?.api.setValue(state.value);
+      if (document.activeElement === field && at !== null) field.setSelectionRange(Math.min(at, state.value.length), Math.min(at, state.value.length));
+    }
+
+    // The choices. A disabled control ignores changes, but code may set one while the composer is
+    // disabled, like switching model during a usage limit.
+    for (const part of ["mode", "model", "thinking"] as const) {
+      const box = control(part);
+      if (!box) continue;
+      const value = choiceOf(state, part);
+      if (value !== undefined && box.api.getValue() !== value) {
+        const locked = Boolean(box.disabled);
+        if (locked) box.disabled = false;
+        box.api.setValue(value);
+        if (locked) box.disabled = true;
+      }
+    }
+
+    // `/` commands and `@` references.
+    const triggers = [state.commands, state.references];
+    if (!memory.triggers || triggers.some((list, index) => list !== memory.triggers![index])) {
+      memory.triggers = triggers;
+      const definitions: TriggerDefinition[] = [];
+      if (state.commands) definitions.push({ char: "/", boundary: "start", type: "command", items: state.commands });
+      if (state.references) definitions.push({ char: "@", type: "reference", items: state.references });
+      find<HTMLElementTagNameMap["ui-trigger-menu"]>(":scope [data-part='menu']")!.triggers = definitions;
+    }
+
+    // Locked or not.
+    field.disabled = state.disabled;
     for (const selector of ["ui-file-input", "[data-part='mode']", "[data-part='model']", "[data-part='thinking']"]) {
-      const control = this.querySelector<HTMLElement & { disabled: boolean }>(`:scope ${selector}`);
-      if (control) control.disabled = disabled;
+      const part = find<HTMLElement & { disabled: boolean }>(`:scope ${selector}`);
+      if (part) part.disabled = state.disabled;
     }
-    const voice = this.querySelector<HTMLElement & { disabled: boolean }>(":scope [data-part='voice']");
-    if (voice) voice.disabled = disabled || !this.speechRecognizer.supported;
-    if (disabled) this.#listening?.stop();
-    for (const note of this.querySelectorAll<HTMLTextAreaElement>(":scope [data-part='note']")) note.disabled = disabled;
-    for (const remove of this.querySelectorAll(":scope [data-part='quote-remove']")) remove.closest("ui-button")?.toggleAttribute("disabled", disabled);
 
-    const hint = this.querySelector("[data-part='hint']");
-    if (hint) {
-      const custom = this.getAttribute("hint");
-      hint.textContent =
-        custom ?? (this.getAttribute("submit-on") === "mod-enter" ? s.modEnterHint(isMac() ? "⌘" : "Ctrl") : s.enterHint);
+    // Voice input: the button shows Stop while it listens.
+    const voice = find<HTMLElementTagNameMap["ui-toggle"]>(":scope [data-part='voice']");
+    if (voice) {
+      voice.disabled = state.disabled || !speechOf(state).supported;
+      if (voice.pressed !== state.listening) voice.pressed = state.listening;
+      const button = voice.querySelector("button")!;
+      const icon = state.listening ? state.icons.stop : state.icons.voice;
+      if (button.dataset.icon !== (state.listening ? "stop" : "voice")) {
+        button.innerHTML = icon;
+        button.dataset.icon = state.listening ? "stop" : "voice";
+      }
+      button.title = state.listening ? s.stopVoice : speechOf(state).supported ? s.voice : s.voiceUnsupported;
     }
-    this.#updateSend();
-    this.#updateCounter();
-  }
 
-  #updateSend() {
-    const send = this.#send;
-    const button = send?.querySelector("button");
-    if (!send || !button) return;
-    const busy = this.busy;
-    const empty = !this.value.trim() && this.files.length === 0 && this.#parts.length === 0;
-    send.disabled = this.disabled || (!busy && empty);
-    const name = busy ? this.#strings.stop : this.#strings.send;
+    syncQuotes(state);
+
+    // The line under the box: what just happened, and the hint.
+    find(":scope [data-part='status']")!.textContent = state.status;
+    const hint = find(":scope [data-part='hint']");
+    if (hint) hint.textContent = state.hint ?? (state.modEnter ? s.modEnterHint(isMac() ? "⌘" : "Ctrl") : s.enterHint);
+
+    // The counter, from 80% of the limit, so it only appears when it matters.
+    const counter = find<HTMLElement>(":scope [data-part='counter']")!;
+    const length = state.value.length;
+    counter.hidden = !(state.maxLength > 0 && length >= state.maxLength * 0.8);
+    counter.textContent = state.maxLength > 0 ? s.counter(length, state.maxLength) : "";
+    const atLimit = state.maxLength > 0 && length >= state.maxLength;
+    counter.toggleAttribute("data-limit", atLimit);
+    if (atLimit && !memory.atLimit) live().say(s.limitReached, 4000);
+    memory.atLimit = atLimit;
+    if (state.maxLength > 0) field.setAttribute("aria-describedby", counter.id);
+    else field.removeAttribute("aria-describedby");
+
+    // Send, or Stop while busy.
+    const send = find<HTMLElementTagNameMap["ui-button"]>(":scope [data-part='send']")!;
+    const button = send.querySelector("button")!;
+    const empty = !hasContent(state, view.getFiles().length);
+    send.disabled = state.disabled || (!state.busy && empty);
+    const name = state.busy ? s.stop : s.send;
     if (button.getAttribute("aria-label") !== name) {
       button.setAttribute("aria-label", name);
-      button.innerHTML = busy ? this.#icons.stop : this.#icons.send;
+      button.innerHTML = state.busy ? state.icons.stop : state.icons.send;
     }
-    button.title = busy ? name : empty ? this.#strings.sendDisabled : name;
-    button.toggleAttribute("data-busy", busy);
-  }
+    button.title = state.busy ? name : empty ? s.sendDisabled : name;
+    button.toggleAttribute("data-busy", state.busy);
+  };
+  memory.sync = sync;
 
-  #status(message: string, clearAfter?: number) {
-    const status = this.querySelector("[data-part='status']");
-    if (!status) return;
-    clearTimeout(this.#statusTimer);
-    status.textContent = message;
-    if (clearAfter) this.#statusTimer = setTimeout(() => (status.textContent = ""), clearAfter);
-  }
+  const disconnect = live().connect(view);
 
-  #emit(type: keyof ComposerEvents, detail: unknown, cancelable = false) {
-    return this.dispatchEvent(new CustomEvent(type, { detail, cancelable, bubbles: true, composed: true }));
-  }
+  // Children with a `slot` added later move into place.
+  const adopt = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof HTMLElement) || node.parentElement !== el || !node.hasAttribute("slot")) continue;
+        if (!memory.slotted.includes(node)) memory.slotted.push(node);
+        place(node);
+      }
+    }
+  });
+  adopt.observe(el, { childList: true });
+
+  // The prompt's fields also sit beside `value` in `promptsubmit`, for the starters and recipes
+  // (see `PromptSubmitDetail`). Added on the way down, so listeners on the composer see them.
+  const keep = (event: Event) => {
+    const detail = (event as CustomEvent<{ value?: unknown }>).detail;
+    if (detail?.value && typeof detail.value === "object") Object.assign(detail, detail.value);
+  };
+  el.addEventListener("promptsubmit", keep, { capture: true });
+
+  sync();
+  const unsubscribe = instance.subscribe(sync);
+  return () => {
+    unsubscribe();
+    adopt.disconnect();
+    disconnect();
+    el.removeEventListener("promptsubmit", keep, { capture: true });
+  };
+}
+
+const parts = createParts(composer, {
+  root: {
+    tag: "ai-composer",
+    display: "block",
+    state: {
+      value: { get: (api) => api.getValue(), set: (api, value) => api.setValue(value as string) },
+      mode: { get: (api) => api.getChoice("mode"), set: (api, value) => api.setChoice("mode", value as string) },
+      model: { get: (api) => api.getChoice("model"), set: (api, value) => api.setChoice("model", value as string) },
+      thinking: { get: (api) => api.getChoice("thinking"), set: (api, value) => api.setChoice("thinking", value as string) },
+      quotes: { get: (api) => api.getQuotes(), set: (api, value) => api.setQuotes(value as ComposerQuote[]) },
+    },
+    events: {
+      onSubmit: "promptsubmit",
+      onStop: "promptstop",
+      onValueChange: "valuechange",
+      onModeChange: "modechange",
+      onModelChange: "modelchange",
+      onThinkingChange: "thinkingchange",
+      onFilesChange: "fileschange",
+      onFileReject: "filereject",
+      onVoiceStart: "voicestart",
+      onVoiceEnd: "voiceend",
+      onVoiceError: "voiceerror",
+      onQuotesChange: "quoteschange",
+    },
+    api: ["submit", "clear", "insert", "addFiles", "getFiles", "addQuote", "getHistory", "setHistory", "startVoice", "stopVoice"],
+    render: (el, instance) => render(el, instance),
+  },
+});
+
+/** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
+export const AiComposerElement = parts.Root as unknown as { new (): AiComposerElement; prototype: AiComposerElement } | undefined;
+
+// `focus()` moves focus to the prompt, even before the composer has rendered.
+if (AiComposerElement) {
+  Object.defineProperty(AiComposerElement.prototype, "focus", {
+    configurable: true,
+    writable: true,
+    value(this: HTMLElement, options?: FocusOptions) {
+      const field = this.querySelector<HTMLTextAreaElement>(":scope [data-part='prompt'] textarea");
+      if (field) field.focus(options);
+      else focusLater.add(this);
+    },
+  });
 }
 
 adoptStyles(styles);
-define("ai-composer", AiComposerElement);
 
 declare global {
   interface HTMLElementTagNameMap {
     "ai-composer": AiComposerElement;
   }
-  interface HTMLElementEventMap {
-    promptsubmit: CustomEvent<PromptSubmitDetail>;
-    promptstop: CustomEvent<null>;
-    modechange: CustomEvent<{ value: string }>;
-    modelchange: CustomEvent<{ value: string }>;
-    thinkingchange: CustomEvent<{ value: string }>;
-    fileschange: CustomEvent<{ value: File[] }>;
-    filereject: CustomEvent<{ value: { file: File; reasons: string[] }[] }>;
-    voicestart: CustomEvent<null>;
-    voiceend: CustomEvent<null>;
-    voiceerror: CustomEvent<{ error: string }>;
-    quoteschange: CustomEvent<{ value: ComposerQuote[] }>;
-  }
 }
+
+export type { QuotePart };

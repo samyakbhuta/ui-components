@@ -132,9 +132,10 @@ test("Send fires promptsubmit with the settings and empties the box", async () =
   expect(disabled(send())).toBe(false);
   await user.click(send());
 
-  expect(sent).toEqual([
-    { text: "Explain web components", mode: "auto", model: "opus-5.5", thinking: "off", files: [], command: undefined, references: [], quotes: [] },
-  ]);
+  const prompt0 = { text: "Explain web components", mode: "auto", model: "opus-5.5", thinking: "off", files: [], command: undefined, references: [], quotes: [] };
+  // The prompt is `value`, with why and how it was sent; its fields also sit beside it, for code
+  // written for the released package, like the starters' `event.detail.text`.
+  expect(sent).toEqual([{ value: prompt0, reason: "press", source: expect.any(String), ...prompt0 }]);
   expect(prompt.value).toBe("");
   expect(document.activeElement).toBe(prompt);
   expect(disabled(send())).toBe(true);
@@ -200,7 +201,7 @@ test("disabled locks every control", async () => {
   for (const name of ["Attach files", "Voice input"]) expect(disabled(within(composer).getByRole("button", { name }))).toBe(true);
   for (const name of ["Model", "Thinking"]) expect(disabled(within(composer).getByRole("combobox", { name }))).toBe(true);
   expect(within(composer).getAllByRole("radio").every(disabled)).toBe(true);
-  expect(composer.submit()).toBe(false);
+  expect(composer.api.submit()).toBe(false);
 });
 
 test("every word can be replaced, for labels and translation", async () => {
@@ -252,7 +253,7 @@ test("changing options keeps the typed text, files and choices", async () => {
   const { composer, prompt } = await mount('<ai-composer attachments default-model="haiku-5.5"></ai-composer>', everything);
   composer.value = "half-written";
   composer.mode = "plan";
-  composer.addFiles([new File(["a"], "notes.txt")]);
+  composer.api.addFiles([new File(["a"], "notes.txt")]);
   await settle();
 
   composer.models = [...defaultModels, { value: "fable-5.2", label: "Fable 5.2" }];
@@ -262,7 +263,7 @@ test("changing options keeps the typed text, files and choices", async () => {
   expect(composer.querySelector("textarea")).not.toBe(prompt);
   expect(composer.value).toBe("half-written");
   expect([composer.mode, composer.model]).toEqual(["plan", "haiku-5.5"]);
-  expect(composer.files.map((file) => file.name)).toEqual(["notes.txt"]);
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["notes.txt"]);
 });
 
 test("change events report each setting, the text and the files", async () => {
@@ -277,18 +278,15 @@ test("change events report each setting, the text and the files", async () => {
 
   await user.type(prompt, "a");
   await user.click(within(composer).getByRole("radio", { name: "Plan" }));
+  // Setting a choice from code shows it without reporting it, like ui-sdk's own properties.
   composer.model = "haiku-5.5";
   composer.thinking = "high";
-  composer.addFiles([new File(["a"], "a.txt")]);
+  composer.api.addFiles([new File(["a"], "a.txt")]);
   await settle();
 
-  expect(events).toEqual([
-    'valuechange:"a"',
-    'modechange:"plan"',
-    'modelchange:"haiku-5.5"',
-    'thinkingchange:"high"',
-    "fileschange:[{}]",
-  ]);
+  expect(events).toEqual(['valuechange:"a"', 'modechange:"plan"', "fileschange:[{}]"]);
+  expect([composer.model, composer.thinking]).toEqual(["haiku-5.5", "high"]);
+  expect(within(composer).getByRole("combobox", { name: "Model" }).textContent).toContain("Haiku 5.5");
 });
 
 test("files that break accept, max-size or max-files are turned away with a message", async () => {
@@ -296,19 +294,19 @@ test("files that break accept, max-size or max-files are turned away with a mess
   const rejected = vi.fn();
   composer.addEventListener("filereject", rejected);
 
-  composer.addFiles([new File(["x"], "photo.png")]);
+  composer.api.addFiles([new File(["x"], "photo.png")]);
   await settle();
-  expect(composer.files).toHaveLength(0);
+  expect(composer.api.getFiles()).toHaveLength(0);
   expect(rejected.mock.calls[0][0].detail.value[0].reasons).toEqual(["file-type"]);
   expect(composer.querySelector("[data-part='status']")!.textContent).toBe("photo.png wasn't attached: that type of file isn't accepted.");
 
-  composer.addFiles([new File(["12345678901"], "big.txt")]);
+  composer.api.addFiles([new File(["12345678901"], "big.txt")]);
   await settle();
   expect(composer.querySelector("[data-part='status']")!.textContent).toBe("big.txt wasn't attached: it's larger than 10 bytes.");
 
-  composer.addFiles([new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
+  composer.api.addFiles([new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
   await settle();
-  expect(composer.files.map((file) => file.name)).toEqual(["a.txt"]);
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);
   expect(composer.querySelector("[data-part='status']")!.textContent).toBe("b.txt wasn't attached: only one file can be attached.");
 });
 
@@ -435,7 +433,7 @@ test("when listening stops because something went wrong, it says why", async () 
     composer.strings = { voiceError: (error) => (error === "no-speech" ? "Rien entendu." : "Arrêté.") };
   });
   const errors: string[] = [];
-  composer.addEventListener("voiceerror", (event) => errors.push(event.detail.error));
+  composer.addEventListener("voiceerror", (event) => errors.push(event.detail.value));
   const status = composer.querySelector("[data-part='status']")!;
 
   await user.click(within(composer).getByRole("button", { name: "Voice input" }));
@@ -500,7 +498,7 @@ test("the browser's speech recognition shows words as they're heard, and reports
   await settle();
   const host = document.querySelector("ai-composer")!;
   const errors: string[] = [];
-  host.addEventListener("voiceerror", (event) => errors.push(event.detail.error));
+  host.addEventListener("voiceerror", (event) => errors.push(event.detail.value));
   const voice = within(host).getByRole("button", { name: "Voice input" });
   await user.click(voice);
   expect(session!.interimResults).toBe(true);
@@ -519,26 +517,27 @@ test("the browser's speech recognition shows words as they're heard, and reports
   expect(host.querySelector("[data-part='status']")!.textContent).toMatch(/^Microphone access is blocked/);
 });
 
-test("value, focus, insert, addFiles and clear work before and after the inside renders", async () => {
+test("value and focus work before the inside renders, and api as soon as it's on the page", async () => {
   const composer = document.createElement("ai-composer");
   composer.setAttribute("attachments", "");
   composer.value = "Hello";
-  composer.addFiles([new File(["a"], "a.txt")]);
   composer.focus();
   document.body.append(composer);
+  // The api is there once it's on the page, before ui-sdk has rendered it.
+  composer.api.addFiles([new File(["a"], "a.txt")]);
   await settle();
 
   const prompt = composer.querySelector("textarea")!;
   expect(prompt.value).toBe("Hello");
-  expect(composer.files.map((file) => file.name)).toEqual(["a.txt"]);
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);
   expect(document.activeElement).toBe(prompt);
 
   prompt.setSelectionRange(5, 5);
-  composer.insert(" @README.md");
+  composer.api.insert(" @README.md");
   expect(composer.value).toBe("Hello @README.md");
-  composer.clear();
+  composer.api.clear();
   await settle();
-  expect([composer.value, composer.files.length]).toEqual(["", 0]);
+  expect([composer.value, composer.api.getFiles().length]).toEqual(["", 0]);
 });
 
 test("icons can be replaced", async () => {
@@ -583,7 +582,7 @@ test("agents can use every control, and two composers stay apart by their labels
 test("with history, ArrowUp and ArrowDown walk through sent prompts and back to the draft", async () => {
   const user = userEvent.setup();
   const { composer, prompt } = await mount("<ai-composer history></ai-composer>");
-  composer.history = ["first", "second"];
+  composer.api.setHistory(["first", "second"]);
 
   await user.click(prompt);
   await user.keyboard("{ArrowUp}");
@@ -598,16 +597,16 @@ test("with history, ArrowUp and ArrowDown walk through sent prompts and back to 
 
   // Sending adds to the history, without repeating the last entry.
   composer.value = "third";
-  composer.submit();
+  composer.api.submit();
   composer.value = "third";
-  composer.submit();
-  expect(composer.history).toEqual(["first", "second", "third"]);
+  composer.api.submit();
+  expect(composer.api.getHistory()).toEqual(["first", "second", "third"]);
 });
 
 test("without the history attribute, ArrowUp moves the caret as usual", async () => {
   const user = userEvent.setup();
   const { composer, prompt } = await mount();
-  composer.history = ["earlier"];
+  composer.api.setHistory(["earlier"]);
   await user.click(prompt);
   await user.keyboard("{ArrowUp}");
   expect(prompt.value).toBe("");
@@ -627,7 +626,7 @@ test("with persist, the draft and the choices come back after a reload, and send
   const second = await mount('<ai-composer persist="chat" history></ai-composer>', everything);
   expect(second.composer.value).toBe("half-written");
   expect(second.composer.model).toBe("haiku-5.5");
-  second.composer.submit();
+  second.composer.api.submit();
   await saved();
   expect(JSON.parse(localStorage.getItem("ai-composer:chat")!)).toMatchObject({ value: "", history: ["half-written"] });
   localStorage.clear();
@@ -643,8 +642,8 @@ test("a long paste becomes an attachment with paste-as-file", async () => {
   await user.paste("a long pasted log that goes on and on");
   await settle();
   expect(prompt.value).toBe("short");
-  expect(composer.files.map((file) => [file.name, file.type])).toEqual([["Pasted text.txt", "text/plain"]]);
-  expect(await composer.files[0].text()).toBe("a long pasted log that goes on and on");
+  expect(composer.api.getFiles().map((file) => [file.name, file.type])).toEqual([["Pasted text.txt", "text/plain"]]);
+  expect(await composer.api.getFiles()[0].text()).toBe("a long pasted log that goes on and on");
   expect(composer.querySelector("[data-part='status']")!.textContent).toBe("Long paste added as an attachment");
 });
 
@@ -654,7 +653,7 @@ test("image attachments show a thumbnail that is freed when removed", async () =
   Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
   try {
     const { composer } = await mount("<ai-composer attachments></ai-composer>");
-    composer.addFiles([new File(["png"], "chart.png", { type: "image/png" }), new File(["a"], "notes.txt", { type: "text/plain" })]);
+    composer.api.addFiles([new File(["png"], "chart.png", { type: "image/png" }), new File(["a"], "notes.txt", { type: "text/plain" })]);
     await settle();
     const previews = [...composer.querySelectorAll<HTMLImageElement>("[data-part='attachment-preview']")];
     expect(previews.map((image) => [image.getAttribute("src"), image.hidden])).toEqual([
@@ -663,7 +662,7 @@ test("image attachments show a thumbnail that is freed when removed", async () =
     ]);
     expect(previews[0].alt).toBe("");
 
-    composer.clear();
+    composer.api.clear();
     await settle();
     expect(revoke).toHaveBeenCalledWith("blob:thumbnail");
   } finally {
@@ -707,9 +706,9 @@ test("quotes show as cards above the text, can be removed, and are sent with the
   expect(list.hidden).toBe(true);
   expect(send().closest("ui-button")!.hasAttribute("disabled")).toBe(true);
 
-  expect(composer.addQuote({ text: "Custom tags bloom\n\n", from: "assistant", id: "1" })).toBe(true);
-  expect(composer.addQuote("<b>shadow roots</b>")).toBe(true);
-  expect(composer.addQuote("   ")).toBe(false);
+  expect(composer.api.addQuote({ text: "Custom tags bloom\n\n", from: "assistant", id: "1" })).toBe(true);
+  expect(composer.api.addQuote("<b>shadow roots</b>")).toBe(true);
+  expect(composer.api.addQuote("   ")).toBe(false);
   expect(list.hidden).toBe(false);
   expect(within(composer).getByRole("list", { name: "Quoted" })).toBe(list);
   expect(within(list).getAllByRole("listitem").map((item) => item.querySelector("[data-part='quote-text']")!.textContent)).toEqual([
@@ -740,20 +739,20 @@ test("quotes show as cards above the text, can be removed, and are sent with the
   composer.quotes = [{ text: "Kept" }];
   composer.disabled = true;
   await settle();
-  expect(composer.addQuote("No")).toBe(false);
+  expect(composer.api.addQuote("No")).toBe(false);
   expect(within(list).getByRole("button", { name: "Remove quote: Kept" })).toHaveProperty("disabled", true);
   composer.remove();
 });
 
 test('quote-style="markdown" puts the quote in the text, as > lines, on a line of its own', async () => {
   const { composer, sent, prompt } = await mount(`<ai-composer quote-style="markdown"></ai-composer>`);
-  composer.addQuote("First line\nSecond line");
+  composer.api.addQuote("First line\nSecond line");
   expect(prompt.value).toBe("> First line\n> Second line\n\n");
   expect(composer.quotes).toEqual([]);
-  composer.insert("Why?");
-  composer.addQuote({ text: "Another" });
+  composer.api.insert("Why?");
+  composer.api.addQuote({ text: "Another" });
   expect(prompt.value).toBe("> First line\n> Second line\n\nWhy?\n\n> Another\n\n");
-  composer.submit();
+  composer.api.submit();
   expect(sent[0].text).toBe("> First line\n> Second line\n\nWhy?\n\n> Another");
   expect(sent[0].quotes).toEqual([]);
   composer.remove();
@@ -763,7 +762,7 @@ test("quote words can be translated", async () => {
   const { composer } = await mount("<ai-composer></ai-composer>", (c) => {
     c.strings = { quotes: "Citations", removeQuote: (text) => `Retirer ${text}`, quoteAdded: "Citation ajoutée" };
   });
-  composer.addQuote("Bonjour");
+  composer.api.addQuote("Bonjour");
   const list = within(composer).getByRole("list", { name: "Citations" });
   within(list).getByRole("button", { name: "Retirer Bonjour" });
   expect(composer.querySelector("[data-part='status']")!.textContent).toBe("Citation ajoutée");
@@ -773,9 +772,9 @@ test("quote words can be translated", async () => {
 test("writing between quotes keeps the order: text so far stays above the next quote, and the sent quotes say where they sit", async () => {
   const user = userEvent.setup();
   const { composer, sent, prompt } = await mount();
-  composer.addQuote({ text: "First quote", id: "1" });
+  composer.api.addQuote({ text: "First quote", id: "1" });
   await user.type(prompt, "About that.");
-  composer.addQuote({ text: "Second quote", id: "2" });
+  composer.api.addQuote({ text: "Second quote", id: "2" });
   // What was written moved above the second card, and the main box is empty, ready for more.
   const list = composer.querySelector<HTMLElement>("[data-part='quotes']")!;
   const parts = () => [...list.children].map((item) => (item as HTMLElement).dataset.part);
@@ -789,8 +788,8 @@ test("writing between quotes keeps the order: text so far stays above the next q
   await user.clear(note);
   await user.type(note, "About the first.");
   // (user-event remembers what it typed in the main box; insert() stands in for typing there again.)
-  composer.insert("And this one?");
-  composer.submit();
+  composer.api.insert("And this one?");
+  composer.api.submit();
   expect(sent[0].text).toBe("About the first.\n\nAnd this one?");
   expect(sent[0].quotes).toEqual([
     { text: "First quote", id: "1" },
@@ -813,9 +812,9 @@ test("writing between quotes keeps the order: text so far stays above the next q
 
 test("an agent can change the text between quotes and remove a quote", async () => {
   const { composer } = await mount();
-  composer.addQuote({ text: "First quote" });
-  composer.insert("About that.");
-  composer.addQuote({ text: "Second quote" });
+  composer.api.addQuote({ text: "First quote" });
+  composer.api.insert("About that.");
+  composer.api.addQuote({ text: "Second quote" });
   await settle();
   const agent = createAgent();
   const labels = agent.snapshot().map((entry) => entry.label);
@@ -830,4 +829,102 @@ test("an agent can change the text between quotes and remove a quote", async () 
   expect(result.ok, result.error?.message).toBe(true);
   expect(composer.quotes).toEqual([{ text: "First quote" }]);
   expect(composer.value).toBe("About the first.");
+});
+
+/** What ui-sdk's shared live region says, where `announce` writes for screen readers, 100ms after it's asked. */
+const announced = () => [...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ");
+
+test("a choice can be refused: cancelling modechange keeps the old one", async () => {
+  const user = userEvent.setup();
+  const { composer } = await mount("<ai-composer></ai-composer>", everything);
+  const asked: string[] = [];
+  composer.addEventListener("modechange", (event) => {
+    asked.push(`${event.detail.value}:${event.detail.reason}`);
+    event.preventDefault();
+  });
+  await user.click(within(composer).getByRole("radio", { name: "Plan" }));
+  await settle();
+  expect(asked).toEqual(["plan:item-press"]);
+  expect(composer.mode).toBe("auto");
+  expect(within(composer).getByRole("radio", { name: "Auto" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("Enter and Send say how the prompt was sent", async () => {
+  const user = userEvent.setup();
+  const { prompt, send, sent } = await mount();
+  await user.type(prompt, "one{Enter}");
+  await user.type(prompt, "two");
+  await user.click(send());
+  expect(sent.map((detail) => `${detail.value.text}:${detail.reason}`)).toEqual(["one:enter-key", "two:press"]);
+});
+
+test("rows sets its own property, so --ai-composer-rows can be set on any element around it", async () => {
+  const { composer: around } = await mount('<div style="--ai-composer-rows: 4"><ai-composer></ai-composer></div>');
+  const composer = around.querySelector("ai-composer")!;
+  // Without the attribute, nothing is set on the element, so the page's value comes through.
+  expect(composer.style.getPropertyValue("--ai-composer-rows")).toBe("");
+  expect(composer.style.getPropertyValue("--_ai-composer-rows")).toBe("");
+  composer.setAttribute("rows", "3");
+  await settle();
+  expect(composer.style.getPropertyValue("--_ai-composer-rows")).toBe("3");
+  expect(composer.style.getPropertyValue("--ai-composer-rows")).toBe("");
+  composer.removeAttribute("rows");
+  await settle();
+  expect(composer.style.getPropertyValue("--_ai-composer-rows")).toBe("");
+});
+
+test("what shows under the box is also said through ui-sdk's shared live region", async () => {
+  const { composer } = await mount('<ai-composer attachments accept=".txt"></ai-composer>');
+  const status = composer.querySelector("[data-part='status']")!;
+  expect(status.hasAttribute("role")).toBe(false);
+  composer.api.addQuote("Custom elements are your own tags.");
+  await settle();
+  expect(status.textContent).toBe("Quote added");
+  await vi.waitFor(() => expect(announced()).toContain("Quote added"));
+  composer.api.addFiles([new File(["x"], "photo.png")]);
+  await vi.waitFor(() => expect(announced()).toContain("photo.png wasn't attached"));
+});
+
+test("setting strings keeps the text, the choices, the quotes and the files", async () => {
+  const { composer } = await mount("<ai-composer attachments></ai-composer>", everything);
+  composer.value = "half-written";
+  composer.model = "haiku-5.5";
+  composer.api.addQuote({ text: "Quoted words", from: "assistant" });
+  composer.value = "after the quote";
+  composer.api.addFiles([new File(["a"], "notes.txt")]);
+  await settle();
+
+  composer.strings = { send: "Envoyer", attach: "Joindre" };
+  await settle();
+  expect(within(composer).getByRole("button", { name: "Joindre" })).toBeTruthy();
+  expect(composer.value).toBe("after the quote");
+  expect(composer.querySelector<HTMLTextAreaElement>("[data-part='prompt'] textarea")!.value).toBe("after the quote");
+  // What was written before the quote stays in its own box above it.
+  expect(composer.querySelector<HTMLTextAreaElement>("[data-part='note']")!.value).toBe("half-written");
+  expect(composer.model).toBe("haiku-5.5");
+  expect(composer.quotes.map((quote) => quote.text)).toEqual(["Quoted words"]);
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["notes.txt"]);
+});
+
+test("a file alone can be sent, and removing a quote between words joins them", async () => {
+  const user = userEvent.setup();
+  const { composer, send } = await mount("<ai-composer attachments></ai-composer>");
+  expect(disabled(send())).toBe(true);
+  composer.api.addFiles([new File(["a"], "notes.txt")]);
+  await settle();
+  expect(disabled(send())).toBe(false);
+  composer.api.clear();
+  await settle();
+
+  composer.value = "first words";
+  composer.api.addQuote("Quote A");
+  composer.value = "middle words";
+  composer.api.addQuote("Quote B");
+  composer.value = "last words";
+  await settle();
+  await user.click(within(composer).getByRole("button", { name: "Remove quote: Quote A" }));
+  await settle();
+  // The words either side of the removed card become one piece, above the card left.
+  expect([...composer.querySelectorAll<HTMLTextAreaElement>("[data-part='note']")].map((note) => note.value)).toEqual(["first words\n\nmiddle words"]);
+  expect(composer.quotes).toEqual([{ text: "Quote B", at: "first words\n\nmiddle words".length }]);
 });

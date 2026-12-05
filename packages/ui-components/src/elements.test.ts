@@ -80,14 +80,14 @@ test("flags set as properties turn attributes on and off, whatever the framework
   setProp(composer, "history", false);
   expect(composer.hasAttribute("attachments")).toBe(false);
   expect(composer.voice).toBe("hide");
-  expect(composer.pasteAsFile).toBe(500);
+  expect(composer.pasteAsFile).toBe("500");
   expect(composer.hasAttribute("history")).toBe(false);
 
-  // Vue passes "" for a bare attribute; a list still seeds the history and leaves the flag alone.
+  // Vue passes "" for a bare attribute. The prompts themselves are `api.getHistory()`.
   setProp(composer, "history", "");
-  composer.history = ["earlier"];
   expect(composer.hasAttribute("history")).toBe(true);
-  expect(composer.history).toEqual(["earlier"]);
+  composer.api.setHistory(["earlier"]);
+  expect(composer.api.getHistory()).toEqual(["earlier"]);
   composer.remove();
 });
 

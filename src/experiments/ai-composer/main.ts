@@ -268,7 +268,7 @@ const demos: Demo[] = [
     intro: "With no options, it's a prompt box and a Send button. Everything else is opt-in.",
     html: `<ai-composer></ai-composer>`,
     script: `composer.addEventListener("promptsubmit", (event) => {
-  console.log(event.detail.text)
+  console.log(event.detail.value.text)
 })`,
   },
   {
@@ -348,7 +348,7 @@ composer.models = [
   const controller = new AbortController()
   composer.addEventListener("promptstop", () => controller.abort(), { once: true })
   try {
-    for await (const part of streamReply(event.detail, controller.signal)) {
+    for await (const part of streamReply(event.detail.value, controller.signal)) {
       thinking.api.done() // on the first token
       // …append the text
     }
@@ -369,7 +369,7 @@ composer.models = [
         item.append(thinking);
         transcript.append(item);
         composer.busy = true;
-        const seconds = { off: 0, low: 1, medium: 2, high: 4 }[event.detail.thinking ?? "off"] ?? 0;
+        const seconds = { off: 0, low: 1, medium: 2, high: 4 }[event.detail.value.thinking ?? "off"] ?? 0;
         const timers: ReturnType<typeof setTimeout>[] = [];
         const finish = (text: string) => {
           const p = document.createElement("p");
@@ -386,7 +386,7 @@ composer.models = [
         timers.push(
           setTimeout(() => {
             thinking.api.done();
-            finish(`You said “${event.detail.text}”. A real model would answer here.`);
+            finish(`You said “${event.detail.value.text}”. A real model would answer here.`);
           }, seconds * 1000 + 300),
         );
       });
@@ -400,7 +400,7 @@ composer.models = [
     html: `<ai-composer history persist="docs-example" attachments paste-as-file="500" max-length="280"></ai-composer>`,
     setup: (root) => {
       const composer = root.querySelector("ai-composer")!;
-      if (composer.history.length === 0) composer.history = ["What's a custom element?", "/explain @README.md"];
+      if (composer.api.getHistory().length === 0) composer.api.setHistory(["What's a custom element?", "/explain @README.md"]);
     },
   },
   {
@@ -449,7 +449,7 @@ reply.addEventListener("messageaction", (event) => {
 
 composer.quoteStyle = "markdown" // > lines in the text, instead of cards
 composer.addEventListener("promptsubmit", (event) => {
-  send(event.detail.text, event.detail.quotes) // quotes: [{ text, from }]
+  send(event.detail.value.text, event.detail.value.quotes) // quotes: [{ text, from }]
 })`,
     setup: (root) => {
       const composer = root.querySelector<HTMLElementTagNameMap["ai-composer"]>("ai-composer")!;
@@ -467,7 +467,7 @@ composer.addEventListener("promptsubmit", (event) => {
     html: `<ai-message from="user" class="with-files">What's in these?</ai-message>
 <ai-message class="failed-reply"></ai-message>
 <ai-message class="rated-reply" actions="copy retry feedback"></ai-message>`,
-    script: `sent.attachments = event.detail.files // File objects, or { name, type, size, url }
+    script: `sent.attachments = event.detail.value.files // File objects, or { name, type, size, url }
 sent.addEventListener("attachmentopen", (event) => {
   // event.detail.value: { attachment, index, kind: "image" | "file" }; preventDefault() to show it your own way
 })

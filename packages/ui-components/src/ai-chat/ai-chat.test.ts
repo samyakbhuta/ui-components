@@ -377,7 +377,7 @@ test("a plan waits for the decision; accepting with a mode switches the composer
 
   // Typing in the box asks for changes, and the model proposes a new plan.
   chat.composer.value = "Keep the cache";
-  chat.composer.submit();
+  chat.composer.api.submit();
   await waitFor(() => expect(chat.querySelectorAll("ai-plan")).toHaveLength(2));
   await waiting();
   expect(first.decision).toEqual({ decision: "revise", mode: null, feedback: "Keep the cache" });
@@ -445,11 +445,11 @@ test("several questions wait together; typing answers the one showing, and every
   const set = chat.querySelector("ai-questions")!;
   expect(chat.composer.getAttribute("placeholder")).toBe("Answer the question above, or type your answer");
   chat.composer.value = "A parent";
-  chat.composer.submit();
+  chat.composer.api.submit();
   await settle();
   expect(set.index).toBe(1);
   chat.composer.value = "Over £20";
-  chat.composer.submit();
+  chat.composer.api.submit();
   await idle();
   expect(got).toEqual([
     {
@@ -656,7 +656,7 @@ test("a quote sent while a card waits goes into the typed answer, as > lines, so
   });
   await send(chat, "Clean up");
   await waiting();
-  chat.composer.addQuote({ text: "rm -rf dist", source: "run_command" });
+  chat.composer.api.addQuote({ text: "rm -rf dist", source: "run_command" });
   await send(chat, "Only the old builds");
   await idle();
   expect(answers[0]).toEqual({ decision: "deny", reason: "> run_command:\n> rm -rf dist\n\nOnly the old builds" });

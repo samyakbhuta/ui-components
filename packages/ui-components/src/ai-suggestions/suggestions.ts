@@ -36,7 +36,13 @@ export type SuggestionsOptions = {
 };
 
 /** A composer as the suggestions use it. */
-export type SuggestionsComposer = HTMLElement & { value: string; busy: boolean; disabled: boolean; submit: () => boolean; focus: () => void };
+export type SuggestionsComposer = HTMLElement & {
+  value: string;
+  busy: boolean;
+  disabled: boolean;
+  api: { submit: (options?: { source?: ChangeSource; event?: Event }) => boolean };
+  focus: () => void;
+};
 
 /** A suggestion as `{ label, value, description }`. */
 export const normalize = (suggestion: Suggestion) =>
@@ -107,7 +113,8 @@ export const suggestions = definePrimitive({
         if (cancelled) return false;
         if (!target) return true;
         target.value = value;
-        if (action === "send") target.submit();
+        // Sent as a press when a suggestion was pressed, so the prompt says how it was sent.
+        if (action === "send") target.api.submit({ source: options.source, event: options.event });
         target.focus();
         return true;
       },

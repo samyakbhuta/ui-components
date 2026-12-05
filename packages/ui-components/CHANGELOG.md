@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `<ai-composer>` is now built as a ui-sdk primitive, `composer`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
+  - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`. `promptsubmit`'s `value` is the prompt, now typed `ComposerPrompt`, and its fields, like `text`, also sit beside `value` for now, as the starters read `event.detail.text`. `voiceerror`'s code is `value`. Like ui-sdk's events, they don't bubble.
+  - `modechange`, `modelchange` and `thinkingchange` come before the choice changes, and can be cancelled. Setting `value`, `mode`, `model`, `thinking` or `quotes` fires nothing.
+  - `submit()`, `clear()`, `insert()`, `addFiles()` and `addQuote()` are `api.submit()` and so on. `files` is `api.getFiles()`, and the list of sent prompts is `api.getHistory()` and `api.setHistory()`: `history` is now only the attribute's on or off. New `api.startVoice()` and `api.stopVoice()`. `focus()` stays on the element.
+  - The lists, `strings`, `icons`, `speechRecognizer` and the attributes' properties read back `undefined` when unset, like ui-sdk's options. `voice` and `pasteAsFile` read back as the attribute's words.
+  - The `rows` attribute sets the private `--_ai-composer-rows`, which falls back to `--ai-composer-rows`, so a page can set that on any element around the composer.
+  - What shows under the box, like "Quote added", is heard through ui-sdk's shared live region, so the status line is no longer a live region of its own.
+- `<ai-transcript>` quotes into `composer.api.addQuote()`, and `<ai-suggestions>` sends through `composer.api.submit()`.
 - `<ai-message>`'s image viewer shows the message's images as the slides of a ui-sdk Carousel, inside its Dialog, so they can also be swiped or dragged. Each slide is labelled by where it is, like "2 of 3", images out of view are `inert`, and agents page them with the carousel's `next`, `previous` and `setPage`. At either end an arrow stays focused with `aria-disabled`, instead of focus moving to the other one. The viewer is built afresh each time it opens. New parts `viewer-viewport`, `viewer-images` and `viewer-item`, and a new word, `images`, for the carousel's name.
 - `<ai-message>` is now built as a ui-sdk primitive, `message`, exported beside the element and rendered with ui-sdk's `createParts`. Breaking changes:
   - Its events go through ui-sdk's `dispatch`: each `detail` is `{ value, reason, source }`. `value` is the action for `messageaction`, the rating for `messagefeedback`, the version for `messageversion`, the text for `messagecomplete`, and `{ attachment, index, kind }` or `{ quote, index }` for `attachmentopen` and `quoteopen`. The text is `message.text`. Like ui-sdk's events, they don't bubble: listen on the message, or with `{ capture: true }` on the transcript. `messagecomplete` now comes once what's left has rendered.

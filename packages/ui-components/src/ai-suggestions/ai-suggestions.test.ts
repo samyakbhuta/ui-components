@@ -32,7 +32,7 @@ test("pressing one sends it through the composer named by for", async () => {
   await settle();
   const sent = vi.fn();
   const selected = vi.fn();
-  composer!.addEventListener("promptsubmit", (event) => sent(event.detail.text));
+  composer!.addEventListener("promptsubmit", (event) => sent(event.detail.text, event.detail.reason));
   suggestions.addEventListener("suggestionselect", (event) => selected(event.detail));
 
   // The press's own source comes through; jsdom reports a click as "programmatic".
@@ -40,7 +40,8 @@ test("pressing one sends it through the composer named by for", async () => {
   suggestions.querySelectorAll("ui-button")[1].addEventListener("action", (event) => (pressedWith = (event as CustomEvent<{ source: string }>).detail.source));
   await user.click(within(suggestions).getByRole("button", { name: /Explain/ }));
   expect(selected).toHaveBeenCalledWith(expect.objectContaining({ value: "/explain @README.md", reason: "press", source: pressedWith }));
-  expect(sent).toHaveBeenCalledWith("/explain @README.md");
+  // The composer sends it as a press too, not as code.
+  expect(sent).toHaveBeenCalledWith("/explain @README.md", "press");
   expect(within(suggestions).getByRole("button", { name: /Explain/ }).textContent).toBe("ExplainWalks through the README");
 });
 

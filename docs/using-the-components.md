@@ -148,7 +148,7 @@ const transcript = document.querySelector("ai-transcript")!;
 const composer = document.querySelector("ai-composer")!;
 
 composer.addEventListener("promptsubmit", async (event) => {
-  const { text, files } = event.detail;
+  const { text, files } = event.detail.value;
 
   // Show what was asked. Edit puts it back in the box.
   const question = document.createElement("ai-message");
@@ -265,7 +265,7 @@ export function Composer({ onSend }: { onSend: (text: string) => void }) {
       attachments
       models={defaultModels}
       default-model="sonnet-5.5"
-      onpromptsubmit={(event) => onSend(event.detail.text)}
+      onpromptsubmit={(event) => onSend(event.detail.value.text)}
     />
   );
 }
@@ -278,7 +278,7 @@ const ref = useRef<HTMLElementTagNameMap["ai-composer"]>(null);
 useEffect(() => {
   const composer = ref.current!;
   composer.models = defaultModels;
-  const send = (event: CustomEvent<{ text: string }>) => onSend(event.detail.text);
+  const send = (event: CustomEvent<{ value: { text: string } }>) => onSend(event.detail.value.text);
   composer.addEventListener("promptsubmit", send);
   return () => composer.removeEventListener("promptsubmit", send);
 }, [onSend]);
@@ -299,7 +299,7 @@ export default {
 Vue sets a binding as a property when the element has one, and `@` listens to custom events. With `import type {} from "@samyakbhuta/ui-components/vue"`, vue-tsc and the Vue extension check both, including `$event.detail`:
 
 ```vue
-<ai-composer attachments :models="models" @promptsubmit="send($event.detail)" />
+<ai-composer attachments :models="models" @promptsubmit="send($event.detail.value)" />
 ```
 
 ### Svelte
@@ -307,7 +307,7 @@ Vue sets a binding as a property when the element has one, and `@` listens to cu
 Svelte 5 sets properties on custom elements and listens to any event. With `import type {} from "@samyakbhuta/ui-components/svelte"`, svelte-check and the Svelte extension check them:
 
 ```svelte
-<ai-composer attachments {models} onpromptsubmit={(event) => send(event.detail)}></ai-composer>
+<ai-composer attachments {models} onpromptsubmit={(event) => send(event.detail.value)}></ai-composer>
 ```
 
 ### Angular
@@ -315,7 +315,7 @@ Svelte 5 sets properties on custom elements and listens to any event. With `impo
 Add `CUSTOM_ELEMENTS_SCHEMA` to the component that uses them, then bind properties with `[]` and events with `()`:
 
 ```html
-<ai-composer attachments [models]="models" (promptsubmit)="send($event.detail)"></ai-composer>
+<ai-composer attachments [models]="models" (promptsubmit)="send($event.detail.value)"></ai-composer>
 ```
 
 ## Server-side rendering

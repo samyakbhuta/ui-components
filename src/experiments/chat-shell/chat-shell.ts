@@ -25,7 +25,7 @@ import {
   defaultModels,
   defaultModes,
   defaultThinkingLevels,
-  type PromptSubmitDetail,
+  type ComposerPrompt,
   quotesToMarkdown,
 } from "@samyakbhuta/ui-components/ai-composer";
 import type { AiMessageElement, MessageEvents } from "@samyakbhuta/ui-components/ai-message";
@@ -290,7 +290,7 @@ export const pretendSources: Source[] = [
 ];
 
 /** Follow-up questions offered under the newest reply. */
-const followUps = (detail: PromptSubmitDetail) =>
+const followUps = (detail: ComposerPrompt) =>
   /haiku/i.test(detail.text)
     ? ["Write another one", "Make it about shadow DOM"]
     : ["Show me a smaller example", "How do I test this?"];
@@ -321,7 +321,7 @@ const icons = {
 };
 
 /** A pretend reply in Markdown, to show what replies can hold. */
-export function pretendReply(detail: PromptSubmitDetail) {
+export function pretendReply(detail: ComposerPrompt) {
   const model = labelOf(defaultModels, detail.model);
   const mode = labelOf(defaultModes, detail.mode);
   const quotes = detail.quotes ?? [];
@@ -476,7 +476,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   const blankChat = (id = newChatId()): StoredChat => ({ id, title: "", createdAt: Date.now(), updatedAt: Date.now(), messages: [] });
   let current = blankChat();
   /** What each reply answered, so Retry can ask again. */
-  const asked = new WeakMap<AiMessageElement, PromptSubmitDetail>();
+  const asked = new WeakMap<AiMessageElement, ComposerPrompt>();
   /** The settings each prompt went with, for saving. */
   const prompts = new WeakMap<AiMessageElement, StoredPrompt>();
   /** Every version of a reply after Retry, oldest first. */
@@ -744,7 +744,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     showTitle();
   }
 
-  const detailFrom = (text: string, prompt: StoredPrompt): PromptSubmitDetail => ({
+  const detailFrom = (text: string, prompt: StoredPrompt): ComposerPrompt => ({
     text,
     mode: prompt.mode,
     model: prompt.model,
@@ -862,7 +862,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   function show(chat: StoredChat) {
     current = { ...chat, messages: [...chat.messages] };
     for (const message of messages()) message.remove();
-    let lastPrompt: PromptSubmitDetail | undefined;
+    let lastPrompt: ComposerPrompt | undefined;
     for (const stored of chat.messages) {
       if (stored.from === "user") {
         const message = userMessage(stored.text, stored.meta ?? "", stored.prompt);
@@ -909,7 +909,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   // ---- Replies --------------------------------------------------------------------------------
 
   /** A pretend reply: think for as long as the level asks, then stream Markdown in. */
-  async function reply(detail: PromptSubmitDetail, replacing?: AiMessageElement, script?: StoredScript) {
+  async function reply(detail: ComposerPrompt, replacing?: AiMessageElement, script?: StoredScript) {
     const controller = new AbortController();
     const { signal } = controller;
     const message = replyMessage();
@@ -1020,7 +1020,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     }
   }
 
-  const startReply = (detail: PromptSubmitDetail, replacing?: AiMessageElement, script?: StoredScript) => {
+  const startReply = (detail: ComposerPrompt, replacing?: AiMessageElement, script?: StoredScript) => {
     replying = reply(detail, replacing, script);
   };
 
@@ -1033,7 +1033,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   composer.addEventListener("promptstop", () => stopReply?.());
 
   composer.addEventListener("promptsubmit", (event) => {
-    const detail = event.detail;
+    const detail = event.detail.value;
     if (detail.command === "clear") {
       for (const message of messages()) message.remove();
       save();
@@ -1089,7 +1089,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   document.addEventListener("visibilitychange", showTitle, { signal: page.signal });
 
   /** Shows what was sent as your message, and starts the reply. */
-  function send(detail: PromptSubmitDetail, script?: StoredScript) {
+  function send(detail: ComposerPrompt, script?: StoredScript) {
 
     const line = [
       `${labelOf(defaultModes, detail.mode)} · ${labelOf(defaultModels, detail.model)} · Thinking: ${labelOf(defaultThinkingLevels, detail.thinking)}`,
@@ -1124,7 +1124,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     event.preventDefault();
     const { text, from, source, message } = event.detail.value;
     const index = messages().indexOf(message as AiMessageElement);
-    composer.addQuote({ text, from, ...(source ? { source } : {}), id: String(index) });
+    composer.api.addQuote({ text, from, ...(source ? { source } : {}), id: String(index) });
   });
   /** A message's events don't bubble, so they're caught on their way down to it, for every message. */
   const onMessage = <K extends keyof MessageEvents>(type: K, listener: (event: MessageEvents[K], message: AiMessageElement) => void) =>
