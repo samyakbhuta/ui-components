@@ -304,7 +304,7 @@ test("strings gives its words to every part the chat makes, as it streams in or 
   expect(within(user).getByRole("button", { name: "Copier" })).toBeTruthy();
   expect(within(user).getByRole("button", { name: "Modifier" })).toBeTruthy();
   const reply = replies()[0];
-  expect(reply.strings.retry).toBe("Réessayer");
+  expect(within(reply).getByRole("button", { name: "Réessayer" })).toBeTruthy();
   expect(reply.querySelector("ai-thinking")!.textContent).toContain("Réflexion : ");
   expect(reply.querySelector("ai-tool-call")!.textContent).toContain("recherche : terminé");
   expect(reply.querySelector("ai-sources")!.textContent).toContain("Sources citées");
@@ -338,7 +338,7 @@ test("changing strings updates the parts already shown, and leaving a key out br
   chat.strings = { message: { copy: "Copy this" } };
   await settle();
   expect(within(user).getByRole("button", { name: "Copy this" })).toBeTruthy();
-  expect(replies()[0].strings.copy).toBe("Copy this");
+  expect(within(replies()[0]).getByRole("button", { name: "Copy this" })).toBeTruthy();
   expect(thinking.textContent).toContain("Thought for");
   expect(thinking.textContent).not.toContain("Réflexion");
 
@@ -347,8 +347,8 @@ test("changing strings updates the parts already shown, and leaving a key out br
   own.strings = { copy: "Mine" };
   chat.strings = {};
   await settle();
-  expect(own.strings.copy).toBe("Mine");
-  expect(replies()[0].strings.copy).toBe("Copy");
+  expect(within(own).getByRole("button", { name: "Mine" })).toBeTruthy();
+  expect(within(replies()[0]).getByRole("button", { name: "Copy" })).toBeTruthy();
 });
 
 test("a plan waits for the decision; accepting with a mode switches the composer's Mode; typing asks for changes", async () => {
@@ -595,7 +595,7 @@ test("each message gets its time, and replies the model's name, which are saved 
   // Saved and set again, they show the same; one saved without them shows none.
   const saved = chat.messages;
   chat.messages = [...saved, { role: "assistant", text: "Old" }];
-  expect(replies()[0].getAttribute("time")).toBe(saved[1].createdAt);
+  expect(replies()[0].time?.toISOString()).toBe(saved[1].createdAt);
   expect(replies()[0].model).toBe("Sonnet 5.5");
   expect(replies().at(-1)!.querySelector<HTMLElement>("[data-part='meta']")!.hidden).toBe(true);
 });
@@ -642,7 +642,7 @@ test("selected words can be quoted into the box, are sent with the prompt, and t
   chat.messages = chat.messages;
   const again = chat.querySelectorAll<HTMLElementTagNameMap["ai-message"]>("ai-message[from='user']")[1];
   expect(again.quotes).toEqual([{ text: "your own HTML tags", from: "assistant", id: "1" }]);
-  again.dispatchEvent(new CustomEvent("messageaction", { detail: { action: "edit", text: "Like what?" }, bubbles: true }));
+  again.dispatchEvent(new CustomEvent("messageaction", { detail: { value: "edit", reason: "press", source: "mouse" } }));
   expect(chat.composer.value).toBe("Like what?");
   expect(chat.composer.quotes).toEqual([{ text: "your own HTML tags", from: "assistant", id: "1" }]);
 });

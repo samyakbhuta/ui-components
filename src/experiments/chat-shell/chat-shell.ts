@@ -28,7 +28,7 @@ import {
   type PromptSubmitDetail,
   quotesToMarkdown,
 } from "@samyakbhuta/ui-components/ai-composer";
-import type { AiMessageElement } from "@samyakbhuta/ui-components/ai-message";
+import type { AiMessageElement, MessageEvents } from "@samyakbhuta/ui-components/ai-message";
 import {
   ChatStore,
   chatToMarkdown,
@@ -565,11 +565,11 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           }));
         const texts = versionTexts.get(message);
         return {
-          from: message.from,
+          from: message.from ?? "assistant",
           text: message.text,
           meta: message.querySelector(".message-meta")?.textContent ?? undefined,
-          createdAt: message.getAttribute("time") ?? undefined,
-          quotes: message.quotes.length ? message.quotes : undefined,
+          createdAt: message.time?.toISOString(),
+          quotes: message.quotes?.length ? message.quotes : undefined,
           model: message.model || undefined,
           prompt: prompts.get(message),
           thinking: thinking
@@ -1126,8 +1126,19 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     const index = messages().indexOf(message as AiMessageElement);
     composer.addQuote({ text, from, ...(source ? { source } : {}), id: String(index) });
   });
-  transcript.addEventListener("quoteopen", (event) => {
-    const quoted = messages()[Number(event.detail.quote.id)];
+  /** A message's events don't bubble, so they're caught on their way down to it, for every message. */
+  const onMessage = <K extends keyof MessageEvents>(type: K, listener: (event: MessageEvents[K], message: AiMessageElement) => void) =>
+    transcript.addEventListener(
+      type,
+      (event) => {
+        const message = event.target as Element;
+        if (message.localName === "ai-message") listener(event as MessageEvents[K], message as AiMessageElement);
+      },
+      { capture: true },
+    );
+
+  onMessage("quoteopen", (event) => {
+    const quoted = messages()[Number(event.detail.value.quote.id)];
     if (!quoted) return;
     quoted.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     quoted.tabIndex = -1;
@@ -1258,31 +1269,29 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     { capture: true },
   );
 
-  transcript.addEventListener("messageaction", (event) => {
-    const message = event.target as AiMessageElement;
-    if (event.detail.action === "retry" && !composer.busy) {
+  onMessage("messageaction", (event, message) => {
+    if (event.detail.value === "retry" && !composer.busy) {
       const detail = asked.get(message);
       if (detail) startReply(detail, message, scripts.get(message));
-    } else if (event.detail.action === "edit") {
-      composer.value = event.detail.text;
+    } else if (event.detail.value === "edit") {
+      composer.value = message.text;
       composer.focus();
     }
   });
 
-  transcript.addEventListener("messageversion", (event) => {
-    const message = event.target as AiMessageElement;
-    const text = versionTexts.get(message)?.[event.detail.version - 1];
+  onMessage("messageversion", (event, message) => {
+    const text = versionTexts.get(message)?.[event.detail.value - 1];
     if (text === undefined || composer.busy) return event.preventDefault();
     message.text = text;
     // Only the newest version can have failed, thought or used tools.
-    const newest = event.detail.version === event.detail.versions;
+    const newest = event.detail.value === message.versions;
     message.error = newest ? (latestError.get(message) ?? null) : null;
     showWork(message, newest);
     queueMicrotask(save);
   });
 
   // The event comes before the rating changes, so it can be cancelled; save once it has.
-  transcript.addEventListener("messagefeedback", () => queueMicrotask(save));
+  onMessage("messagefeedback", () => queueMicrotask(save));
 
 
   // ---- The chat list, the header and export ---------------------------------------------------

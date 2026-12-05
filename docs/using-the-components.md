@@ -150,10 +150,16 @@ const composer = document.querySelector("ai-composer")!;
 composer.addEventListener("promptsubmit", async (event) => {
   const { text, files } = event.detail;
 
-  // Show what was asked.
+  // Show what was asked. Edit puts it back in the box.
   const question = document.createElement("ai-message");
   question.from = "user";
   question.text = text;
+  question.addEventListener("messageaction", (event) => {
+    if (event.detail.value === "edit") {
+      composer.value = question.text;
+      composer.focus();
+    }
+  });
   transcript.append(question);
 
   // Show the answer as it streams in.
@@ -198,15 +204,9 @@ composer.addEventListener("promptsubmit", async (event) => {
     composer.busy = false;
   }
 });
-
-// Retry asks again; Edit puts the prompt back in the box.
-transcript.addEventListener("messageaction", (event) => {
-  if (event.detail.action === "edit") {
-    composer.value = event.detail.text;
-    composer.focus();
-  }
-});
 ```
+
+A message's events, like `messageaction` for Copy, Retry and Edit, don't bubble, as ui-sdk's events don't. Listen on each message, as above, or once on the transcript with `{ capture: true }`, which hears them on their way down to every message in it.
 
 Things you get without writing any code:
 

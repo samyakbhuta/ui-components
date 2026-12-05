@@ -105,6 +105,8 @@ export interface AiMessageProps {
   highlighter?: Highlighter | null;
   icons?: Partial<MessageIcons>;
   quotes?: MessageQuote[];
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiTranscriptProps {

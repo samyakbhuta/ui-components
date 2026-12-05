@@ -4,6 +4,8 @@ One message in a conversation. An assistant message renders Markdown safely and 
 
 Put messages in an [`<ai-transcript>`](../ai-transcript/README.md), which scrolls and announces them, or anywhere else.
 
+It's ui-sdk's `message` primitive (`message.ts`) rendered as custom elements, with its actions in a ui-sdk Toolbar.
+
 Live examples: run `npm run dev` and open [`/experiments/ai-composer.html#messages`](../../../../experiments/ai-composer.html).
 
 ## Quick start
@@ -31,7 +33,7 @@ for await (const chunk of streamFromYourServer()) reply.appendText(chunk);
 reply.done(); // renders what's left and fires messagecomplete
 ```
 
-`appendText()` renders at most once per frame. Blocks that are already finished aren't rebuilt, so people can select and copy earlier paragraphs while the rest streams in.
+`appendText()`, `done()` and `fail()` are on the element and on its `api` alike. `appendText()` renders at most once per frame. Blocks that are already finished aren't rebuilt, so people can select and copy earlier paragraphs while the rest streams in.
 
 ## Attributes
 
@@ -39,7 +41,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | --- | --- | --- |
 | `from` | `assistant` | `assistant` or `user`. User messages sit on the right in a bubble. |
 | `format` | `markdown` for assistant, `text` for user | `markdown` renders Markdown; `text` keeps the words as typed, with paragraphs and line breaks. |
-| `streaming` | off | Text is still coming. A caret shows after it, the actions hide, and the message is `aria-busy`. |
+| `streaming` | off | Text is still coming. A caret shows after it, the actions hide, and the message is `aria-busy` and has `data-streaming`. |
 | `actions` | `copy retry` for assistant, `copy edit` for user | Which actions to offer, separated by spaces: `copy`, `retry`, `edit` and `feedback`. `actions=""` shows none. |
 | `error` | none | The reply failed. Shows the message given, or "Something went wrong." for `error=""`, below the text. |
 | `feedback` | none | `good` or `bad`: which of Good response and Bad response is pressed, when `actions` includes `feedback`. |
@@ -48,38 +50,56 @@ reply.done(); // renders what's left and fires messagecomplete
 | `time` | none | When it was sent, as an ISO time. Shown as "5 minutes ago", kept up to date, with the full date and time on hover. See [Time and model](#time-and-model). |
 | `model` | none | The model that wrote it, like `Sonnet 5.5`, shown before the time. Set as text. |
 
+`streaming`, `error`, `feedback`, `versions`, `version` and `time` are where the message starts. Their properties, `done()`, a press on an arrow or a rating change them after that, and changing the attribute sets the property.
+
 ## Properties and methods
 
 | Member | What it does |
 | --- | --- |
 | `text` | The message's source. Setting it replaces the message. |
-| `from`, `format`, `streaming`, `actions`, `error`, `feedback`, `versions`, `version`, `model` | The same as the attributes. `actions` is an array of `copy`, `retry`, `edit` and `feedback`, and also takes the attribute's words as a string; `error` and `feedback` are `null` when unset. |
+| `from`, `format`, `actions`, `model` | The same as the attributes. Each reads back `undefined` when unset: `from` then means an assistant's message. `actions` takes an array of `copy`, `retry`, `edit` and `feedback`, or the attribute's words as a string, and reads back as set. |
+| `streaming`, `error`, `feedback`, `versions`, `version` | What the message shows now. `error` and `feedback` are `null` when unset, and `version` is the one showing, the last when none was asked for. Setting `feedback` or `version` doesn't fire `messagefeedback` or `messageversion`. |
 | `quotes` | Words quoted from earlier in the conversation, shown in the message, each a line or two: `{ text, from?, id?, source?, at? }[]`. `source`, for words from a card like a plan, shows above the words. `at` is how many characters of `text` come before the quote, so it sits where it was written, between the words; without it, before them. Every quote looks alike, wherever it sits. A quote with an `id` is a button that fires `quoteopen`; without one, it's a quote block. Text only. |
 | `time` | The same as the attribute, as a `Date`, or `null`. Also takes an ISO string or milliseconds. |
 | `attachments` | Files shown above the text: `File` objects, like the ones `<ai-composer>` sends, or `{ name, type?, size?, url? }`. Images show as thumbnails that open full size; other files show their name and size, and open in a new tab when they have a `url`. |
 | `strings` | Words to replace; see below. |
 | `icons` | SVG markup for `copy`, `copied`, `retry`, `edit`, `good`, `bad`, `error`, `previous`, `next`, `file` and `close`. |
 | `highlighter` | Colours code blocks: `(code, language) => Node[] \| null`. Defaults to the built-in highlighter; `null` shows code plain. |
-| `appendText(chunk)` | Adds streamed text to the end. |
-| `done()` | Ends streaming. The same as `streaming = false`. |
-| `fail(error?)` | Ends streaming and shows the error, keeping the text that arrived. |
+| `appendText(chunk)` | Adds streamed text to the end. Also `api.appendText()`. |
+| `done()` | Ends streaming. The same as `streaming = false`. Also `api.done()`. |
+| `fail(error?)` | Ends streaming and shows the error, keeping the text that arrived. Also `api.fail()`. |
+| `api.rate(feedback)` | Rates the reply `"good"` or `"bad"`, or clears it with `null`, as the buttons do: `messagefeedback` fires first. Returns false when it was cancelled. |
+| `api.showVersion(version)` | Asks for another version, as the arrows do: `messageversion` fires first. Returns false when it was cancelled, or there's no such version. |
+| `api.act(action)` | Fires `messageaction` for `"copy"`, `"retry"` or `"edit"`, as its button does. Copying is the Copy button's own. |
 
 ## Events
 
-| Event | `detail` | When |
+Each `detail` is `{ value, reason, source }`, as ui-sdk's events are: what happened, why (`"press"`, `"toggle-press"`, `"previous-press"`, `"next-press"` or `"imperative"`) and how (`"mouse"`, `"keyboard"`, `"touch"`, `"agent"` or `"programmatic"`).
+
+| Event | `value` | When |
 | --- | --- | --- |
-| `messageaction` | `{ action, text }` | Copy, Retry or Edit was pressed. Copy copies `text` unless you call `preventDefault()`; Retry and Edit are yours to handle. |
-| `messagecomplete` | `null` | Streaming ended. It bubbles, so a transcript can listen once for every message. |
-| `messagefeedback` | `{ feedback, text }` | Good response or Bad response was pressed. `feedback` is `"good"`, `"bad"`, or `null` when it was pressed again to clear it. `preventDefault()` keeps the rating as it was. |
-| `messageversion` | `{ version, versions }` | Previous or Next was pressed. Set `text` to that version's reply. `preventDefault()` stays on the current one. |
+| `messageaction` | `"copy"`, `"retry"` or `"edit"` | Copy, Retry or Edit was pressed. Copy copies the text unless you call `preventDefault()`; Retry and Edit are yours to handle. |
+| `messagecomplete` | the text | Streaming ended, however it was ended, once what's left has rendered. |
+| `messagefeedback` | `"good"`, `"bad"` or `null` | Good response or Bad response was pressed, or pressed again to clear it. `preventDefault()` keeps the rating as it was. |
+| `messageversion` | the version, from 1 | Previous or Next was pressed. Set `text` to that version's reply. `preventDefault()` stays on the current one. |
 | `quoteopen` | `{ quote, index }` | A quote with an `id` was pressed. [`<ai-chat>`](../ai-chat/README.md) scrolls to the quoted message; elsewhere, it's yours to handle. Cancelable. |
 | `attachmentopen` | `{ attachment, index, kind }` | An image (`kind: "image"`) or a file link (`kind: "file"`) was clicked, before it opens. `preventDefault()` stops it opening; see [Showing attachments your own way](#showing-attachments-your-own-way). |
 
+The events don't bubble. Listen on the message, or once on the transcript with `{ capture: true }`, which hears them on their way down to every message in it:
+
 ```ts
-transcript.addEventListener("messageaction", (event) => {
-  if (event.detail.action === "retry") askAgain(event.target);
-  if (event.detail.action === "edit") composer.value = event.detail.text;
+reply.addEventListener("messageaction", (event) => {
+  if (event.detail.value === "retry") askAgain(reply);
 });
+
+transcript.addEventListener(
+  "messageaction",
+  (event) => {
+    const message = event.target as HTMLElementTagNameMap["ai-message"];
+    if ((event as CustomEvent).detail.value === "edit") composer.value = message.text;
+  },
+  { capture: true },
+);
 ```
 
 ### Attachments, errors, feedback and versions
@@ -99,9 +119,9 @@ reply.fail("The connection dropped. Try again.");
 
 // Ask for ratings, and keep each version after Retry.
 reply.setAttribute("actions", "copy retry feedback");
-reply.addEventListener("messagefeedback", (event) => saveRating(event.detail.feedback));
+reply.addEventListener("messagefeedback", (event) => saveRating(event.detail.value));
 reply.versions = answers.length;
-reply.addEventListener("messageversion", (event) => (reply.text = answers[event.detail.version - 1]));
+reply.addEventListener("messageversion", (event) => (reply.text = answers[event.detail.value - 1]));
 ```
 
 Image attachments show only from `http:`, `https:`, `blob:` and image `data:` addresses; anything else shows as a file. A `File` gets an object URL that is revoked when `attachments` changes.
@@ -125,7 +145,7 @@ sent.attachments = [
 
 The built-in viewer and the new tab suit most apps. If yours already has an image gallery, or shows PDFs inside the app, you can take over.
 
-Every click on an image or a file link fires `attachmentopen` first, before anything opens. Its `detail` says what was clicked: the `attachment` itself, its `index` in `attachments`, and its `kind`, `"image"` or `"file"`.
+Every click on an image or a file link fires `attachmentopen` first, before anything opens. Its `detail.value` says what was clicked: the `attachment` itself, its `index` in `attachments`, and its `kind`, `"image"` or `"file"`.
 
 - **Call `event.preventDefault()`** and nothing opens. Show the attachment however you like.
 - **Don't call it,** and the built-in viewer or new tab opens as usual. Listening without cancelling is handy for counting clicks, say.
@@ -133,14 +153,14 @@ Every click on an image or a file link fires `attachmentopen` first, before anyt
 ```ts
 // Use your own lightbox for images.
 sent.addEventListener("attachmentopen", (event) => {
-  if (event.detail.kind !== "image") return; // files still open in a new tab
+  if (event.detail.value.kind !== "image") return; // files still open in a new tab
   event.preventDefault();
-  myLightbox.show(event.detail.attachment);
+  myLightbox.show(event.detail.value.attachment);
 });
 
 // Show PDFs inside the app instead of in a new tab.
 sent.addEventListener("attachmentopen", (event) => {
-  const { attachment, kind } = event.detail;
+  const { attachment, kind } = event.detail.value;
   if (kind === "file" && attachment.type === "application/pdf") {
     event.preventDefault();
     openPdfPanel(attachment);
@@ -275,25 +295,26 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quotes`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage`, `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions`, `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying, and the message has `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage`, `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
 
 ## Accessibility
 
-- Copy, Retry and Edit are named buttons in a group named "Message actions". After a copy, the button's name changes to "Copied" for two seconds, and screen readers hear it.
-- Good response and Bad response are ui-sdk Toggles in a group named "Feedback". Each reports `aria-pressed`, and Left and Right move between them.
-- Previous and Next sit in a group named for the version showing, like "Version 2 of 3". At either end the unusable arrow is disabled, and focus moves to the other one.
-- An error is announced once when it's set. Its colour isn't the only cue: it has an icon and a border, and the text says what went wrong.
+- Copy, Retry, Edit, the version arrows and the ratings are one ui-sdk Toolbar named "Message actions", with one tab stop: Tab reaches it once, Left and Right move between its buttons, and Home and End go to either end. After a copy, the button's name changes to "Copied" for two seconds, and screen readers hear it through ui-sdk's shared live region.
+- Good response and Bad response are ui-sdk Toggles in a group named "Feedback". Each reports `aria-pressed`. Arrow keys move between them without pressing either.
+- Previous and Next sit in a group named for the version showing, like "Version 2 of 3". At either end the arrow that can't go further says it's disabled with `aria-disabled`, and stays where the arrow keys reach it, so focus stays put.
+- An error is announced once when it's set, through ui-sdk's shared live region. Its colour isn't the only cue: it has an icon and a border, and the text says what went wrong.
 - Attachments are a list named "Attachments". Each image is a button named "View" and its file name, and a file with an address is a link named "Open" and its file name "in a new tab".
 - The image viewer is a modal dialog named by the file name. Focus starts on Close and stays inside until it closes, then returns to the thumbnail of the image last shown. The image's alternative text is its file name. "2 of 3" is read out as it changes. The arrows are named "Previous image" and "Next image", are disabled at either end, and move focus to the other one there. In right-to-left text, Left and Right swap, and so do the arrows' icons.
 - Thumbnails and the viewer's arrows are ui-sdk Buttons, so AI agents can open an image (`{ ref: "View chart.png", action: "press" }`) and step through them too.
 - The time is a `<time>` element, so screen readers read "5 minutes ago" with the message, even while it's faded out. It isn't part of what [`<ai-transcript>`](../ai-transcript/README.md) reads out when a reply finishes. With Reduce motion on, it appears without fading. In Windows high contrast mode it always shows.
 - Each quote starts with "Quoted:" for screen readers. One that can take you to where it was said is a button, named "Quoted:" and its words.
 - While streaming, the message is `aria-busy`. The caret is drawn in CSS, so it isn't read out, and it doesn't blink with Reduce motion turned on.
-- AI agents can press Copy, Retry, Edit, Previous and Next, and set Good response or Bad response with `setPressed`, through ui-sdk's agent bridge.
+- AI agents can press Copy, Retry, Edit, Previous and Next, and set Good response or Bad response with `setPressed`, through ui-sdk's agent bridge. Each is a ui-sdk Button or Toggle of its own, and the arrow that can't go further shows as disabled.
 
 ## Files
 
-- `ai-message.ts`: the element.
+- `message.ts`: the primitive, with its state, words, icons and events.
+- `ai-message.ts`: the element, which renders the primitive.
 - `markdown.ts`: the safe Markdown renderer.
 - `highlight.ts`: the syntax highlighter.
 - `ai-message.css`: its styles.

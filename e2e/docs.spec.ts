@@ -117,8 +117,8 @@ test("the playground changes a live composer and writes its code", async ({ page
 test("the messages example streams the reply again on Retry", async ({ page }) => {
   const reply = example(page, "messages").locator(".sample-reply");
   await reply.getByRole("button", { name: "Retry" }).click();
-  await expect(reply).toHaveAttribute("streaming");
-  await expect(reply).not.toHaveAttribute("streaming");
+  await expect(reply).toHaveAttribute("data-streaming");
+  await expect(reply).not.toHaveAttribute("data-streaming");
   await expect(reply.locator("table")).toHaveCount(1);
 });
 

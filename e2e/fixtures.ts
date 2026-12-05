@@ -58,7 +58,7 @@ export { expect };
  * was a moment before.
  */
 export async function examplesSettled(page: Page) {
-  await expect(page.locator("ai-message[streaming], ai-tool-call[data-running]")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator("ai-message[data-streaming], ai-tool-call[data-running]")).toHaveCount(0, { timeout: 15_000 });
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
   await expect
     .poll(

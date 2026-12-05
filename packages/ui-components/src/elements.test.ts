@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import "./index.ts";
 import source from "./elements.ts?raw";
 import { actionsOf } from "./ai-chat-list/chat-list.ts";
+import { actionsOf as messageActionsOf } from "./ai-message/message.ts";
 
 const tags = [
   "ai-composer",
@@ -92,10 +93,11 @@ test("flags set as properties turn attributes on and off, whatever the framework
 
 test("actions take a list or the attribute's words", () => {
   const message = document.createElement("ai-message");
+  // A message reads `actions` back as set too, and shows the actions it names.
   setProp(message, "actions", "copy retry feedback");
-  expect(message.actions).toEqual(["copy", "retry", "feedback"]);
+  expect(messageActionsOf(message.actions, "assistant")).toEqual(["copy", "retry", "feedback"]);
   setProp(message, "actions", ["copy"]);
-  expect(message.getAttribute("actions")).toBe("copy");
+  expect(messageActionsOf(message.actions, "assistant")).toEqual(["copy"]);
 
   // The list reads `actions` back as set, words or a list, and shows the actions it names.
   const list = document.createElement("ai-chat-list");

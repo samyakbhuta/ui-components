@@ -1,181 +1,152 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/dialog";
 import "@ui-sdk/web/toggle";
-import { adoptStyles, BaseElement, define } from "../styles.ts";
+import "@ui-sdk/web/toolbar";
+import type { ChangeSource } from "@ui-sdk/core";
+import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { remember } from "../memory.ts";
+import { adoptStyles } from "../styles.ts";
 import styles from "./ai-message.css?inline";
-import { type Highlighter, highlight } from "./highlight.ts";
+import type { Highlighter } from "./highlight.ts";
 import { type MarkdownBlock, renderMarkdown, renderPlainText } from "./markdown.ts";
+import {
+  isFile,
+  kindOf,
+  message,
+  safeLink,
+  versionOf,
+  type MessageAction,
+  type MessageActionName,
+  type MessageActionReason,
+  type MessageAttachment,
+  type MessageAttachmentOpen,
+  type MessageCompleteReason,
+  type MessageFeedback,
+  type MessageFeedbackReason,
+  type MessageIcons,
+  type MessageOpenReason,
+  type MessageQuote,
+  type MessageQuoteOpen,
+  type MessageStrings,
+  type MessageVersionReason,
+} from "./message.ts";
 
 export type { Highlighter } from "./highlight.ts";
+export { actionsOf, defaultMessageIcons, defaultMessageStrings, message, timeAgo } from "./message.ts";
+export type {
+  MessageAction,
+  MessageActionName,
+  MessageActionReason,
+  MessageAttachment,
+  MessageAttachmentOpen,
+  MessageCompleteReason,
+  MessageFeedback,
+  MessageFeedbackReason,
+  MessageIcons,
+  MessageOpenReason,
+  MessageOptions,
+  MessageQuote,
+  MessageQuoteOpen,
+  MessageStrings,
+  MessageVersionReason,
+} from "./message.ts";
 
-export type MessageAction = "copy" | "retry" | "edit";
-
-/** What `actions` can hold: the buttons, and "feedback" for Good response and Bad response. */
-export type MessageActionName = MessageAction | "feedback";
-
-/** What `messageaction` carries in `event.detail`. */
-export type MessageActionDetail = { action: MessageAction; text: string };
-
-export type MessageFeedback = "good" | "bad";
-
+/** What `messageaction` carries in `event.detail`: the action pressed. */
+export type MessageActionDetail = { value: MessageAction; reason: MessageActionReason; source: ChangeSource; event?: Event };
 /** What `messagefeedback` carries in `event.detail`: the new rating, or null when it's cleared. */
-export type MessageFeedbackDetail = { feedback: MessageFeedback | null; text: string };
-
-/** What `attachmentopen` carries in `event.detail`: the attachment, where it is in `attachments`, and how it opens. */
-export type MessageAttachmentOpenDetail = { attachment: MessageAttachment; index: number; kind: "image" | "file" };
-
+export type MessageFeedbackDetail = { value: MessageFeedback | null; reason: MessageFeedbackReason; source: ChangeSource; event?: Event };
 /** What `messageversion` carries in `event.detail`: the version asked for, counting from 1. */
-export type MessageVersionDetail = { version: number; versions: number };
-
-/** Words this message quotes from earlier in the conversation. With an `id`, the quote is a button that fires `quoteopen`. */
-export type MessageQuote = {
-  text: string;
-  from?: "user" | "assistant";
-  id?: string;
-  source?: string;
-  /** Where it sits in the message's text: how many characters come before. Absent or 0: above the message. */
-  at?: number;
-};
-
+export type MessageVersionDetail = { value: number; reason: MessageVersionReason; source: ChangeSource; event?: Event };
+/** What `attachmentopen` carries in `event.detail`: the attachment, where it is in `attachments`, and how it opens. */
+export type MessageAttachmentOpenDetail = { value: MessageAttachmentOpen; reason: MessageOpenReason; source: ChangeSource; event?: Event };
 /** What `quoteopen` carries in `event.detail`: the quote pressed, and where it is in `quotes`. */
-export type MessageQuoteOpenDetail = { quote: MessageQuote; index: number };
+export type MessageQuoteOpenDetail = { value: MessageQuoteOpen; reason: MessageOpenReason; source: ChangeSource; event?: Event };
+/** What `messagecomplete` carries in `event.detail`: the message's text once streaming ended. */
+export type MessageCompleteDetail = { value: string; reason: MessageCompleteReason; source: ChangeSource };
 
-/** A file shown with the message. A `File` works as it is, like the ones `<ai-composer>` sends. */
-export type MessageAttachment = File | { name: string; type?: string; size?: number; url?: string };
-
-/** Every word `<ai-message>` shows or announces. Override any of them through `strings`. */
-export type MessageStrings = {
-  copy: string;
-  copied: string;
-  copyFailed: string;
-  retry: string;
-  edit: string;
-  copyCode: string;
-  copyCodeName: (language: string) => string;
-  codeCopied: string;
-  actions: string;
-  good: string;
-  bad: string;
-  feedback: string;
-  error: string;
-  previousVersion: string;
-  nextVersion: string;
-  version: (version: number, versions: number) => string;
-  versionName: (version: number, versions: number) => string;
-  attachments: string;
-  fileSize: (bytes: number) => string;
-  viewImage: (name: string) => string;
-  openFile: (name: string) => string;
-  previousImage: string;
-  nextImage: string;
-  imagePosition: (index: number, count: number) => string;
-  closeViewer: string;
-  /** Said before each quote, for screen readers. */
-  quoted: string;
-  /** A quote's tooltip, when it can take you to where it was said. */
-  goToQuote: string;
-  /** How long ago it was sent, like "5 minutes ago". `lang` is the element's language. */
-  time: (at: Date, now: Date, lang: string) => string;
-  /** The full date and time, shown on hover over the time. */
-  fullTime: (at: Date, lang: string) => string;
+/** The events this element fires, by name. None of them bubble: listen on the message, or with `{ capture: true }` around it. */
+export type MessageEvents = {
+  messageaction: CustomEvent<MessageActionDetail>;
+  messagecomplete: CustomEvent<MessageCompleteDetail>;
+  messagefeedback: CustomEvent<MessageFeedbackDetail>;
+  messageversion: CustomEvent<MessageVersionDetail>;
+  attachmentopen: CustomEvent<MessageAttachmentOpenDetail>;
+  quoteopen: CustomEvent<MessageQuoteOpenDetail>;
 };
 
-/** "just now" under a minute, then "5 minutes ago", "yesterday", "3 weeks ago" and so on. Never a future time. */
-export function timeAgo(at: Date, now: Date, lang: string) {
-  const seconds = Math.max(0, (now.getTime() - at.getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [
-    ["minute", 60],
-    ["hour", 3600],
-    ["day", 86400],
-    ["week", 604800],
-    ["month", 2629800],
-    ["year", 31557600],
-  ];
-  let [unit, size] = units[0];
-  for (const [next, length] of units) if (seconds >= length) [unit, size] = [next, length];
-  return new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(-Math.floor(seconds / size), unit);
+/** Every event `<ai-message>` takes listeners for: its own and the usual HTML ones. */
+export interface MessageElementEventMap extends HTMLElementEventMap, MessageEvents {}
+
+/**
+ * `<ai-message>`: one message in a conversation. Renders Markdown safely, streams text in, and
+ * offers Copy, Retry and Edit in a ui-sdk Toolbar. It's ui-sdk's `message` primitive
+ * (`message.ts`) rendered as custom elements. See README.md beside this file.
+ */
+export interface AiMessageElement extends HTMLElement {
+  /** "assistant" or "user". Reads back undefined when unset, which is an assistant's message. */
+  from: "assistant" | "user" | undefined;
+  /** "markdown" or "text". Unset, assistant messages are Markdown and user messages text. */
+  format: "markdown" | "text" | undefined;
+  /** The message's source text. Setting it replaces the message. */
+  text: string;
+  /** Whether text is still streaming in. Ending it fires `messagecomplete`. */
+  streaming: boolean;
+  /** The actions to offer, from "copy", "retry", "edit" and "feedback", as an array or words. Reads back undefined when unset. */
+  actions: MessageActionName[] | string | undefined;
+  /** Why the reply failed, or null. Set it, even to "", to show the error. */
+  error: string | null;
+  /** The rating given with Good response or Bad response, or null. Setting it doesn't fire `messagefeedback`. */
+  feedback: MessageFeedback | null;
+  /** How many versions of this reply there are. From 2, arrows step between them. */
+  versions: number;
+  /** Which version is showing, counting from 1. Setting it doesn't fire `messageversion`. */
+  version: number;
+  /** When it was sent, or null. Takes a `Date`, an ISO time or milliseconds. */
+  get time(): Date | null;
+  set time(value: Date | string | number | null | undefined);
+  /** The model that wrote it, like "Sonnet 5.5". Reads back undefined when unset. */
+  get model(): string | undefined;
+  set model(value: string | null | undefined);
+  quotes: MessageQuote[] | undefined;
+  attachments: MessageAttachment[] | undefined;
+  strings: Partial<MessageStrings> | undefined;
+  icons: Partial<MessageIcons> | undefined;
+  /** Colours code blocks: `(code, language) => Node[] | null`. Unset uses the built-in one; null shows code plain. */
+  highlighter: Highlighter | null | undefined;
+  /** Adds streamed text to the end. Renders at most once a frame. The same as `api.appendText()`. */
+  appendText(chunk: string): void;
+  /** Ends streaming: renders what's left and fires `messagecomplete`. The same as `api.done()`. */
+  done(): void;
+  /** Ends streaming and shows why it failed, keeping what arrived. The same as `api.fail()`. */
+  fail(error?: string): void;
+  api: {
+    appendText(chunk: string): void;
+    done(): void;
+    fail(error?: string): void;
+    /** Rates the reply, as Good response and Bad response do. Returns false when it was cancelled. */
+    rate(feedback: MessageFeedback | null): boolean;
+    /** Asks for another version, as Previous and Next do. Returns false when it was cancelled. */
+    showVersion(version: number): boolean;
+    /** Reports an action, as its button does. Returns false when it was cancelled. Copying is the Copy button's own. */
+    act(action: MessageAction): boolean;
+  };
+  // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
+  addEventListener<K extends keyof MessageElementEventMap>(
+    type: K,
+    listener: (this: AiMessageElement, event: MessageElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof MessageElementEventMap>(
+    type: K,
+    listener: (this: AiMessageElement, event: MessageElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-export const defaultMessageStrings: MessageStrings = {
-  copy: "Copy",
-  copied: "Copied",
-  copyFailed: "Couldn't copy",
-  retry: "Retry",
-  edit: "Edit",
-  copyCode: "Copy",
-  copyCodeName: (language) => (language ? `Copy ${language} code` : "Copy code"),
-  codeCopied: "Copied",
-  actions: "Message actions",
-  good: "Good response",
-  bad: "Bad response",
-  feedback: "Feedback",
-  error: "Something went wrong.",
-  previousVersion: "Previous version",
-  nextVersion: "Next version",
-  version: (version, versions) => `${version} / ${versions}`,
-  versionName: (version, versions) => `Version ${version} of ${versions}`,
-  attachments: "Attachments",
-  fileSize: (bytes) =>
-    bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`,
-  viewImage: (name) => `View ${name}`,
-  openFile: (name) => `Open ${name} in a new tab`,
-  previousImage: "Previous image",
-  nextImage: "Next image",
-  imagePosition: (index, count) => `${index} of ${count}`,
-  closeViewer: "Close",
-  quoted: "Quoted:",
-  goToQuote: "Show where this was said",
-  time: timeAgo,
-  fullTime: (at, lang) => new Intl.DateTimeFormat(lang, { dateStyle: "full", timeStyle: "short" }).format(at),
-};
-
-/** Every connected message with a time, so one timer keeps them all current. */
-const timed = new Set<{ tick(now: Date): void; age(now: Date): number }>();
-let ticker: ReturnType<typeof setTimeout> | undefined;
-
-function scheduleTick() {
-  clearTimeout(ticker);
-  ticker = undefined;
-  if (!timed.size) return;
-  const now = new Date();
-  // Every 30 seconds while any is under an hour old, then every minute.
-  const young = [...timed].some((message) => message.age(now) < 3_600_000);
-  ticker = setTimeout(() => {
-    const now = new Date();
-    for (const message of timed) message.tick(now);
-    scheduleTick();
-  }, young ? 30_000 : 60_000);
-}
-
-export type MessageIcons = Record<MessageAction | MessageFeedback | "copied" | "error" | "previous" | "next" | "file" | "close", string>;
-
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-
-export const defaultMessageIcons: MessageIcons = {
-  copy: icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
-  copied: icon('<path d="m5 12 5 5L20 7"/>'),
-  retry: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
-  edit: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
-  good: icon('<path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7a2 2 0 0 1-2 1.7H7V10l4-8a3 3 0 0 1 4 3.9Z"/>'),
-  bad: icon('<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.6 3H17v11l-4 8a3 3 0 0 1-4-3.9Z"/>'),
-  error: icon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'),
-  previous: icon('<path d="m15 18-6-6 6-6"/>'),
-  next: icon('<path d="m9 18 6-6-6-6"/>'),
-  file: icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>'),
-  close: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
-};
-
-/** Only these addresses may be shown as an attachment's image. */
-const safeImage = /^(?:https?:|blob:|data:image\/(?:png|jpe?g|gif|webp|avif);)/i;
-
-/** Only these addresses may be opened from a file attachment. */
-const safeLink = /^(?:https?:|blob:)/i;
-
-type Viewer = HTMLElement & { open: boolean };
-
-type Rendered = HTMLElement & { aiSource?: string };
+type Instance = ReturnType<typeof message>;
+type State = ReturnType<Instance["get"]>;
 
 /** Copies text, falling back to a hidden textarea where the Clipboard API is missing or refused. */
 export async function copyText(text: string): Promise<boolean> {
@@ -197,6 +168,24 @@ export async function copyText(text: string): Promise<boolean> {
     area.remove();
     return copied;
   }
+}
+
+/** Every connected message with a time, so one timer keeps them all current. */
+const timed = new Set<{ tick(now: Date): void; age(now: Date): number }>();
+let ticker: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleTick() {
+  clearTimeout(ticker);
+  ticker = undefined;
+  if (!timed.size) return;
+  const now = new Date();
+  // Every 30 seconds while any is under an hour old, then every minute.
+  const young = [...timed].some((clock) => clock.age(now) < 3_600_000);
+  ticker = setTimeout(() => {
+    const now = new Date();
+    for (const clock of timed) clock.tick(now);
+    scheduleTick();
+  }, young ? 30_000 : 60_000);
 }
 
 /** Turns `[1]` in text, outside code and links, into the citation for that number, when there is one. */
@@ -233,378 +222,162 @@ function dedent(text: string) {
   return lines.map((line) => line.slice(shared)).join("\n");
 }
 
-/**
- * `<ai-message>`: one message in a conversation. Renders Markdown safely, streams text in,
- * and offers Copy, Retry and Edit. See README.md beside this file.
- *
- * @customElement ai-message
- */
-export class AiMessageElement extends BaseElement {
-  static observedAttributes = ["from", "format", "streaming", "actions", "error", "feedback", "version", "versions", "time", "model"];
+const tag = <K extends keyof HTMLElementTagNameMap>(name: K, part: string) => {
+  const element = document.createElement(name);
+  element.dataset.part = part;
+  return element;
+};
 
-  #source = "";
-  #rendered = false;
-  #frame = 0;
-  #strings: MessageStrings = defaultMessageStrings;
-  #icons: MessageIcons = defaultMessageIcons;
-  #highlighter: Highlighter | null = highlight;
-  #feedback = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-  #observer = new MutationObserver((records) => this.#adopt(records));
-  #attachments: MessageAttachment[] = [];
-  #quotes: MessageQuote[] = [];
-  #objectUrls: string[] = [];
-  /** The images the viewer steps through: where each is in `attachments`, its name and address. */
-  #images: { index: number; name: string; url: string; button: HTMLButtonElement }[] = [];
-  #viewing = 0;
-  #viewer: Viewer | null = null;
-  #clock = { tick: (now: Date) => this.#renderMeta(now), age: (now: Date) => now.getTime() - (this.time?.getTime() ?? 0) };
+/** An icon button: a native button in a ui-sdk Button, so agents can press it, in a toolbar item. */
+function toolbarButton(name: string, label: string, svg: string) {
+  const item = document.createElement("ui-toolbar-button");
+  item.dataset.action = name;
+  const wrapper = document.createElement("ui-button");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.button = "icon";
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.innerHTML = svg;
+  wrapper.append(button);
+  item.append(wrapper);
+  return { item, wrapper, button };
+}
 
-  /** Who wrote it: "assistant" (the default) or "user". */
-  get from(): "assistant" | "user" {
-    return this.getAttribute("from") === "user" ? "user" : "assistant";
-  }
-  set from(value: "assistant" | "user") {
-    this.setAttribute("from", value);
-  }
+type Viewer = HTMLElement & { open: boolean };
+type Rendered = HTMLElement & { aiSource?: string };
+type Image = { index: number; name: string; url: string; button: HTMLButtonElement };
 
-  /** "markdown" or "text". Assistant messages default to Markdown, user messages to text. */
-  get format(): "markdown" | "text" {
-    const format = this.getAttribute("format");
-    if (format === "markdown" || format === "text") return format;
-    return this.from === "user" ? "text" : "markdown";
-  }
-  set format(value: "markdown" | "text") {
-    this.setAttribute("format", value);
-  }
+/** What a message's render remembers between runs. */
+type Memory = {
+  frame: number;
+  shownText: string | null;
+  bodyKey: string;
+  attachments: { list: MessageAttachment[]; key: string } | null;
+  objectUrls: string[];
+  images: Image[];
+  viewing: number;
+  viewer: Viewer | null;
+  errorKey: string | null;
+  metaKey: string | null;
+  actionsKey: string | null;
+  flashes: WeakMap<HTMLElement, ReturnType<typeof setTimeout>>;
+  clock: { tick(now: Date): void; age(now: Date): number };
+  observer: MutationObserver | null;
+  sourcesVersion: number;
+  /** The highlighter last rendered with, and how many there have been, so a new one renders again. */
+  highlighter: Highlighter | null | undefined;
+  highlighters: number;
+};
 
-  /** The message's source text. Setting it replaces the message. */
-  get text(): string {
-    return this.#source;
-  }
-  set text(value: string) {
-    this.#source = value ?? "";
-    this.#renderBody();
-  }
+/** The language its dates are written in: the nearest `lang`, or the browser's. */
+const langOf = (el: HTMLElement) => el.closest("[lang]")?.getAttribute("lang") || navigator.language;
 
-  /** Whether text is still streaming in. While it is, the actions hide and a caret shows. */
-  get streaming(): boolean {
-    return this.hasAttribute("streaming");
-  }
-  set streaming(value: boolean) {
-    this.toggleAttribute("streaming", value);
-  }
+/** Builds the message once, then keeps each part in line with the state. */
+function render(el: HTMLElement, instance: Instance) {
+  const memory = remember<Memory>(el, () => ({
+    frame: 0,
+    shownText: null,
+    bodyKey: "",
+    attachments: null,
+    objectUrls: [],
+    images: [],
+    viewing: 0,
+    viewer: null,
+    errorKey: null,
+    metaKey: null,
+    actionsKey: null,
+    flashes: new WeakMap(),
+    clock: { tick: () => {}, age: () => Infinity },
+    observer: null,
+    sourcesVersion: 0,
+    highlighter: undefined,
+    highlighters: 0,
+  }));
+  const api = instance.api;
 
-  /** The actions to offer, from "copy", "retry", "edit" and "feedback". */
-  get actions(): MessageActionName[] {
-    const value = this.getAttribute("actions");
-    const list = value === null ? (this.from === "user" ? "copy edit" : "copy retry") : value;
-    return list
-      .split(/\s+/)
-      .filter((action): action is MessageActionName => ["copy", "retry", "edit", "feedback"].includes(action));
-  }
-  set actions(value: MessageActionName[] | string) {
-    this.setAttribute("actions", Array.isArray(value) ? value.join(" ") : String(value));
-  }
-
-  /** Why the reply failed. Set it, even to "", to show the error; null clears it. */
-  get error(): string | null {
-    return this.getAttribute("error");
-  }
-  set error(value: string | null) {
-    if (value === null) this.removeAttribute("error");
-    else this.setAttribute("error", value);
-  }
-
-  /** The rating given with Good response or Bad response, or null. Shown when `actions` includes "feedback". */
-  get feedback(): MessageFeedback | null {
-    const value = this.getAttribute("feedback");
-    return value === "good" || value === "bad" ? value : null;
-  }
-  set feedback(value: MessageFeedback | null) {
-    if (value === null) this.removeAttribute("feedback");
-    else this.setAttribute("feedback", value);
-  }
-
-  /** How many versions of this reply there are, after Retry or Edit. From 2, arrows step between them. */
-  get versions(): number {
-    return Math.max(1, Math.floor(Number(this.getAttribute("versions")) || 1));
-  }
-  set versions(value: number) {
-    this.setAttribute("versions", String(value));
-  }
-
-  /** Which version is showing, counting from 1. */
-  get version(): number {
-    return Math.min(this.versions, Math.max(1, Math.floor(Number(this.getAttribute("version")) || this.versions)));
-  }
-  set version(value: number) {
-    this.setAttribute("version", String(value));
-  }
-
-  /** When it was sent, or null. Set a `Date` or an ISO time; it shows as "5 minutes ago", and keeps up. */
-  get time(): Date | null {
-    const value = this.getAttribute("time");
-    if (!value) return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-  set time(value: Date | string | number | null) {
-    const date = value === null || value === undefined || value === "" ? null : new Date(value);
-    if (!date || Number.isNaN(date.getTime())) this.removeAttribute("time");
-    else this.setAttribute("time", date.toISOString());
-  }
-
-  /** The model that wrote it, like "Sonnet 5.5", shown beside the time. Text only. */
-  get model(): string {
-    return this.getAttribute("model") ?? "";
-  }
-  set model(value: string | null) {
-    if (value) this.setAttribute("model", value);
-    else this.removeAttribute("model");
-  }
-
-  /** Words quoted from earlier in the conversation, shown above the message. */
-  get quotes(): MessageQuote[] {
-    return this.#quotes;
-  }
-  set quotes(value: MessageQuote[]) {
-    this.#quotes = (value ?? []).filter((quote) => quote?.text).map((quote) => ({ ...quote }));
-    if (!this.#rendered) return;
-    this.#renderQuotes();
-    this.#renderBody(true);
-  }
-
-  /** Files shown with the message, like the ones sent with a prompt. Images show as thumbnails. */
-  get attachments(): MessageAttachment[] {
-    return this.#attachments;
-  }
-  set attachments(value: MessageAttachment[]) {
-    this.#attachments = [...(value ?? [])];
-    if (this.#rendered) this.#renderAttachments();
-  }
-
-  get strings(): MessageStrings {
-    return this.#strings;
-  }
-  set strings(value: Partial<MessageStrings>) {
-    this.#strings = { ...defaultMessageStrings, ...value };
-    if (this.#rendered) this.#renderAll();
-  }
-
-  /**
-   * Colours code blocks. Defaults to the built-in highlighter; set your own `(code, language) => Node[] | null`,
-   * or null to show code plain.
-   */
-  get highlighter(): Highlighter | null {
-    return this.#highlighter;
-  }
-  set highlighter(value: Highlighter | null) {
-    this.#highlighter = value;
-    if (this.#rendered) this.#renderBody(true);
-  }
-
-  get icons(): MessageIcons {
-    return this.#icons;
-  }
-  set icons(value: Partial<MessageIcons>) {
-    this.#icons = { ...defaultMessageIcons, ...value };
-    if (this.#rendered) this.#renderActions();
-  }
-
-  /** Adds streamed text to the end. Renders at most once a frame. */
-  appendText(chunk: string) {
-    this.#source += chunk;
-    if (!this.#rendered) return;
-    if (this.#frame) return;
-    this.#frame = requestAnimationFrame(() => {
-      this.#frame = 0;
-      this.#renderBody();
-    });
-  }
-
-  /** Marks the message as finished: renders what's left and fires `messagecomplete`. */
-  done() {
-    this.streaming = false;
-  }
-
-  /** Marks the reply as failed: shows why, keeps what arrived, and ends streaming. */
-  fail(error = "") {
-    this.error = error;
-    this.done();
-  }
-
-  connectedCallback() {
-    // Back on the page: the time picks up where it was.
-    if (this.#rendered) return this.#renderMeta();
-    const slotted = [...this.children].filter((child): child is HTMLElement => child.hasAttribute("slot"));
+  if (!el.querySelector(":scope > [data-part='body']")) {
+    const slotted = [...el.children].filter((child): child is HTMLElement => child instanceof HTMLElement && child.hasAttribute("slot"));
     // Text written inside the element is its starting source.
-    if (!this.#source) {
-      const written = [...this.childNodes]
+    if (!api.getText()) {
+      const written = [...el.childNodes]
         .filter((node) => !(node instanceof HTMLElement && node.hasAttribute("slot")))
         .map((node) => node.textContent)
         .join("");
-      if (written.trim()) this.#source = dedent(written);
+      if (written.trim()) api.setText(dedent(written));
     }
-    this.replaceChildren();
-    const quotes = document.createElement("div");
-    quotes.dataset.part = "quotes";
-    const attachments = document.createElement("ul");
-    attachments.dataset.part = "attachments";
-    const body = document.createElement("div");
-    body.dataset.part = "body";
-    const error = document.createElement("div");
-    error.dataset.part = "error";
-    const meta = document.createElement("p");
-    meta.dataset.part = "meta";
-    const actions = document.createElement("div");
-    actions.dataset.part = "actions";
-    actions.setAttribute("role", "group");
-    const announcement = document.createElement("span");
-    announcement.dataset.part = "announcement";
-    announcement.setAttribute("role", "status");
-    this.append(
+    el.replaceChildren(
       ...slotted.filter((child) => child.slot === "header"),
-      quotes,
-      attachments,
-      body,
-      error,
+      tag("ul", "attachments"),
+      tag("div", "body"),
+      tag("div", "error"),
       ...slotted.filter((child) => child.slot === "footer"),
-      meta,
-      actions,
-      announcement,
+      tag("p", "meta"),
+      tag("ui-toolbar", "actions"),
     );
-    this.#rendered = true;
-    this.addEventListener("click", this.#onCodeCopy);
-    this.addEventListener("sourceschange", () => this.#renderBody(true));
-    this.#renderAll();
-    this.#observer.observe(this, { childList: true });
   }
 
-  disconnectedCallback() {
-    cancelAnimationFrame(this.#frame);
-    this.#frame = 0;
-    if (timed.delete(this.#clock)) scheduleTick();
-  }
+  const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope > [data-part='${name}']`)!;
 
-  /** Moves header and footer children added later into place. */
-  #adopt(records: MutationRecord[]) {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (!(node instanceof HTMLElement) || node.parentElement !== this) continue;
-        const body = this.querySelector(":scope > [data-part='quotes']");
-        const actions = this.querySelector(":scope > [data-part='meta']");
-        if (!body || !actions) continue;
-        const before = (other: Node) => Boolean(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-        // Moving a node records another mutation, so only move what is out of place.
-        if (node.slot === "header" && !before(body)) body.before(node);
-        else if (node.slot === "footer" && (before(body) || !before(actions))) actions.before(node);
+  // ---- The text ----
+
+  /** Re-renders only the blocks whose source changed, so earlier blocks keep focus and selection. */
+  const renderBody = (force: boolean) => {
+    cancelAnimationFrame(memory.frame);
+    memory.frame = 0;
+    const state = instance.get();
+    const body = part("body");
+    const source = state.text;
+    memory.shownText = source;
+    const s = state.strings;
+    const blocksOf = (text: string): MarkdownBlock[] =>
+      state.format === "markdown"
+        ? renderMarkdown(text, { copyLabel: s.copyCode, copyName: s.copyCodeName, highlight: state.highlighter })
+        : renderPlainText(text);
+    // Quotes go between the words, each where it was written, so they all look alike.
+    if (state.quotes.length) {
+      body.replaceChildren();
+      let position = 0;
+      const placed = state.quotes.map((quote, index) => ({ quote, index })).sort((a, b) => (a.quote.at ?? 0) - (b.quote.at ?? 0));
+      for (const { quote, index } of placed) {
+        const at = Math.min(Math.max(quote.at ?? 0, position), source.length);
+        for (const block of blocksOf(source.slice(position, at).trim())) body.append(block.node);
+        body.append(quoteElement(quote, index, s));
+        position = at;
       }
+      for (const block of blocksOf(source.slice(position).trim())) body.append(block.node);
+      return;
     }
-  }
-
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
-    if (previous === next || !this.#rendered) return;
-    if (name === "streaming") {
-      this.#renderBody();
-      this.#syncStreaming();
-      if (previous !== null && next === null) {
-        this.dispatchEvent(new CustomEvent("messagecomplete", { bubbles: true, composed: true }));
-      }
-    } else if (name === "error") {
-      this.#renderError();
-      if (next !== null) this.#say(this.#errorText());
-    } else if (name === "feedback") {
-      const group = this.querySelector<HTMLElement & { value: string[] }>("[data-part='feedback']");
-      if (group) group.value = this.feedback ? [this.feedback] : [];
-    } else if (name === "time" || name === "model") {
-      this.#renderMeta();
-    } else if (name === "version" || name === "versions") {
-      this.#renderActions();
-      this.#syncStreaming();
-    } else {
-      this.#renderAll();
+    const blocks = blocksOf(source);
+    const current = [...body.children] as Rendered[];
+    let keep = 0;
+    if (!force) {
+      while (keep < blocks.length && keep < current.length && current[keep].aiSource === blocks[keep].source) keep++;
     }
-  }
-
-  #renderAll() {
-    this.#renderQuotes();
-    this.#renderAttachments();
-    this.#renderBody(true);
-    this.#renderError();
-    this.#renderMeta();
-    this.#renderActions();
-    this.#syncStreaming();
-  }
-
-  /** The line with the model and how long ago it was sent. */
-  #renderMeta(now = new Date()) {
-    const line = this.querySelector<HTMLElement>(":scope > [data-part='meta']");
-    if (!line) return;
-    const at = this.time;
-    const model = this.model;
-    line.hidden = !at && !model;
-    const parts: Node[] = [];
-    if (model) {
-      const name = document.createElement("span");
-      name.dataset.part = "model";
-      name.textContent = model;
-      parts.push(name);
+    for (const stale of current.slice(keep)) stale.remove();
+    const sources = el.querySelector<HTMLElement & { api?: { citation?: (number: number) => HTMLElement | null } }>(":scope > ai-sources");
+    const citation = sources?.api?.citation;
+    for (const block of blocks.slice(keep)) {
+      (block.node as Rendered).aiSource = block.source;
+      if (typeof citation === "function") cite(block.node, (number) => citation(number));
+      body.append(block.node);
     }
-    if (at) {
-      const lang = this.closest("[lang]")?.getAttribute("lang") || navigator.language;
-      const time = document.createElement("time");
-      time.dataset.part = "time";
-      time.dateTime = at.toISOString();
-      time.title = this.#strings.fullTime(at, lang);
-      time.textContent = this.#strings.time(at, now, lang);
-      if (parts.length) parts.push(document.createTextNode(" · "));
-      parts.push(time);
-    }
-    line.replaceChildren(...parts);
-    const tracked = timed.has(this.#clock);
-    if (at && this.isConnected && !tracked) {
-      timed.add(this.#clock);
-      scheduleTick();
-    } else if (!at && tracked) {
-      timed.delete(this.#clock);
-      scheduleTick();
-    }
-  }
-
-  /** Each quote, as text: a button when it can take you to where it was said, else a quote block. */
-  #renderQuotes() {
-    const list = this.querySelector<HTMLElement>(":scope > [data-part='quotes']");
-    if (!list) return;
-    // Quotes between the words go in the text; the rest sit above it.
-    const above = this.#quotes.flatMap((quote, index) => (this.#inText(quote) ? [] : [this.#quoteElement(quote, index)]));
-    list.hidden = above.length === 0;
-    list.replaceChildren(...above);
-  }
-
-  /** Whether a quote goes between the message's words, rather than above them. */
-  #inText(_quote: MessageQuote) {
-    // Every quote goes in the message, in the order written, so they all look alike.
-    return true;
-  }
+  };
 
   /** One quote: a button that fires `quoteopen` when it has an `id`, else a quote block. Text only. */
-  #quoteElement(quote: MessageQuote, index: number) {
-    const s = this.#strings;
+  const quoteElement = (quote: MessageQuote, index: number, s: MessageStrings) => {
     const linked = quote.id !== undefined && quote.id !== "";
     const item = document.createElement(linked ? "button" : "blockquote");
     item.dataset.part = "quote";
     if (quote.from) item.dataset.from = quote.from;
-    const label = document.createElement("span");
-    label.dataset.part = "visually-hidden";
+    const label = tag("span", "visually-hidden");
     label.textContent = `${s.quoted} `;
-    const text = document.createElement("span");
-    text.dataset.part = "quote-text";
+    const text = tag("span", "quote-text");
     text.textContent = quote.text;
     item.append(label);
     // For words from a card, which one, like "Plan: Surprise party".
     if (quote.source) {
-      const source = document.createElement("span");
-      source.dataset.part = "quote-source";
+      const source = tag("span", "quote-source");
       source.textContent = quote.source;
       item.append(source);
     }
@@ -613,61 +386,96 @@ export class AiMessageElement extends BaseElement {
       item.type = "button";
       item.setAttribute("aria-label", [s.quoted, quote.source && `${quote.source}:`, quote.text].filter(Boolean).join(" "));
       item.title = s.goToQuote;
-      item.addEventListener("click", () => {
-        const detail: MessageQuoteOpenDetail = { quote: this.#quotes[index], index };
-        this.dispatchEvent(new CustomEvent("quoteopen", { detail, bubbles: true, composed: true, cancelable: true }));
-      });
+      item.addEventListener("click", (event) => api.openQuote(index, { event }));
     }
     return item;
-  }
+  };
 
-  #errorText() {
-    return this.error || this.#strings.error;
-  }
+  /** What decides how the text renders, besides the text itself. */
+  const bodyKeyOf = (state: State) => {
+    if (state.highlighter !== memory.highlighter) {
+      memory.highlighter = state.highlighter;
+      memory.highlighters++;
+    }
+    const s = state.strings;
+    return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
+  };
 
-  #renderError() {
-    const part = this.querySelector<HTMLElement>(":scope > [data-part='error']");
-    if (!part) return;
-    const failed = this.error !== null;
-    this.toggleAttribute("data-error", failed);
-    part.hidden = !failed;
-    if (!failed) return part.replaceChildren();
-    const mark = document.createElement("span");
-    mark.dataset.part = "error-icon";
-    mark.innerHTML = this.#icons.error;
+  // ---- The error ----
+
+  const renderError = (state: State) => {
+    const key = state.error === null ? "" : JSON.stringify([state.error, state.strings.error, state.icons.error]);
+    if (key === memory.errorKey) return;
+    memory.errorKey = key;
+    const error = part("error");
+    error.hidden = state.error === null;
+    if (state.error === null) return error.replaceChildren();
+    const mark = tag("span", "error-icon");
+    mark.innerHTML = state.icons.error;
     const text = document.createElement("span");
-    text.textContent = this.#errorText();
-    part.replaceChildren(mark, text);
-  }
+    text.textContent = state.error || state.strings.error;
+    error.replaceChildren(mark, text);
+  };
 
-  #renderAttachments() {
-    const list = this.querySelector<HTMLElement>(":scope > [data-part='attachments']");
-    if (!list) return;
+  // ---- The time and model ----
+
+  const renderMeta = (now = new Date()) => {
+    const state = instance.get();
+    const at = state.time;
+    const lang = langOf(el);
+    const words = at ? [state.strings.time(at, now, lang), state.strings.fullTime(at, lang), at.toISOString()] : [];
+    const key = JSON.stringify([state.model, ...words]);
+    if (key === memory.metaKey) return;
+    memory.metaKey = key;
+    const line = part("meta");
+    line.hidden = !at && !state.model;
+    const pieces: Node[] = [];
+    if (state.model) {
+      const name = tag("span", "model");
+      name.textContent = state.model;
+      pieces.push(name);
+    }
+    if (at) {
+      const time = tag("time", "time");
+      time.dateTime = words[2];
+      time.title = words[1];
+      time.textContent = words[0];
+      if (pieces.length) pieces.push(document.createTextNode(" · "));
+      pieces.push(time);
+    }
+    line.replaceChildren(...pieces);
+  };
+
+  // ---- Attachments and the image viewer ----
+
+  const renderAttachments = (state: State) => {
+    const s = state.strings;
+    const list = state.attachments;
+    const key = JSON.stringify([s.attachments, state.icons.file, ...list.map((file) => [file.name, file.type, file.size, s.viewImage(file.name), s.openFile(file.name), typeof file.size === "number" ? s.fileSize(file.size) : ""])]);
+    const same = memory.attachments && memory.attachments.key === key && memory.attachments.list.length === list.length && memory.attachments.list.every((file, index) => file === list[index]);
+    if (same) return;
+    memory.attachments = { list, key };
+    const holder = part("attachments");
     // The addresses are about to be revoked, so the viewer can't keep showing one.
-    if (this.#viewer?.open) this.#viewer.open = false;
-    for (const url of this.#objectUrls) URL.revokeObjectURL(url);
-    this.#objectUrls = [];
-    this.#images = [];
-    const s = this.#strings;
-    list.setAttribute("aria-label", s.attachments);
-    list.replaceChildren();
-    list.hidden = this.#attachments.length === 0;
-    this.#attachments.forEach((file, index) => {
-      const item = document.createElement("li");
-      item.dataset.part = "attachment";
-      const isFile = typeof File !== "undefined" && file instanceof File;
-      let url = isFile ? "" : ((file as { url?: string }).url ?? "");
-      const image = (file.type ?? "").startsWith("image/");
-      if (image && isFile && typeof URL.createObjectURL === "function") {
-        url = URL.createObjectURL(file);
-        this.#objectUrls.push(url);
-      }
-      if (image && safeImage.test(url)) {
+    if (memory.viewer?.open) memory.viewer.open = false;
+    for (const url of memory.objectUrls) URL.revokeObjectURL(url);
+    memory.objectUrls = [];
+    memory.images = [];
+    holder.setAttribute("aria-label", s.attachments);
+    holder.replaceChildren();
+    holder.hidden = list.length === 0;
+    list.forEach((file, index) => {
+      const item = tag("li", "attachment");
+      let url = isFile(file) ? "" : ((file as { url?: string }).url ?? "");
+      if (kindOf(file) === "image") {
+        if (isFile(file)) {
+          url = URL.createObjectURL(file);
+          memory.objectUrls.push(url);
+        }
         item.dataset.kind = "image";
-        const button = document.createElement("button");
-        const position = this.#images.push({ index, name: file.name, url, button }) - 1;
+        const button = tag("button", "attachment-open");
+        const position = memory.images.push({ index, name: file.name, url, button }) - 1;
         button.type = "button";
-        button.dataset.part = "attachment-open";
         button.setAttribute("aria-label", s.viewImage(file.name));
         button.title = file.name;
         const img = document.createElement("img");
@@ -676,64 +484,55 @@ export class AiMessageElement extends BaseElement {
         button.append(img);
         const opener = document.createElement("ui-button");
         opener.append(button);
-        opener.addEventListener("action", () => {
-          if (this.#opening(index, "image")) this.#view(position);
+        opener.addEventListener("action", (event) => {
+          if (api.openAttachment(index, { source: (event as CustomEvent<UiActionDetail>).detail.source })) view(position);
         });
         item.append(opener);
       } else {
         item.dataset.kind = "file";
-        const link = !image && !isFile && safeLink.test(url);
-        const holder = link ? document.createElement("a") : item;
-        const mark = document.createElement("span");
-        mark.dataset.part = "file-icon";
-        mark.innerHTML = this.#icons.file;
-        const name = document.createElement("span");
-        name.dataset.part = "file-name";
+        const image = (file.type ?? "").startsWith("image/");
+        const linked = !image && !isFile(file) && safeLink.test(url);
+        const holder = linked ? tag("a", "file-link") : item;
+        const mark = tag("span", "file-icon");
+        mark.innerHTML = state.icons.file;
+        const name = tag("span", "file-name");
         name.textContent = file.name;
         holder.append(mark, name);
         if (typeof file.size === "number") {
-          const size = document.createElement("span");
-          size.dataset.part = "file-size";
+          const size = tag("span", "file-size");
           size.textContent = s.fileSize(file.size);
           holder.append(size);
         }
         if (holder instanceof HTMLAnchorElement) {
-          holder.dataset.part = "file-link";
           holder.href = url;
           holder.target = "_blank";
           holder.rel = "noopener noreferrer";
           holder.setAttribute("aria-label", s.openFile(file.name));
           holder.title = s.openFile(file.name);
           holder.addEventListener("click", (event) => {
-            if (!this.#opening(index, "file")) event.preventDefault();
+            if (!api.openAttachment(index, { event })) event.preventDefault();
           });
           item.append(holder);
         }
       }
-      list.append(item);
+      holder.append(item);
     });
-  }
-
-  /** Fires `attachmentopen`, and says whether to go on. */
-  #opening(index: number, kind: "image" | "file") {
-    const detail: MessageAttachmentOpenDetail = { attachment: this.#attachments[index], index, kind };
-    return this.dispatchEvent(new CustomEvent("attachmentopen", { detail, bubbles: true, composed: true, cancelable: true }));
-  }
+  };
 
   /** Shows the image at `position` among the message's images, full size, over the page. */
-  #view(position: number) {
-    const viewer = (this.#viewer ??= this.#buildViewer());
-    this.#show(position);
+  const view = (position: number) => {
+    const viewer = (memory.viewer ??= buildViewer());
+    show(position);
     viewer.open = true;
-  }
+  };
 
-  #show(position: number) {
-    const viewer = this.#viewer;
-    const count = this.#images.length;
+  const show = (position: number) => {
+    const viewer = memory.viewer;
+    const count = memory.images.length;
     if (!viewer || !count) return;
-    this.#viewing = Math.min(Math.max(position, 0), count - 1);
-    const { name, url } = this.#images[this.#viewing];
-    const s = this.#strings;
+    memory.viewing = Math.min(Math.max(position, 0), count - 1);
+    const { name, url } = memory.images[memory.viewing];
+    const { strings: s, icons } = instance.get();
     const img = viewer.querySelector<HTMLImageElement>("[data-part='viewer-image']")!;
     img.src = url;
     img.alt = name;
@@ -741,36 +540,36 @@ export class AiMessageElement extends BaseElement {
     const many = count > 1;
     const where = viewer.querySelector<HTMLElement>("[data-part='viewer-position']")!;
     where.hidden = !many;
-    where.textContent = many ? s.imagePosition(this.#viewing + 1, count) : "";
-    for (const [part, label, disabled] of [
-      ["viewer-previous", s.previousImage, this.#viewing === 0],
-      ["viewer-next", s.nextImage, this.#viewing === count - 1],
+    where.textContent = many ? s.imagePosition(memory.viewing + 1, count) : "";
+    for (const [name, label, disabled] of [
+      ["viewer-previous", s.previousImage, memory.viewing === 0],
+      ["viewer-next", s.nextImage, memory.viewing === count - 1],
     ] as const) {
-      const button = viewer.querySelector<HTMLButtonElement>(`[data-part='${part}']`)!;
-      button.innerHTML = this.#icons[part === "viewer-previous" ? "previous" : "next"];
+      const button = viewer.querySelector<HTMLButtonElement>(`[data-part='${name}']`)!;
+      button.innerHTML = icons[name === "viewer-previous" ? "previous" : "next"];
       button.hidden = !many;
       button.closest("ui-button")!.toggleAttribute("disabled", disabled);
       button.setAttribute("aria-label", label);
       button.title = label;
     }
     const close = viewer.querySelector<HTMLButtonElement>("[data-part='viewer-close']")!;
-    close.innerHTML = this.#icons.close;
+    close.innerHTML = icons.close;
     close.setAttribute("aria-label", s.closeViewer);
     close.title = s.closeViewer;
-  }
+  };
 
   /** Moves to the previous or next image, keeping focus on the arrow pressed, or the other one at either end. */
-  #stepImage(by: -1 | 1, focus = false) {
-    const next = this.#viewing + by;
-    if (next < 0 || next >= this.#images.length) return;
-    this.#show(next);
+  const stepImage = (by: -1 | 1, focus = false) => {
+    const next = memory.viewing + by;
+    if (next < 0 || next >= memory.images.length) return;
+    show(next);
     if (!focus) return;
-    const atEnd = by < 0 ? next === 0 : next === this.#images.length - 1;
-    const part = (by < 0) !== atEnd ? "viewer-previous" : "viewer-next";
-    this.#viewer?.querySelector<HTMLButtonElement>(`[data-part='${part}']`)?.focus();
-  }
+    const atEnd = by < 0 ? next === 0 : next === memory.images.length - 1;
+    const name = (by < 0) !== atEnd ? "viewer-previous" : "viewer-next";
+    memory.viewer?.querySelector<HTMLButtonElement>(`[data-part='${name}']`)?.focus();
+  };
 
-  #buildViewer(): Viewer {
+  const buildViewer = (): Viewer => {
     const viewer = document.createElement("ui-dialog") as unknown as Viewer;
     viewer.dataset.part = "viewer";
     viewer.innerHTML = `
@@ -787,248 +586,272 @@ export class AiMessageElement extends BaseElement {
           <ui-button><button type="button" data-part="viewer-next" data-button="icon"></button></ui-button>
         </div>
       </ui-dialog-content>`;
-    viewer.querySelector("[data-part='viewer-previous']")!.closest("ui-button")!.addEventListener("action", () => this.#stepImage(-1, true));
-    viewer.querySelector("[data-part='viewer-next']")!.closest("ui-button")!.addEventListener("action", () => this.#stepImage(1, true));
+    viewer.querySelector("[data-part='viewer-previous']")!.closest("ui-button")!.addEventListener("action", () => stepImage(-1, true));
+    viewer.querySelector("[data-part='viewer-next']")!.closest("ui-button")!.addEventListener("action", () => stepImage(1, true));
     viewer.querySelector("[data-part='viewer-content']")!.addEventListener("keydown", (event) => {
       const key = (event as KeyboardEvent).key;
       if (key !== "ArrowLeft" && key !== "ArrowRight") return;
       event.preventDefault();
       // Left is back, except in right-to-left text, where it goes forward.
-      const rtl = getComputedStyle(this).direction === "rtl";
-      this.#stepImage((key === "ArrowLeft") !== rtl ? -1 : 1);
+      const rtl = getComputedStyle(el).direction === "rtl";
+      stepImage((key === "ArrowLeft") !== rtl ? -1 : 1);
     });
     // Back to the thumbnail of the image last shown, which may not be the one clicked.
     viewer.addEventListener("openchangecomplete", (event) => {
       if ((event as CustomEvent<{ value: boolean }>).detail.value) return;
-      const button = this.#images[this.#viewing]?.button;
+      const button = memory.images[memory.viewing]?.button;
       if (button?.isConnected) button.focus();
     });
-    this.append(viewer);
+    el.append(viewer);
     return viewer;
-  }
+  };
 
-  #say(text: string) {
-    const announcement = this.querySelector(":scope > [data-part='announcement']");
-    if (announcement) announcement.textContent = text;
-  }
-
-  /** Re-renders only the blocks whose source changed, so earlier blocks keep focus and selection. */
-  #renderBody(force = false) {
-    const body = this.querySelector<HTMLElement>(":scope > [data-part='body']");
-    if (!body) return;
-    cancelAnimationFrame(this.#frame);
-    this.#frame = 0;
-    const render = (source: string): MarkdownBlock[] =>
-      this.format === "markdown"
-        ? renderMarkdown(source, {
-            copyLabel: this.#strings.copyCode,
-            copyName: this.#strings.copyCodeName,
-            highlight: this.#highlighter,
-          })
-        : renderPlainText(source);
-    // Quotes between the words: the text in pieces, with each quote where it was written.
-    const between = this.#quotes.map((quote, index) => ({ quote, index })).filter(({ quote }) => this.#inText(quote));
-    if (between.length) {
-      body.replaceChildren();
-      let position = 0;
-      for (const { quote, index } of between.sort((a, b) => (a.quote.at ?? 0) - (b.quote.at ?? 0))) {
-        const at = Math.min(Math.max(quote.at ?? 0, position), this.#source.length);
-        for (const block of render(this.#source.slice(position, at).trim())) body.append(block.node);
-        body.append(this.#quoteElement(quote, index));
-        position = at;
-      }
-      for (const block of render(this.#source.slice(position).trim())) body.append(block.node);
-      return;
-    }
-    const blocks = render(this.#source);
-    const current = [...body.children] as Rendered[];
-    let keep = 0;
-    if (!force) {
-      while (keep < blocks.length && keep < current.length && current[keep].aiSource === blocks[keep].source) keep++;
-    }
-    for (const stale of current.slice(keep)) stale.remove();
-    const sources = this.querySelector<HTMLElement & { api?: { citation?: (number: number) => HTMLElement | null } }>(":scope > ai-sources");
-    for (const block of blocks.slice(keep)) {
-      (block.node as Rendered).aiSource = block.source;
-      const citation = sources?.api?.citation;
-      if (typeof citation === "function") cite(block.node, (number) => citation(number));
-      body.append(block.node);
-    }
-  }
-
-  #renderActions() {
-    const bar = this.querySelector<HTMLElement>(":scope > [data-part='actions']");
-    if (!bar) return;
-    const s = this.#strings;
-    bar.setAttribute("aria-label", s.actions);
-    bar.replaceChildren();
-    const versions = this.versions;
-    if (versions > 1) {
-      const version = this.version;
-      const pager = document.createElement("div");
-      pager.dataset.part = "versions";
-      pager.setAttribute("role", "group");
-      pager.setAttribute("aria-label", s.versionName(version, versions));
-      const count = document.createElement("span");
-      count.dataset.part = "version";
-      count.setAttribute("aria-hidden", "true");
-      count.textContent = s.version(version, versions);
-      pager.append(
-        this.#iconButton("previous", s.previousVersion, version <= 1, () => this.#step(version - 1, "previous")),
-        count,
-        this.#iconButton("next", s.nextVersion, version >= versions, () => this.#step(version + 1, "next")),
-      );
-      bar.append(pager);
-    }
-    for (const action of this.actions) {
-      if (action === "feedback") continue;
-      const wrapper = document.createElement("ui-button");
-      wrapper.dataset.action = action;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.button = "icon";
-      button.setAttribute("aria-label", s[action]);
-      button.title = s[action];
-      button.innerHTML = this.#icons[action];
-      wrapper.append(button);
-      wrapper.addEventListener("action", () => this.#act(action, button));
-      bar.append(wrapper);
-    }
-    if (this.#offersFeedback()) bar.append(this.#feedbackGroup());
-    bar.hidden = !this.#hasActions();
-  }
-
-  #offersFeedback() {
-    return this.actions.includes("feedback");
-  }
-
-  #hasActions() {
-    return this.actions.length > 0 || this.versions > 1;
-  }
-
-  #iconButton(name: "previous" | "next", label: string, disabled: boolean, press: () => void) {
-    const wrapper = document.createElement("ui-button");
-    wrapper.dataset.action = name;
-    wrapper.toggleAttribute("disabled", disabled);
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.button = "icon";
-    button.setAttribute("aria-label", label);
-    button.title = label;
-    button.innerHTML = this.#icons[name];
-    wrapper.append(button);
-    wrapper.addEventListener("action", press);
-    return wrapper;
-  }
-
-  #step(version: number, pressed: "previous" | "next") {
-    const detail: MessageVersionDetail = { version, versions: this.versions };
-    const proceed = this.dispatchEvent(
-      new CustomEvent("messageversion", { detail, bubbles: true, composed: true, cancelable: true }),
-    );
-    if (!proceed) return;
-    this.version = version;
-    // The pager is rebuilt, so focus the arrow that was pressed, or the other one once that end is reached.
-    const atEnd = pressed === "previous" ? version <= 1 : version >= this.versions;
-    const target = atEnd ? (pressed === "previous" ? "next" : "previous") : pressed;
-    this.querySelector<HTMLButtonElement>(`[data-action='${target}'] button`)?.focus();
-  }
-
-  #feedbackGroup() {
-    const s = this.#strings;
-    const group = document.createElement("ui-toggle-group") as HTMLElement & { value: string[] };
-    group.dataset.part = "feedback";
-    group.setAttribute("aria-label", s.feedback);
-    for (const value of ["good", "bad"] as const) {
-      const toggle = document.createElement("ui-toggle");
-      toggle.setAttribute("value", value);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.button = "icon";
-      button.setAttribute("aria-label", s[value]);
-      button.title = s[value];
-      button.innerHTML = this.#icons[value];
-      toggle.append(button);
-      group.append(toggle);
-    }
-    if (this.feedback) group.setAttribute("default-value", this.feedback);
-    group.addEventListener("valuechange", (event) => {
-      const value = (event as CustomEvent<{ value: string[] }>).detail.value;
-      const feedback = (value[0] as MessageFeedback | undefined) ?? null;
-      const detail: MessageFeedbackDetail = { feedback, text: this.#source };
-      const proceed = this.dispatchEvent(
-        new CustomEvent("messagefeedback", { detail, bubbles: true, composed: true, cancelable: true }),
-      );
-      if (!proceed) return event.preventDefault();
-      this.feedback = feedback;
-    });
-    return group;
-  }
-
-  #syncStreaming() {
-    const streaming = this.streaming;
-    if (streaming) this.setAttribute("aria-busy", "true");
-    else this.removeAttribute("aria-busy");
-    const bar = this.querySelector<HTMLElement>(":scope > [data-part='actions']");
-    if (bar) bar.hidden = streaming || !this.#hasActions();
-  }
-
-  async #act(action: MessageAction, button: HTMLButtonElement) {
-    const detail: MessageActionDetail = { action, text: this.#source };
-    const proceed = this.dispatchEvent(
-      new CustomEvent("messageaction", { detail, bubbles: true, composed: true, cancelable: true }),
-    );
-    if (!proceed || action !== "copy") return;
-    const copied = await copyText(this.#source);
-    this.#flash(button, copied ? this.#strings.copied : this.#strings.copyFailed, copied);
-  }
+  // ---- Actions ----
 
   /** Shows "Copied" on the button for a moment, and tells screen readers. */
-  #flash(button: HTMLButtonElement, message: string, copied: boolean) {
-    const announcement = this.querySelector(":scope > [data-part='announcement']");
-    if (announcement) announcement.textContent = message;
+  const flash = (button: HTMLButtonElement, words: string, copied: boolean, icon?: string) => {
+    api.say(words);
     const label = button.getAttribute("aria-label");
     const content = button.innerHTML;
-    if (button.dataset.part === "code-copy") button.textContent = message;
-    else if (copied) button.innerHTML = this.#icons.copied;
-    button.setAttribute("aria-label", message);
+    if (button.dataset.part === "code-copy") button.textContent = words;
+    else if (copied && icon) button.innerHTML = icon;
+    button.setAttribute("aria-label", words);
     button.toggleAttribute("data-copied", copied);
-    clearTimeout(this.#feedback.get(button));
-    this.#feedback.set(button, setTimeout(() => {
-      if (announcement) announcement.textContent = "";
-      if (!button.isConnected) return;
-      button.innerHTML = content;
-      if (label) button.setAttribute("aria-label", label);
-      else button.removeAttribute("aria-label");
-      button.removeAttribute("data-copied");
-    }, 2000));
-  }
+    clearTimeout(memory.flashes.get(button));
+    memory.flashes.set(
+      button,
+      setTimeout(() => {
+        if (!button.isConnected) return;
+        button.innerHTML = content;
+        if (label) button.setAttribute("aria-label", label);
+        else button.removeAttribute("aria-label");
+        button.removeAttribute("data-copied");
+      }, 2000),
+    );
+  };
 
-  #onCodeCopy = async (event: MouseEvent) => {
+  /** Reports the action, and copies the text for Copy unless a listener took it over. */
+  const act = async (action: MessageAction, button: HTMLButtonElement, source?: ChangeSource) => {
+    if (!api.act(action, { source }) || action !== "copy") return;
+    const { strings: s, icons, text } = instance.get();
+    const copied = await copyText(text);
+    flash(button, copied ? s.copied : s.copyFailed, copied, icons.copied);
+  };
+
+  /** What decides which buttons the toolbar has. The count and the rating change in place. */
+  const actionsKeyOf = (state: State) => {
+    const s = state.strings;
+    return JSON.stringify([state.actions, state.versions > 1, s.actions, s.copy, s.retry, s.edit, s.good, s.bad, s.feedback, s.previousVersion, s.nextVersion, state.icons]);
+  };
+
+  const buildActions = (state: State) => {
+    const s = state.strings;
+    const bar = part("actions");
+    bar.setAttribute("aria-label", s.actions);
+    bar.replaceChildren();
+    if (state.versions > 1) {
+      const pager = tag("ui-toolbar-group", "versions");
+      const count = tag("span", "version");
+      count.setAttribute("aria-hidden", "true");
+      const step = (by: -1 | 1) => (event: Event) =>
+        api.showVersion(versionOf(instance.get()) + by, { source: (event as CustomEvent<UiActionDetail>).detail.source, reason: by < 0 ? "previous-press" : "next-press" });
+      const previous = toolbarButton("previous", s.previousVersion, state.icons.previous);
+      previous.wrapper.addEventListener("action", step(-1));
+      const next = toolbarButton("next", s.nextVersion, state.icons.next);
+      next.wrapper.addEventListener("action", step(1));
+      pager.append(previous.item, count, next.item);
+      bar.append(pager);
+    }
+    for (const action of state.actions) {
+      if (action === "feedback") continue;
+      const { item, wrapper, button } = toolbarButton(action, s[action], state.icons[action]);
+      wrapper.addEventListener("action", (event) => void act(action, button, (event as CustomEvent<UiActionDetail>).detail.source));
+      bar.append(item);
+    }
+    if (state.actions.includes("feedback")) {
+      // A Toggle Group in a Toolbar joins its arrow keys, with no tab stop of its own.
+      const group = tag("ui-toggle-group", "feedback") as HTMLElement & { value: string[] };
+      group.setAttribute("aria-label", s.feedback);
+      for (const value of ["good", "bad"] as const) {
+        const toggle = document.createElement("ui-toggle");
+        toggle.setAttribute("value", value);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.button = "icon";
+        button.setAttribute("aria-label", s[value]);
+        button.title = s[value];
+        button.innerHTML = state.icons[value];
+        toggle.append(button);
+        group.append(toggle);
+      }
+      if (state.feedback) group.setAttribute("default-value", state.feedback);
+      group.addEventListener("valuechange", (event) => {
+        const { value, source } = (event as CustomEvent<{ value: string[]; source?: ChangeSource }>).detail;
+        const feedback = (value[0] as MessageFeedback | undefined) ?? null;
+        if (!api.rate(feedback, { source, reason: "toggle-press" })) event.preventDefault();
+      });
+      bar.append(group);
+    }
+  };
+
+  const syncActions = (state: State) => {
+    const key = actionsKeyOf(state);
+    if (key !== memory.actionsKey) {
+      memory.actionsKey = key;
+      buildActions(state);
+    }
+    const bar = part("actions");
+    const s = state.strings;
+    const pager = bar.querySelector<HTMLElement>(":scope > [data-part='versions']");
+    if (pager) {
+      const version = versionOf(state);
+      pager.setAttribute("aria-label", s.versionName(version, state.versions));
+      pager.querySelector("[data-part='version']")!.textContent = s.version(version, state.versions);
+      // At either end the arrow that can't go further stays focusable, and says it's disabled.
+      pager.querySelector("[data-action='previous']")!.toggleAttribute("disabled", version <= 1);
+      pager.querySelector("[data-action='next']")!.toggleAttribute("disabled", version >= state.versions);
+    }
+    const group = bar.querySelector<HTMLElement & { value: string[] }>(":scope > [data-part='feedback']");
+    if (group) {
+      const wanted = state.feedback ? [state.feedback] : [];
+      if (JSON.stringify(group.value ?? []) !== JSON.stringify(wanted)) group.value = wanted;
+    }
+    bar.hidden = state.streaming || (state.actions.length === 0 && state.versions <= 1);
+  };
+
+  // ---- Keeping it all in line ----
+
+  const sync = () => {
+    const state = instance.get();
+    const key = bodyKeyOf(state);
+    if (key !== memory.bodyKey) {
+      memory.bodyKey = key;
+      renderBody(true);
+    } else if (state.text !== memory.shownText) {
+      // Streamed text renders at most once a frame; anything else, like a new version, at once.
+      const appended = state.streaming && memory.shownText !== null && state.text.startsWith(memory.shownText);
+      if (!appended) renderBody(false);
+      else if (!memory.frame) memory.frame = requestAnimationFrame(() => renderBody(false));
+    }
+    renderAttachments(state);
+    renderError(state);
+    renderMeta();
+    syncActions(state);
+    // While it streams, what's left renders as soon as it ends.
+    if (!state.streaming && memory.frame) renderBody(false);
+
+    const tracked = timed.has(memory.clock);
+    if (state.time && !tracked) {
+      timed.add(memory.clock);
+      scheduleTick();
+    } else if (!state.time && tracked) {
+      timed.delete(memory.clock);
+      scheduleTick();
+    }
+  };
+
+  // A message taken off the page stops keeping up, and catches up once it's back.
+  memory.clock = {
+    tick: (now) => (el.isConnected ? renderMeta(now) : timed.delete(memory.clock)),
+    age: (now) => now.getTime() - (instance.get().time?.getTime() ?? 0),
+  };
+
+  // Header and footer children added later move into place.
+  const adopt = (records: MutationRecord[]) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof HTMLElement) || node.parentElement !== el) continue;
+        const first = el.querySelector(":scope > [data-part='attachments']");
+        const meta = el.querySelector(":scope > [data-part='meta']");
+        if (!first || !meta) continue;
+        const before = (other: Node) => Boolean(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+        // Moving a node records another mutation, so only move what is out of place.
+        if (node.slot === "header" && !before(first)) first.before(node);
+        else if (node.slot === "footer" && (before(first) || !before(meta))) meta.before(node);
+      }
+    }
+  };
+  memory.observer?.disconnect();
+  memory.observer = new MutationObserver(adopt);
+  memory.observer.observe(el, { childList: true });
+
+  const onCodeCopy = async (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("[data-part='code-copy']");
-    if (!button || !this.contains(button)) return;
+    if (!button || !el.contains(button)) return;
     const code = button.closest("[data-part='code-block']")?.querySelector("code")?.textContent ?? "";
     const copied = await copyText(code);
-    this.#flash(button, copied ? this.#strings.codeCopied : this.#strings.copyFailed, copied);
+    const s = instance.get().strings;
+    flash(button, copied ? s.codeCopied : s.copyFailed, copied);
+  };
+  // `<ai-sources>` in the footer changed, so the citations link again.
+  const onSources = () => {
+    memory.sourcesVersion++;
+    sync();
+  };
+  el.addEventListener("click", onCodeCopy);
+  el.addEventListener("sourceschange", onSources);
+
+  sync();
+  const unsubscribe = instance.subscribe(sync);
+  return () => {
+    unsubscribe();
+    memory.observer?.disconnect();
+    memory.observer = null;
+    el.removeEventListener("click", onCodeCopy);
+    el.removeEventListener("sourceschange", onSources);
+    // Off the page, the time stops; it catches up when it's back.
+    if (timed.delete(memory.clock)) scheduleTick();
+    memory.metaKey = null;
   };
 }
 
-/** The events this element fires, by name. */
-export type MessageEvents = {
-  messageaction: CustomEvent<MessageActionDetail>;
-  messagecomplete: CustomEvent<null>;
-  messagefeedback: CustomEvent<MessageFeedbackDetail>;
-  messageversion: CustomEvent<MessageVersionDetail>;
-  attachmentopen: CustomEvent<MessageAttachmentOpenDetail>;
-  quoteopen: CustomEvent<MessageQuoteOpenDetail>;
-};
+const parts = createParts(message, {
+  root: {
+    tag: "ai-message",
+    display: "block",
+    state: {
+      text: { get: (api) => api.getText(), set: (api, value) => api.setText(value as string) },
+      streaming: { get: (api) => api.isStreaming(), set: (api, value) => api.setStreaming(value as boolean) },
+      error: { get: (api) => api.getError(), set: (api, value) => api.setError(value as string | null) },
+      feedback: { get: (api) => api.getFeedback(), set: (api, value) => api.setFeedback(value as MessageFeedback | null) },
+      versions: { get: (api) => api.getVersions(), set: (api, value) => api.setVersions(value as number) },
+      version: { get: (api) => api.getVersion(), set: (api, value) => api.setVersion(value as number) },
+      time: { get: (api) => api.getTime(), set: (api, value) => api.setTime(value as Date | string | number | null) },
+    },
+    events: {
+      onAction: "messageaction",
+      onFeedback: "messagefeedback",
+      onVersion: "messageversion",
+      onAttachmentOpen: "attachmentopen",
+      onQuoteOpen: "quoteopen",
+      onComplete: "messagecomplete",
+    },
+    api: ["appendText", "done", "fail", "rate", "showVersion", "act"],
+    render: (el, instance) => render(el, instance),
+  },
+});
+
+/** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
+export const AiMessageElement = parts.Root as unknown as { new (): AiMessageElement; prototype: AiMessageElement } | undefined;
+
+// Streaming is the main thing a page does with a message, so these stay on the element as well as
+// on `api`: `reply.appendText(chunk)` and `reply.done()`, as the starters write them.
+if (AiMessageElement) {
+  for (const name of ["appendText", "done", "fail"] as const) {
+    Object.defineProperty(AiMessageElement.prototype, name, {
+      configurable: true,
+      writable: true,
+      value(this: AiMessageElement, ...args: unknown[]) {
+        return (this.api[name] as (...args: unknown[]) => unknown)(...args);
+      },
+    });
+  }
+}
 
 adoptStyles(styles);
-define("ai-message", AiMessageElement);
 
 declare global {
   interface HTMLElementTagNameMap {
     "ai-message": AiMessageElement;
   }
-  interface HTMLElementEventMap extends MessageEvents {}
 }

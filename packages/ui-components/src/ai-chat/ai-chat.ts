@@ -409,17 +409,6 @@ export class AiChatElement extends BaseElement {
 
     composer.addEventListener("promptsubmit", (event) => this.#submit(event.detail));
     composer.addEventListener("promptstop", () => this.stop());
-    transcript.addEventListener("messageaction", (event) => {
-      const message = event.target as AiMessageElement;
-      if (event.detail.action === "retry") this.#retryFrom(message);
-      else if (event.detail.action === "edit") {
-        this.composer.value = event.detail.text;
-        // Its quotes come back too.
-        const turn = this.#turns.find(({ element }) => element === message);
-        if (turn?.data.quotes?.length) this.composer.quotes = turn.data.quotes;
-        this.composer.focus();
-      }
-    });
     // Selected words in a message can be quoted into the box, and a quote takes you back to them.
     transcript.quotable = true;
     transcript.addEventListener("messagequote", (event) => {
@@ -427,17 +416,6 @@ export class AiChatElement extends BaseElement {
       const { text, from, source, message } = event.detail.value;
       const index = this.#turns.findIndex(({ element }) => element === message);
       this.composer.addQuote({ text, from, ...(source ? { source } : {}), ...(index >= 0 ? { id: String(index) } : {}) });
-    });
-    transcript.addEventListener("quoteopen", (event) => {
-      const turn = this.#turns[Number(event.detail.quote.id)];
-      if (!turn || !turn.element.isConnected) return;
-      this.#highlight(turn.element);
-    });
-    transcript.addEventListener("messagefeedback", (event) => {
-      const turn = this.#turns.find(({ element }) => element === event.target);
-      if (!turn) return;
-      turn.data.feedback = event.detail.feedback ?? undefined;
-      queueMicrotask(() => this.#changed());
     });
 
     const saved = this.#pending;
@@ -798,6 +776,28 @@ export class AiChatElement extends BaseElement {
     if (data.role === "assistant") element.setAttribute("actions", this.actions);
     if (data.createdAt) element.time = data.createdAt;
     if (data.model) element.model = data.model;
+    // A message's events don't bubble, so each one the chat makes is listened to here.
+    element.addEventListener("messageaction", (event) => {
+      if (event.detail.value === "retry") this.#retryFrom(element);
+      else if (event.detail.value === "edit") {
+        this.composer.value = element.text;
+        // Its quotes come back too.
+        const turn = this.#turns.find((other) => other.element === element);
+        if (turn?.data.quotes?.length) this.composer.quotes = turn.data.quotes;
+        this.composer.focus();
+      }
+    });
+    element.addEventListener("quoteopen", (event) => {
+      const turn = this.#turns[Number(event.detail.value.quote.id)];
+      if (!turn || !turn.element.isConnected) return;
+      this.#highlight(turn.element);
+    });
+    element.addEventListener("messagefeedback", (event) => {
+      const turn = this.#turns.find((other) => other.element === element);
+      if (!turn) return;
+      turn.data.feedback = event.detail.value ?? undefined;
+      queueMicrotask(() => this.#changed());
+    });
     return element;
   }
 
