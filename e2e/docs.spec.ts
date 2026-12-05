@@ -143,9 +143,29 @@ test("the syntax example colours every language, and colouring can be turned off
   await expect(blocks).toHaveCount(6);
   for (const block of await blocks.all()) await expect(block.locator("[data-token]").first()).toBeAttached();
 
-  await section.getByRole("button", { name: "Colouring on" }).click();
+  // A ui-sdk Toggle: its name stays "Colouring", and it says whether it's pressed.
+  const colouring = section.getByRole("button", { name: "Colouring" });
+  await expect(colouring).toHaveAttribute("aria-pressed", "true");
+  await colouring.click();
   await expect(section.locator(".syntax-sample [data-token]")).toHaveCount(0);
-  await expect(section.getByRole("button", { name: "Colouring off" })).toHaveAttribute("aria-pressed", "false");
+  await expect(colouring).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press("Space");
+  await expect(colouring).toHaveAttribute("aria-pressed", "true");
+  await expect(section.locator(".syntax-sample [data-token]").first()).toBeAttached();
+});
+
+test("the page's own controls are ui-sdk parts, as the components' are", async ({ page }) => {
+  for (const name of ["Stream it again", "Run them again", "Add a long reply"]) {
+    await expect(page.getByRole("button", { name })).toHaveAttribute("data-slot", "button");
+  }
+  // Reset demo hides until something in its demo is answered or decided.
+  const resets = page.locator(".reset-demo");
+  await expect(resets).toHaveCount(4);
+  for (const reset of await resets.all()) await expect(reset).toHaveAttribute("data-slot", "button");
+  await expect(page.getByRole("button", { name: "Colouring" })).toHaveAttribute("data-slot", "toggle");
+  const markdown = page.getByRole("checkbox", { name: "Markdown quotes" });
+  await expect(markdown).toHaveAttribute("data-slot", "checkbox");
+  await expect(markdown).toHaveAttribute("aria-checked", "false");
 });
 
 test("the chat list example adds a chat and logs its events", async ({ page }) => {
