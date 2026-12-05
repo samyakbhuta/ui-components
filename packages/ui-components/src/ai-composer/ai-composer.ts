@@ -11,6 +11,7 @@ import { textFieldAdapter } from "@ui-sdk/web/trigger-menu";
 import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
 import styles from "./ai-composer.css?inline";
 import {
   choiceOf,
@@ -303,9 +304,9 @@ function markup(state: ComposerState, id: string) {
       <div data-part="start">
         ${
           state.attachments
-            ? `<ui-file-input-trigger>
-                <button type="button" data-part="attach" data-button="icon" aria-label="${escape(s.attach)}" title="${escape(s.attach)}">${state.icons.attach}</button>
-              </ui-file-input-trigger>`
+            ? tooltipMarkup(
+                `<ui-file-input-trigger><button type="button" data-part="attach" data-button="icon" aria-label="${escape(s.attach)}">${state.icons.attach}</button></ui-file-input-trigger>`,
+              )
             : ""
         }
         ${modes}
@@ -315,15 +316,15 @@ function markup(state: ComposerState, id: string) {
         ${select("thinking", s.thinking)}
         ${
           voice
-            ? `<ui-toggle data-part="voice" data-agent-hidden${speechOf(state).supported ? "" : " disabled"}>
-                <button type="button" data-button="icon" aria-label="${escape(s.voice)}"></button>
-              </ui-toggle>`
+            ? tooltipMarkup(
+                `<ui-toggle data-part="voice" data-agent-hidden focusable-when-disabled${speechOf(state).supported ? "" : " disabled"}><button type="button" data-button="icon" aria-label="${escape(s.voice)}"></button></ui-toggle>`,
+              )
             : ""
         }
         <span data-part="counter" id="${id}-counter" hidden></span>
-        <ui-button data-part="send" disabled focusable-when-disabled>
-          <button type="button" data-button="icon" data-part="send-button"></button>
-        </ui-button>
+        ${tooltipMarkup(
+          `<ui-button data-part="send" disabled focusable-when-disabled><button type="button" data-button="icon" data-part="send-button"></button></ui-button>`,
+        )}
       </div>
     </div>`;
 
@@ -372,6 +373,8 @@ function render(el: HTMLElement, instance: Instance) {
   const fileInput = () => find<HTMLElementTagNameMap["ui-file-input"]>(":scope > ui-file-input");
   const control = (part: ComposerChoice) => find<Control>(`:scope [data-part='${part}']`);
 
+  // Voice and Send sit inside their tooltips.
+  const builtInEnd = ":scope :is([data-part='voice'], [data-part='counter'], [data-part='send'])";
   /** Moves a `slot`ted child into its place in the bar or footer. */
   const place = (child: HTMLElement) => {
     const region =
@@ -379,7 +382,7 @@ function render(el: HTMLElement, instance: Instance) {
     if (!region) return;
     if (child.slot === "footer") find("[data-part='hint']")?.remove();
     if (child.slot === "end") {
-      const builtIn = [...region.children].find((other) => ["voice", "counter", "send"].includes((other as HTMLElement).dataset.part ?? ""));
+      const builtIn = [...region.children].find((other) => other.matches(builtInEnd) || other.querySelector(builtInEnd));
       region.insertBefore(child, builtIn ?? null);
     } else region.append(child);
   };
@@ -543,7 +546,11 @@ function render(el: HTMLElement, instance: Instance) {
       if (part.kind === "text" && note && note.value !== part.text) note.value = part.text;
     });
     for (const note of list.querySelectorAll<HTMLTextAreaElement>("[data-part='note']")) note.disabled = state.disabled;
-    for (const remove of list.querySelectorAll("[data-part='quote-remove']")) remove.closest("ui-button")?.toggleAttribute("disabled", state.disabled);
+    for (const remove of list.querySelectorAll("[data-part='quote-remove']")) {
+      const button = remove.closest("ui-button")!;
+      if (!state.disabled) button.removeAttribute("disabled");
+      else afterTipBinds(remove, () => button.toggleAttribute("disabled", memory.instance.get().disabled));
+    }
   };
 
   const quoteItem = (quote: ComposerQuote, index: number, s: ComposerStrings) => {
@@ -565,7 +572,6 @@ function render(el: HTMLElement, instance: Instance) {
     remove.type = "button";
     remove.dataset.part = "quote-remove";
     remove.setAttribute("aria-label", s.removeQuote(quote.text));
-    remove.title = s.removeQuote(quote.text);
     remove.textContent = "×";
     const removeButton = document.createElement("ui-button");
     removeButton.append(remove);
@@ -573,7 +579,9 @@ function render(el: HTMLElement, instance: Instance) {
       live().removeQuote(index, { source: (event as CustomEvent<UiActionDetail>).detail.source });
       view.focus();
     });
-    item.append(words, removeButton);
+    const tooltip = withTooltip(removeButton);
+    showTip(remove);
+    item.append(words, tooltip);
     return item;
   };
 
@@ -666,11 +674,18 @@ function render(el: HTMLElement, instance: Instance) {
       find<HTMLElementTagNameMap["ui-trigger-menu"]>(":scope [data-part='menu']")!.triggers = definitions;
     }
 
-    // Locked or not.
+    // Locked or not. A locked File Input disables Attach, which waits for its tooltip.
     field.disabled = state.disabled;
-    for (const selector of ["ui-file-input", "[data-part='mode']", "[data-part='model']", "[data-part='thinking']"]) {
+    for (const selector of ["[data-part='mode']", "[data-part='model']", "[data-part='thinking']"]) {
       const part = find<HTMLElement & { disabled: boolean }>(`:scope ${selector}`);
       if (part) part.disabled = state.disabled;
+    }
+    const files = find<HTMLElementTagNameMap["ui-file-input"]>(":scope ui-file-input");
+    const attach = find(":scope [data-part='attach']");
+    if (files && attach) {
+      showTip(attach);
+      if (!state.disabled) files.disabled = false;
+      else afterTipBinds(attach, () => (files.disabled = memory.instance.get().disabled));
     }
 
     // Voice input: the button shows Stop while it listens.
@@ -684,7 +699,7 @@ function render(el: HTMLElement, instance: Instance) {
         button.innerHTML = icon;
         button.dataset.icon = state.listening ? "stop" : "voice";
       }
-      button.title = state.listening ? s.stopVoice : speechOf(state).supported ? s.voice : s.voiceUnsupported;
+      showTip(button, state.listening ? s.stopVoice : speechOf(state).supported ? s.voice : s.voiceUnsupported);
     }
 
     syncQuotes(state);
@@ -716,7 +731,7 @@ function render(el: HTMLElement, instance: Instance) {
       button.setAttribute("aria-label", name);
       button.innerHTML = state.busy ? state.icons.stop : state.icons.send;
     }
-    button.title = state.busy ? name : empty ? s.sendDisabled : name;
+    showTip(button, state.busy || !empty ? name : s.sendDisabled);
     button.toggleAttribute("data-busy", state.busy);
   };
   memory.sync = sync;

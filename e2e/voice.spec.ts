@@ -47,7 +47,8 @@ test("while listening, the mic is a red Stop, the box says to speak, and words s
 
   await expect(composer).toHaveAttribute("listening", "");
   await expect(voice).toHaveAttribute("aria-pressed", "true");
-  await expect(voice).toHaveAttribute("title", "Stop voice input");
+  // Its tooltip says what a press does now, beside its name.
+  await expect(voice).toHaveAccessibleDescription("Stop voice input");
   await expect(box).toHaveAttribute("placeholder", "Listening… speak now");
   await expect(composer.locator("[data-part='status']")).toHaveText("Listening…");
 
@@ -60,7 +61,7 @@ test("while listening, the mic is a red Stop, the box says to speak, and words s
 
   await voice.click();
   await expect(composer).not.toHaveAttribute("listening", "");
-  await expect(voice).toHaveAttribute("title", "Voice input");
+  await expect(voice).toHaveAccessibleDescription("");
   await expect(box).toHaveAttribute("placeholder", /^(?!Listening)/);
   await expect(composer.locator("[data-part='status']")).toHaveText("");
   await expect(box).toHaveValue("Plan a trip to Goa.");

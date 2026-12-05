@@ -67,7 +67,7 @@ composer.commands = [{ value: "summarize", label: "summarize" }];
 composer.references = ["README.md", "package.json"];
 ```
 
-Setting a list to `[]` takes its control away again. If the browser can't recognize speech, the voice button shows greyed out, with a tooltip that says why. Use `voice="hide"` to leave it out instead.
+Setting a list to `[]` takes its control away again. If the browser can't recognize speech, the voice button shows greyed out, with a tooltip that says why; it stays in the tab order, marked `aria-disabled`, so the tooltip shows from the keyboard too. Use `voice="hide"` to leave it out instead.
 
 ### While voice input listens
 
@@ -301,7 +301,8 @@ Input methods for Chinese, Japanese and Korean are left alone: Enter that confir
 - The composer is a `group` named by `label`, and the prompt has the same name.
 - On a small touch screen, Model and Thinking open as a sheet from the bottom of the screen (ui-sdk's `presentation="auto"`), with rows at least 44px tall. A swipe down closes it. Elsewhere they open as a list beside the button.
 - Every button has a name from `strings`; the icons are hidden from screen readers.
-- Send stays in the tab order while there's nothing to send, marked `aria-disabled`, with a tooltip that says why.
+- Attach, Voice, Send and each quote's × show their name in a ui-sdk Tooltip on hover and on keyboard focus, which gives the button its name, so it isn't heard twice. Where the tooltip says something else, like why Send can't send yet or "Stop voice input" while listening, it describes the button instead, beside its name.
+- Send stays in the tab order while there's nothing to send, marked `aria-disabled`, with a tooltip that says why. So does Voice where speech isn't supported.
 - Voice status ("Listening…", or why listening stopped), rejected files and the character limit show under the box, and are announced through ui-sdk's shared polite live region. While listening, the mic button is still named "Voice input" and reports `aria-pressed="true"`, so screen readers hear "Voice input, pressed"; pressing it again stops. The suggestions announce how many results there are.
 - Quote cards are a list named "Quoted". Each × is named "Remove quote:" and the start of the quote; removing one moves focus back to the box. "Quote added" is announced.
 - Mode is a radio group; Model and Thinking are select menus. All of them work by keyboard.

@@ -44,6 +44,12 @@ const everything = (composer: AiComposerElement) => {
 
 const disabled = (element: Element) => element.hasAttribute("disabled") || element.getAttribute("aria-disabled") === "true";
 
+/** What a button's tooltip says: as its name, or as a description beside its name. */
+const tip = (button: Element) => {
+  const read = (attribute: string) => button.getAttribute(attribute)?.split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
+  return { name: read("aria-labelledby"), description: read("aria-describedby") };
+};
+
 test("with no options it is only a prompt box and a Send button", async () => {
   const { composer, prompt, send } = await mount();
 
@@ -78,7 +84,9 @@ test("voice is greyed out where speech isn't supported, or left out with voice=\
   const shown = await mount("<ai-composer voice></ai-composer>");
   const voice = within(shown.composer).getByRole("button", { name: "Voice input" });
   expect(disabled(voice)).toBe(true);
-  expect(voice.title).toBe("Voice input isn't supported in this browser");
+  // It stays in the tab order, so keyboard users reach the tooltip that says why.
+  expect(voice.hasAttribute("disabled")).toBe(false);
+  expect(tip(voice)).toEqual({ name: undefined, description: "Voice input isn't supported in this browser" });
 
   const hidden = await mount('<ai-composer voice="hide"></ai-composer>');
   expect(within(hidden.composer).queryByRole("button", { name: "Voice input" })).toBeNull();
@@ -122,6 +130,30 @@ test("options can be disabled and carry descriptions", async () => {
   expect(composer.querySelector("[data-part='option-description']")!.textContent).toBe("Fastest");
   expect(within(composer).getByRole("combobox", { name: "Model" }).textContent).toContain("Haiku");
   expect(within(composer).getByRole("combobox", { name: "Model" }).textContent).not.toContain("Fastest");
+});
+
+test("icon buttons show their names in tooltips, and Send's says why there's nothing to send", async () => {
+  speech.SpeechRecognition = class {};
+  const { composer, send } = await mount("<ai-composer attachments voice></ai-composer>");
+  expect(tip(within(composer).getByRole("button", { name: "Attach files" }))).toEqual({ name: "Attach files", description: undefined });
+  expect(tip(within(composer).getByRole("button", { name: "Voice input" }))).toEqual({ name: "Voice input", description: undefined });
+  expect(tip(send())).toEqual({ name: undefined, description: "Type a prompt or attach a file to send" });
+
+  composer.value = "Hello";
+  await settle();
+  expect(tip(send())).toEqual({ name: "Send message", description: undefined });
+  composer.busy = true;
+  await settle();
+  expect(tip(send())).toEqual({ name: "Stop", description: undefined });
+
+  composer.api.addQuote("Custom elements upgrade in place");
+  await settle();
+  expect(tip(within(composer).getByRole("button", { name: "Remove quote: Custom elements upgrade in place" }))).toEqual({
+    name: "Remove quote: Custom elements upgrade in place",
+    description: undefined,
+  });
+  // A title would show on hover only, and twice beside the tooltip.
+  expect(composer.querySelector("[title]")).toBeNull();
 });
 
 test("Send fires promptsubmit with the settings and empties the box", async () => {
@@ -190,6 +222,25 @@ test("while busy, Send becomes Stop, fires promptstop and nothing is sent", asyn
   expect(sent.map((detail) => detail.text)).toEqual(["next question"]);
 });
 
+test("a composer that starts disabled locks Attach and quotes only once their tooltips have bound", async () => {
+  // ui-sdk warns about a tooltip whose button is already disabled when it binds. Tests turn ui-sdk's
+  // warnings into errors, which would land outside any test, so this one watches for it instead.
+  globalThis.__UI_SDK_STRICT__ = false;
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const { composer } = await mount("<ai-composer attachments disabled></ai-composer>", (composer) => {
+      composer.quotes = [{ text: "Custom elements upgrade in place" }];
+    });
+    await settle();
+    expect(warn.mock.calls.filter(([message]) => String(message).includes("disabled button"))).toEqual([]);
+    expect(within(composer).getByRole("button", { name: "Attach files" }).hasAttribute("disabled")).toBe(true);
+    expect(composer.querySelector("[data-part='quote-remove']")!.hasAttribute("disabled")).toBe(true);
+  } finally {
+    warn.mockRestore();
+    globalThis.__UI_SDK_STRICT__ = true;
+  }
+});
+
 test("disabled locks every control", async () => {
   speech.SpeechRecognition = class {};
   const { composer, prompt, send } = await mount("<ai-composer attachments voice disabled></ai-composer>", everything);
@@ -228,8 +279,9 @@ test("every word can be replaced, for labels and translation", async () => {
 });
 
 test("slotted children go to the start or end of the bar, or replace the hint", async () => {
+  speech.SpeechRecognition = class {};
   const { composer } = await mount(`
-    <ai-composer attachments>
+    <ai-composer attachments voice>
       <button slot="start" type="button">Web search</button>
       <button slot="end" type="button">Tools</button>
       <small slot="footer">AI can make mistakes.</small>
@@ -238,7 +290,9 @@ test("slotted children go to the start or end of the bar, or replace the hint", 
   const start = composer.querySelector("[data-part='start']")!;
   const end = composer.querySelector("[data-part='end']")!;
   expect(start.lastElementChild!.textContent).toBe("Web search");
-  expect([...end.children].map((child) => child.textContent!.trim() || child.getAttribute("data-part"))).toEqual(["Tools", "counter", "send"]);
+  // Voice and Send sit inside their tooltips.
+  const part = (child: Element) => (child.matches("[data-part]") ? child : child.querySelector("[data-part]"))?.getAttribute("data-part") ?? child.textContent!.trim();
+  expect([...end.children].map(part)).toEqual(["Tools", "voice", "counter", "send"]);
   expect(composer.querySelector("[data-part='footer']")!.textContent).toContain("AI can make mistakes.");
   expect(composer.querySelector("[data-part='hint']")).toBeNull();
 
@@ -394,7 +448,7 @@ test("while listening, the button is a red Stop, the box says to speak, and word
 
   expect(composer.hasAttribute("listening")).toBe(true);
   expect(voice.getAttribute("aria-pressed")).toBe("true");
-  expect(voice.title).toBe("Stop voice input");
+  expect(tip(voice)).toEqual({ name: undefined, description: "Stop voice input" });
   expect(voice.innerHTML).not.toBe(icon);
   expect(prompt.placeholder).toBe("Listening… speak now");
 
@@ -420,7 +474,7 @@ test("while listening, the button is a red Stop, the box says to speak, and word
   // Words still being heard when it stopped stay.
   expect(prompt.value).toBe("Forecast: tomorrow");
   expect(composer.hasAttribute("listening")).toBe(false);
-  expect(voice.title).toBe("Voice input");
+  expect(tip(voice)).toEqual({ name: "Voice input", description: undefined });
   expect(voice.innerHTML).toBe(icon);
   expect(prompt.placeholder).toBe("Ask anything…");
 });

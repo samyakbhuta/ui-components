@@ -1,10 +1,12 @@
-import { contrastRatio, expect, skipThinking, test, waitForReply } from "./fixtures";
+import { contrastRatio, examplesSettled, expect, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
 test.describe("on the docs page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/experiments/ai-composer.html");
+    // The examples above stream in and push these down, which would move a citation from under the pointer.
+    await examplesSettled(page);
   });
 
   test("citations link to their sources and preview them on hover and keyboard focus", async ({ page }) => {

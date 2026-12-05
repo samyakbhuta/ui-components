@@ -7,6 +7,7 @@ import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { createConfirm } from "@ui-sdk/web/alert-dialog";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { showTip, tooltipMarkup } from "../tooltip.ts";
 import {
   chatList,
   type ChatListAction,
@@ -313,15 +314,13 @@ function render(el: HTMLElement, instance: Instance) {
       const menu = tag("ui-menu", "menu");
       menu.setAttribute("presentation", "auto");
       menu.innerHTML = `
-        <ui-menu-trigger>
-          <button type="button" data-part="options">${icons.options}</button>
-        </ui-menu-trigger>
+        ${tooltipMarkup(`<ui-menu-trigger><button type="button" data-part="options">${icons.options}</button></ui-menu-trigger>`)}
         <ui-menu-content data-part="popup">
           ${actions.map((action) => `<ui-menu-item value="${action}" data-action="${action}"></ui-menu-item>`).join("")}
         </ui-menu-content>`;
       const options = menu.querySelector("[data-part='options']")!;
       options.setAttribute("aria-label", s.options(title));
-      options.setAttribute("title", s.options(title));
+      showTip(options);
       for (const action of actions) menu.querySelector(`[data-action="${action}"]`)!.textContent = s[action];
       menu.addEventListener("action", (event) => {
         const { value: action, source } = (event as CustomEvent<{ value: ChatListAction; source?: ChangeSource }>).detail;

@@ -1,5 +1,6 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/drawer";
+import "@ui-sdk/web/tooltip";
 import "@samyakbhuta/ui-components/ai-chat-list";
 import "@samyakbhuta/ui-components/ai-composer";
 import "@samyakbhuta/ui-components/ai-message";
@@ -399,6 +400,10 @@ type Options = {
   store?: ChatStore;
 };
 
+// The tooltip names the button; agents read the button's own aria-label and skip the tooltip.
+const tooltip = (control: string, name: string) =>
+  `<ui-tooltip type="label"><ui-tooltip-trigger>${control}</ui-tooltip-trigger><ui-tooltip-content class="header-tooltip" data-agent-hidden>${name}</ui-tooltip-content></ui-tooltip>`;
+
 /** Mounts the chat page. Returns a function that removes its page-wide listeners. */
 export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatStore() }: Options = {}) {
   root.innerHTML = `
@@ -407,9 +412,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       <div class="chat-shell">
         <header class="chat-header">
           <ui-drawer class="chats-drawer" side="start">
-            <ui-drawer-trigger>
-              <button type="button" class="header-button" aria-label="Chats" title="Chats">${icons.chats}</button>
-            </ui-drawer-trigger>
+            ${tooltip(`<ui-drawer-trigger><button type="button" class="header-button" aria-label="Chats">${icons.chats}</button></ui-drawer-trigger>`, "Chats")}
             <ui-drawer-backdrop class="drawer-backdrop" hidden></ui-drawer-backdrop>
             <ui-drawer-content class="drawer-sheet" hidden>
               <div class="drawer-header">
@@ -425,12 +428,11 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           <a class="back" href="/showcase.html">← Showcase</a>
           <h1 class="chat-title">New chat</h1>
           <div class="header-actions">
-            <ui-button class="export-chat" disabled>
-              <button type="button" class="header-button" aria-label="Export as Markdown" title="Export as Markdown">${icons.download}</button>
-            </ui-button>
-            <ui-button class="header-new-chat">
-              <button type="button" class="header-button" aria-label="Start a new chat" title="New chat">${icons.newChat}</button>
-            </ui-button>
+            ${tooltip(
+              `<ui-button class="export-chat" disabled focusable-when-disabled><button type="button" class="header-button" aria-label="Export as Markdown">${icons.download}</button></ui-button>`,
+              "Export as Markdown",
+            )}
+            ${tooltip(`<ui-button class="header-new-chat"><button type="button" class="header-button" aria-label="Start a new chat">${icons.newChat}</button></ui-button>`, "Start a new chat")}
           </div>
         </header>
         <ai-transcript class="transcript" quotable for="chat-composer">
