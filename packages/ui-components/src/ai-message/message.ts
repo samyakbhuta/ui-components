@@ -61,6 +61,8 @@ export type MessageStrings = {
   fileSize: (bytes: number) => string;
   viewImage: (name: string) => string;
   openFile: (name: string) => string;
+  /** The image viewer's carousel of images, said by screen readers. */
+  images: string;
   previousImage: string;
   nextImage: string;
   imagePosition: (index: number, count: number) => string;
@@ -115,6 +117,7 @@ export const defaultMessageStrings: MessageStrings = {
     bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`,
   viewImage: (name) => `View ${name}`,
   openFile: (name) => `Open ${name} in a new tab`,
+  images: "Images",
   previousImage: "Previous image",
   nextImage: "Next image",
   imagePosition: (index, count) => `${index} of ${count}`,

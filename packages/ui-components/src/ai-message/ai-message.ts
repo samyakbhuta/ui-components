@@ -1,8 +1,9 @@
 import "@ui-sdk/web/button";
+import "@ui-sdk/web/carousel";
 import "@ui-sdk/web/dialog";
 import "@ui-sdk/web/toggle";
 import "@ui-sdk/web/toolbar";
-import type { ChangeSource } from "@ui-sdk/core";
+import { isRTL, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
@@ -519,57 +520,34 @@ function render(el: HTMLElement, instance: Instance) {
     });
   };
 
-  /** Shows the image at `position` among the message's images, full size, over the page. */
+  /**
+   * Shows the message's images full size, over the page, starting at the one at `position`. The
+   * images are the slides of a ui-sdk Carousel in a ui-sdk Dialog, built afresh each time it opens,
+   * so it always shows the images the message has now.
+   */
   const view = (position: number) => {
-    const viewer = (memory.viewer ??= buildViewer());
-    show(position);
+    memory.viewer?.remove();
+    const viewer = buildViewer(position);
+    memory.viewer = viewer;
+    el.append(viewer);
     viewer.open = true;
   };
 
-  const show = (position: number) => {
-    const viewer = memory.viewer;
+  /** Shows which image is current: its name as the dialog's title, and "2 of 3". */
+  const showing = (viewer: Viewer, position: number) => {
     const count = memory.images.length;
-    if (!viewer || !count) return;
     memory.viewing = Math.min(Math.max(position, 0), count - 1);
-    const { name, url } = memory.images[memory.viewing];
-    const { strings: s, icons } = instance.get();
-    const img = viewer.querySelector<HTMLImageElement>("[data-part='viewer-image']")!;
-    img.src = url;
-    img.alt = name;
-    viewer.querySelector("[data-part='viewer-title']")!.textContent = name;
-    const many = count > 1;
+    viewer.querySelector("[data-part='viewer-title']")!.textContent = memory.images[memory.viewing]?.name ?? "";
+    // The carousel tells screen readers which slide came in, so this is for the eyes.
     const where = viewer.querySelector<HTMLElement>("[data-part='viewer-position']")!;
-    where.hidden = !many;
-    where.textContent = many ? s.imagePosition(memory.viewing + 1, count) : "";
-    for (const [name, label, disabled] of [
-      ["viewer-previous", s.previousImage, memory.viewing === 0],
-      ["viewer-next", s.nextImage, memory.viewing === count - 1],
-    ] as const) {
-      const button = viewer.querySelector<HTMLButtonElement>(`[data-part='${name}']`)!;
-      button.innerHTML = icons[name === "viewer-previous" ? "previous" : "next"];
-      button.hidden = !many;
-      button.closest("ui-button")!.toggleAttribute("disabled", disabled);
-      button.setAttribute("aria-label", label);
-      button.title = label;
-    }
-    const close = viewer.querySelector<HTMLButtonElement>("[data-part='viewer-close']")!;
-    close.innerHTML = icons.close;
-    close.setAttribute("aria-label", s.closeViewer);
-    close.title = s.closeViewer;
+    where.hidden = count < 2;
+    where.textContent = count > 1 ? instance.get().strings.imagePosition(memory.viewing + 1, count) : "";
   };
 
-  /** Moves to the previous or next image, keeping focus on the arrow pressed, or the other one at either end. */
-  const stepImage = (by: -1 | 1, focus = false) => {
-    const next = memory.viewing + by;
-    if (next < 0 || next >= memory.images.length) return;
-    show(next);
-    if (!focus) return;
-    const atEnd = by < 0 ? next === 0 : next === memory.images.length - 1;
-    const name = (by < 0) !== atEnd ? "viewer-previous" : "viewer-next";
-    memory.viewer?.querySelector<HTMLButtonElement>(`[data-part='${name}']`)?.focus();
-  };
-
-  const buildViewer = (): Viewer => {
+  const buildViewer = (position: number): Viewer => {
+    const { strings: s, icons } = instance.get();
+    const images = memory.images;
+    const many = images.length > 1;
     const viewer = document.createElement("ui-dialog") as unknown as Viewer;
     viewer.dataset.part = "viewer";
     viewer.innerHTML = `
@@ -577,32 +555,70 @@ function render(el: HTMLElement, instance: Instance) {
       <ui-dialog-content data-part="viewer-content" initial-focus="[data-part='viewer-close']" final-focus="none" hidden>
         <div data-part="viewer-header">
           <ui-dialog-title data-part="viewer-title"></ui-dialog-title>
-          <span data-part="viewer-position" aria-live="polite"></span>
+          <span data-part="viewer-position" aria-hidden="true"></span>
           <ui-dialog-close><button type="button" data-part="viewer-close" data-button="icon"></button></ui-dialog-close>
         </div>
-        <div data-part="viewer-stage">
-          <ui-button><button type="button" data-part="viewer-previous" data-button="icon"></button></ui-button>
-          <img data-part="viewer-image" alt="">
-          <ui-button><button type="button" data-part="viewer-next" data-button="icon"></button></ui-button>
-        </div>
+        <ui-carousel data-part="viewer-stage">
+          <ui-carousel-previous><button type="button" data-part="viewer-previous" data-button="icon"></button></ui-carousel-previous>
+          <ui-carousel-viewport data-part="viewer-viewport">
+            <ui-carousel-content data-part="viewer-images"></ui-carousel-content>
+          </ui-carousel-viewport>
+          <ui-carousel-next><button type="button" data-part="viewer-next" data-button="icon"></button></ui-carousel-next>
+        </ui-carousel>
       </ui-dialog-content>`;
-    viewer.querySelector("[data-part='viewer-previous']")!.closest("ui-button")!.addEventListener("action", () => stepImage(-1, true));
-    viewer.querySelector("[data-part='viewer-next']")!.closest("ui-button")!.addEventListener("action", () => stepImage(1, true));
-    viewer.querySelector("[data-part='viewer-content']")!.addEventListener("keydown", (event) => {
+    const part = <T extends HTMLElement = HTMLElement>(name: string) => viewer.querySelector<T>(`[data-part='${name}']`)!;
+    const carousel = part<HTMLElement & { api: { previous(options?: object): boolean; next(options?: object): boolean } }>("viewer-stage");
+    carousel.setAttribute("aria-label", s.images);
+    carousel.setAttribute("default-page", String(position + 1));
+    // Names and addresses go in as text and attributes, never as markup.
+    part("viewer-images").append(
+      ...images.map(({ name, url }, index) => {
+        const slide = tag("ui-carousel-item", "viewer-item");
+        slide.setAttribute("aria-label", s.imagePosition(index + 1, images.length));
+        const img = tag("img", "viewer-image");
+        img.src = url;
+        img.alt = name;
+        slide.append(img);
+        return slide;
+      }),
+    );
+    for (const [name, label, svg] of [
+      ["viewer-previous", s.previousImage, icons.previous],
+      ["viewer-next", s.nextImage, icons.next],
+      ["viewer-close", s.closeViewer, icons.close],
+    ] as const) {
+      const button = part(name);
+      button.innerHTML = svg;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      // With one image there's nowhere to go.
+      if (name !== "viewer-close") button.parentElement!.hidden = !many;
+    }
+    showing(viewer, position);
+    carousel.addEventListener("pagechange", (event) => showing(viewer, (event as CustomEvent<{ value: number }>).detail.value - 1));
+
+    // Left and Right step through the images wherever focus is in the viewer, like on Close; in
+    // the images themselves, the carousel's own keys do. Right to left, they swap.
+    const viewport = part("viewer-viewport");
+    part("viewer-content").addEventListener("keydown", (event) => {
       const key = (event as KeyboardEvent).key;
-      if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+      if ((key !== "ArrowLeft" && key !== "ArrowRight") || viewport.contains(event.target as Node)) return;
       event.preventDefault();
-      // Left is back, except in right-to-left text, where it goes forward.
-      const rtl = getComputedStyle(el).direction === "rtl";
-      stepImage((key === "ArrowLeft") !== rtl ? -1 : 1);
+      const back = (key === "ArrowLeft") !== isRTL(el);
+      carousel.api[back ? "previous" : "next"]({ reason: "list-navigation", event });
+    });
+    // A press on the dark space around an image closes the viewer, as one on the backdrop does.
+    viewport.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement).matches("[data-part='viewer-item'], [data-part='viewer-images'], [data-part='viewer-viewport']")) viewer.open = false;
     });
     // Back to the thumbnail of the image last shown, which may not be the one clicked.
     viewer.addEventListener("openchangecomplete", (event) => {
       if ((event as CustomEvent<{ value: boolean }>).detail.value) return;
       const button = memory.images[memory.viewing]?.button;
       if (button?.isConnected) button.focus();
+      viewer.remove();
+      if (memory.viewer === viewer) memory.viewer = null;
     });
-    el.append(viewer);
     return viewer;
   };
 

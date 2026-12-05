@@ -420,14 +420,14 @@ test("attachments take File objects, like the ones <ai-composer> sends", async (
   vi.unstubAllGlobals();
 });
 
-test("a thumbnail opens the image full size, and the viewer steps through the message's images", async () => {
+test("a thumbnail opens the message's images in a carousel, at the one pressed, and closes back to its thumbnail", async () => {
   const user = userEvent.setup();
   const { message } = await mount(`<ai-message from="user">Which is better?</ai-message>`, (m) => {
     m.attachments = [
       { name: "front.png", type: "image/png", url: "https://example.com/front.png" },
       { name: "notes.pdf", type: "application/pdf" },
       { name: "back.png", type: "image/png", url: "https://example.com/back.png" },
-      { name: "side.png", type: "image/png", url: "https://example.com/side.png" },
+      { name: 'side"><img src=x onerror=alert(1)>.png', type: "image/png", url: "https://example.com/side.png" },
     ];
   });
   const opened = vi.fn();
@@ -437,27 +437,33 @@ test("a thumbnail opens the image full size, and the viewer steps through the me
   expect(opened).toHaveBeenCalledWith({ attachment: message.attachments![2], index: 2, kind: "image" });
 
   const viewer = await vi.waitFor(() => within(message).getByRole("dialog", { name: "back.png" }));
-  const image = () => within(viewer).getByRole("img") as HTMLImageElement;
-  expect(image().src).toBe("https://example.com/back.png");
-  expect(image().alt).toBe("back.png");
-  expect(viewer.querySelector("[data-part='viewer-position']")!.textContent).toBe("2 of 3");
   expect(document.activeElement).toBe(within(viewer).getByRole("button", { name: "Close" }));
+  // Each image is a slide of a ui-sdk Carousel named Images, labelled by where it is, with its
+  // name as its alternative text. Names are text, never markup.
+  const carousel = within(viewer).getByRole("region", { name: "Images" });
+  const slides = within(carousel).getAllByRole("group", { hidden: true });
+  expect(slides.map((slide) => slide.getAttribute("aria-label"))).toEqual(["1 of 3", "2 of 3", "3 of 3"]);
+  expect(slides.map((slide) => slide.querySelector("img")!.alt)).toEqual(["front.png", "back.png", 'side"><img src=x onerror=alert(1)>.png']);
+  expect(viewer.querySelector("img:not([data-part='viewer-image'])")).toBeNull();
+  // It starts at the image pressed: the second of the three.
+  expect(carousel.getAttribute("default-page")).toBe("2");
+  expect(viewer.querySelector("[data-part='viewer-position']")!.textContent).toBe("2 of 3");
+  within(viewer).getByRole("button", { name: "Previous image" });
+  within(viewer).getByRole("button", { name: "Next image" });
 
-  await user.click(within(viewer).getByRole("button", { name: "Next image" }));
-  expect(image().src).toBe("https://example.com/side.png");
+  // Paging, which the browser tests check, names the dialog for the image showing.
+  carousel.dispatchEvent(new CustomEvent("pagechange", { detail: { value: 3 } }));
+  expect(within(message).getByRole("dialog", { name: 'side"><img src=x onerror=alert(1)>.png' })).toBe(viewer);
   expect(viewer.querySelector("[data-part='viewer-position']")!.textContent).toBe("3 of 3");
-  expect((within(viewer).getByRole("button", { name: "Next image" }) as HTMLButtonElement).disabled).toBe(true);
-  // At the end, focus moves to the arrow that still works.
-  expect(document.activeElement).toBe(within(viewer).getByRole("button", { name: "Previous image" }));
-
-  await user.keyboard("{ArrowLeft}{ArrowLeft}");
-  expect(image().src).toBe("https://example.com/front.png");
-  expect((within(viewer).getByRole("button", { name: "Previous image" }) as HTMLButtonElement).disabled).toBe(true);
 
   // Escape closes it, and focus goes to the thumbnail of the image last shown.
   await user.keyboard("{Escape}");
   await vi.waitFor(() => expect(within(message).queryByRole("dialog")).toBeNull());
-  await vi.waitFor(() => expect(document.activeElement).toBe(within(message).getByRole("button", { name: "View front.png" })));
+  await vi.waitFor(() =>
+    expect(document.activeElement).toBe(within(message).getByRole("button", { name: 'View side"><img src=x onerror=alert(1)>.png' })),
+  );
+  // Closed, it's gone, and the next opening builds it afresh.
+  await vi.waitFor(() => expect(message.querySelector("[data-part='viewer']")).toBeNull());
   message.remove();
 });
 
@@ -655,7 +661,7 @@ test("a quote with `at` sits between the message's words, where it was written",
   message.remove();
 });
 
-test("an agent can open an image and step to the next one", async () => {
+test("an agent can open an image and page through them", async () => {
   const { message } = await mount(`<ai-message from="user">Which is better?</ai-message>`, (m) => {
     m.attachments = [
       { name: "front.png", type: "image/png", url: "https://example.com/front.png" },
@@ -665,9 +671,11 @@ test("an agent can open an image and step to the next one", async () => {
   const agent = createAgent();
   const opened = await agent.act({ steps: [{ ref: "View front.png", action: "press" }] });
   expect(opened.ok, opened.error?.message).toBe(true);
-  const viewer = await vi.waitFor(() => within(message).getByRole("dialog", { name: "front.png" }));
-  const stepped = await agent.act({ steps: [{ ref: "Next image", action: "press" }] });
-  expect(stepped.ok, stepped.error?.message).toBe(true);
-  expect((within(viewer).getByRole("img") as HTMLImageElement).src).toBe("https://example.com/back.png");
+  await vi.waitFor(() => within(message).getByRole("dialog", { name: "front.png" }));
+  await settle();
+  // The images are a ui-sdk Carousel, which agents page with next, previous and setPage.
+  const images = agent.snapshot().find((entry) => entry.label === "Images");
+  expect(images?.component).toBe("carousel");
+  expect(images?.actions).toEqual(expect.arrayContaining(["next", "previous", "setPage"]));
   message.remove();
 });
