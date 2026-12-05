@@ -241,7 +241,7 @@ function markup(state: ComposerState, id: string) {
       )
       .join("");
     return `
-      <ui-select data-part="${part}" default-value="${escape(choiceOf(state, part) ?? "")}">
+      <ui-select data-part="${part}" default-value="${escape(choiceOf(state, part) ?? "")}" presentation="auto">
         <ui-select-label data-part="visually-hidden">${escape(name)}</ui-select-label>
         <ui-select-trigger>
           <button type="button" data-part="${part}-trigger" data-button="ghost">
@@ -424,16 +424,7 @@ function render(el: HTMLElement, instance: Instance) {
 
     field.addEventListener("input", (event) => live().type(field.value, { event, reason: "input" }));
     field.addEventListener("keydown", (event) => {
-      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.defaultPrevented && !event.isComposing) {
-        if (!(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) {
-          const text = live().browse(event.key, { start: field.selectionStart ?? 0, end: field.selectionEnd ?? 0 });
-          if (text !== null) {
-            event.preventDefault();
-            field.setSelectionRange(text.length, text.length);
-            return;
-          }
-        }
-      }
+      if (!event.defaultPrevented && live().historyKey(event)) return;
       if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
       const modEnter = memory.instance.get().modEnter;
       if (modEnter ? !(event.metaKey || event.ctrlKey) : event.shiftKey) return;

@@ -928,3 +928,32 @@ test("a file alone can be sent, and removing a quote between words joins them", 
   expect([...composer.querySelectorAll<HTMLTextAreaElement>("[data-part='note']")].map((note) => note.value)).toEqual(["first words\n\nmiddle words"]);
   expect(composer.quotes).toEqual([{ text: "Quote B", at: "first words\n\nmiddle words".length }]);
 });
+
+test("history comes back from the first line, goes forward from the last, and is reported as such", async () => {
+  const user = userEvent.setup();
+  const { composer, prompt } = await mount("<ai-composer history></ai-composer>");
+  composer.api.setHistory(["earlier"]);
+  const changes: string[] = [];
+  composer.addEventListener("valuechange", (event) => changes.push(`${event.detail.value}:${event.detail.reason}`));
+
+  await user.click(prompt);
+  await user.keyboard("draft one{Shift>}{Enter}{/Shift}draft two");
+  // On the second line, ArrowUp is the caret's: the draft stays.
+  await user.keyboard("{ArrowUp}");
+  expect(prompt.value).toBe("draft one\ndraft two");
+  // On the first line, it brings back the prompt before.
+  prompt.setSelectionRange(2, 2);
+  await user.keyboard("{ArrowUp}");
+  expect(prompt.value).toBe("earlier");
+  expect(changes.at(-1)).toBe("earlier:history");
+  // Past the newest, ArrowDown brings back what was being typed.
+  await user.keyboard("{ArrowDown}");
+  expect(prompt.value).toBe("draft one\ndraft two");
+});
+
+test("on a small touch screen, Model and Thinking open as a sheet", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>", everything);
+  for (const part of ["model", "thinking"]) {
+    expect(composer.querySelector(`ui-select[data-part='${part}']`)!.getAttribute("presentation")).toBe("auto");
+  }
+});

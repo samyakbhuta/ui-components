@@ -467,6 +467,24 @@
     box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 18%, transparent);
   }
 
+  /* On a small touch screen, Model and Thinking open as a sheet from the bottom: square bottom
+     corners, room for the home bar, and rows tall enough to tap. ui-sdk slides it; only its look
+     is ours. */
+  ai-composer [data-part="popup"][data-presentation="sheet"] {
+    min-width: 0;
+    max-height: 70dvh;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-slot="select-item"] {
+    align-content: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+
   ai-composer [data-slot="trigger-menu-content"][data-trigger="/"] [data-slot="trigger-menu-item"] {
     font-family: ui-monospace, monospace;
   }

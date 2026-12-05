@@ -396,7 +396,7 @@ composer.models = [
     id: "extras",
     title: "History, drafts, long pastes and a counter",
     intro:
-      "history: press ↑ in an empty box for earlier prompts. persist: the draft and choices survive a reload. paste-as-file: a paste of 500 characters or more becomes an attachment. max-length: a counter appears near the limit.",
+      "history: press ↑ on the first line for earlier prompts, and ↓ to come back. persist: the draft and choices survive a reload. paste-as-file: a paste of 500 characters or more becomes an attachment. max-length: a counter appears near the limit.",
     html: `<ai-composer history persist="docs-example" attachments paste-as-file="500" max-length="280"></ai-composer>`,
     setup: (root) => {
       const composer = root.querySelector("ai-composer")!;
