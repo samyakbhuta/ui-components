@@ -22,7 +22,7 @@
     list-style: none;
   }
 
-  ai-suggestions[layout="list"] [data-part="list"] {
+  ai-suggestions[data-layout="list"] [data-part="list"] {
     flex-direction: column;
     align-items: start;
     gap: 0.25rem;
@@ -44,7 +44,7 @@
     cursor: pointer;
   }
 
-  ai-suggestions[layout="list"] [data-part="suggestion"] {
+  ai-suggestions[data-layout="list"] [data-part="suggestion"] {
     border-radius: 0.625rem;
   }
 

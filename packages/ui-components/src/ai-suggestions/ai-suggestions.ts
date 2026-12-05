@@ -1,173 +1,134 @@
 import "@ui-sdk/web/button";
-import { adoptStyles, BaseElement, define } from "../styles.ts";
+import type { ChangeSource } from "@ui-sdk/core";
+import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { adoptStyles } from "../styles.ts";
+import { normalize, suggestions, type Suggestion, type SuggestionsAction, type SuggestionsComposer, type SuggestionSelectReason, type SuggestionsLayout, type SuggestionsStrings } from "./suggestions.ts";
 import styles from "./ai-suggestions.css?inline";
 
-/** A suggested prompt. `value` is what's sent, if it differs from the label shown. */
-export type Suggestion = string | { label: string; value?: string; description?: string };
+export { defaultSuggestionsStrings, suggestions } from "./suggestions.ts";
+export type { Suggestion, SuggestionsAction, SuggestionSelectReason, SuggestionsLayout, SuggestionsOptions, SuggestionsStrings } from "./suggestions.ts";
 
-/** What `suggestionselect` carries in `event.detail`. */
-export type SuggestionSelectDetail = { value: string; label: string };
-
-/** Every word `<ai-suggestions>` uses. Override any of them through `strings`. */
-export type SuggestionsStrings = {
-  /** The list's accessible name, unless the `label` attribute gives one. */
-  label: string;
-};
-
-export const defaultSuggestionsStrings: SuggestionsStrings = {
-  label: "Suggestions",
-};
-
-type Composer = HTMLElement & { value: string; busy: boolean; disabled: boolean; submit: () => boolean; focus: () => void };
-
-const normalize = (suggestion: Suggestion) =>
-  typeof suggestion === "string"
-    ? { label: suggestion, value: suggestion, description: "" }
-    : { label: suggestion.label, value: suggestion.value ?? suggestion.label, description: suggestion.description ?? "" };
-
-/**
- * `<ai-suggestions>`: prompts people can send with one press, like starters for an empty chat
- * or follow-up questions after a reply. See README.md beside this file.
- *
- * @customElement ai-suggestions
- */
-export class AiSuggestionsElement extends BaseElement {
-  static observedAttributes = ["label", "for", "action", "layout", "disabled"];
-
-  #suggestions: Suggestion[] = [];
-  #strings: SuggestionsStrings = defaultSuggestionsStrings;
-  #rendered = false;
-
-  get suggestions(): Suggestion[] {
-    return this.#suggestions;
-  }
-  set suggestions(value: Suggestion[]) {
-    this.#suggestions = [...(value ?? [])];
-    if (this.#rendered) this.#render();
-  }
-
-  /** The id of the `<ai-composer>` a suggestion goes to. */
-  get for(): string {
-    return this.getAttribute("for") ?? "";
-  }
-  set for(value: string) {
-    this.setAttribute("for", value);
-  }
-
-  /** "send" (the default) sends the suggestion; "fill" puts it in the box to edit first. */
-  get action(): "send" | "fill" {
-    return this.getAttribute("action") === "fill" ? "fill" : "send";
-  }
-  set action(value: "send" | "fill") {
-    this.setAttribute("action", value);
-  }
-
-  /** "chips" (the default) wraps them side by side; "list" stacks them, for follow-up questions. */
-  get layout(): "chips" | "list" {
-    return this.getAttribute("layout") === "list" ? "list" : "chips";
-  }
-  set layout(value: "chips" | "list") {
-    this.setAttribute("layout", value);
-  }
-
-  get disabled(): boolean {
-    return this.hasAttribute("disabled");
-  }
-  set disabled(value: boolean) {
-    this.toggleAttribute("disabled", value);
-  }
-
-  get strings(): SuggestionsStrings {
-    return this.#strings;
-  }
-  set strings(value: Partial<SuggestionsStrings>) {
-    this.#strings = { ...defaultSuggestionsStrings, ...value };
-    if (this.#rendered) this.#render();
-  }
-
-  /** The composer named by `for`, if it's on the page. */
-  get composer(): Composer | null {
-    if (!this.for) return null;
-    const root = this.getRootNode() as Document | ShadowRoot;
-    return (root.getElementById?.(this.for) as Composer | null) ?? null;
-  }
-
-  connectedCallback() {
-    if (this.#rendered) return;
-    // A list written inside the element, one suggestion per item, is the starting list.
-    if (!this.#suggestions.length) {
-      const written = [...this.querySelectorAll("li")].map((item) => item.textContent!.trim()).filter(Boolean);
-      if (written.length) this.#suggestions = written;
-    }
-    this.#rendered = true;
-    this.#render();
-  }
-
-  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
-    if (previous !== next && this.#rendered) this.#render();
-  }
-
-  /** Sends or fills a suggestion, as pressing it does. Returns false when nothing happened. */
-  select(suggestion: Suggestion): boolean {
-    if (this.disabled) return false;
-    const { label, value } = normalize(suggestion);
-    const composer = this.composer;
-    if (composer && (composer.busy || composer.disabled) && this.action === "send") return false;
-    const detail: SuggestionSelectDetail = { value, label };
-    const proceed = this.dispatchEvent(
-      new CustomEvent("suggestionselect", { detail, bubbles: true, composed: true, cancelable: true }),
-    );
-    if (!proceed || !composer) return proceed;
-    composer.value = value;
-    if (this.action === "send") composer.submit();
-    composer.focus();
-    return true;
-  }
-
-  #render() {
-    const list = document.createElement("ul");
-    list.dataset.part = "list";
-    list.setAttribute("aria-label", this.getAttribute("label") || this.#strings.label);
-    for (const suggestion of this.#suggestions) {
-      const { label, description } = normalize(suggestion);
-      const item = document.createElement("li");
-      item.dataset.part = "item";
-      const wrapper = document.createElement("ui-button");
-      wrapper.toggleAttribute("disabled", this.disabled);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.part = "suggestion";
-      const text = document.createElement("span");
-      text.dataset.part = "label";
-      text.textContent = label;
-      button.append(text);
-      if (description) {
-        const more = document.createElement("span");
-        more.dataset.part = "description";
-        more.textContent = description;
-        button.append(more);
-      }
-      wrapper.append(button);
-      wrapper.addEventListener("action", () => this.select(suggestion));
-      item.append(wrapper);
-      list.append(item);
-    }
-    this.replaceChildren(list);
-    this.toggleAttribute("data-empty", this.#suggestions.length === 0);
-  }
-}
+/** What `suggestionselect` carries in `event.detail`: the suggestion's `value`, and how it was chosen. */
+export type SuggestionSelectDetail = { value: string; reason: SuggestionSelectReason; source: ChangeSource; event?: Event };
 
 /** The events this element fires, by name. */
 export type SuggestionsEvents = {
   suggestionselect: CustomEvent<SuggestionSelectDetail>;
 };
 
+/** Every event `<ai-suggestions>` takes listeners for: its own and the usual HTML ones. */
+export interface SuggestionsElementEventMap extends HTMLElementEventMap, SuggestionsEvents {}
+
+/**
+ * `<ai-suggestions>`: prompts people can send with one press, like starters for an empty chat
+ * or follow-up questions after a reply. It's ui-sdk's `suggestions` primitive (`suggestions.ts`)
+ * rendered as custom elements. See README.md beside this file.
+ */
+export interface AiSuggestionsElement extends HTMLElement {
+  /** The suggestions: strings, or `{ label, value?, description? }`. Reads back undefined when unset. */
+  suggestions: Suggestion[] | undefined;
+  /** The id of the `<ai-composer>` a suggestion goes to. */
+  for: string | undefined;
+  /** "send" (the default) sends the suggestion; "fill" puts it in the box to edit first. */
+  action: SuggestionsAction | undefined;
+  /** "chips" (the default) wraps them side by side; "list" stacks them. */
+  layout: SuggestionsLayout | undefined;
+  label: string | undefined;
+  disabled: boolean;
+  strings: Partial<SuggestionsStrings> | undefined;
+  api: {
+    /** Sends or fills a suggestion, as pressing it does. Returns false when nothing happened. */
+    select(suggestion: Suggestion): boolean;
+    /** The composer named by `for`, or null. */
+    getComposer(): SuggestionsComposer | null;
+  };
+  // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
+  addEventListener<K extends keyof SuggestionsElementEventMap>(
+    type: K,
+    listener: (this: AiSuggestionsElement, event: SuggestionsElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions): void;
+  removeEventListener<K extends keyof SuggestionsElementEventMap>(
+    type: K,
+    listener: (this: AiSuggestionsElement, event: SuggestionsElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
+}
+
+type Instance = ReturnType<typeof suggestions>;
+
+const tag = (name: string, part: string) => {
+  const element = document.createElement(name);
+  element.dataset.part = part;
+  return element;
+};
+
+/** Builds the list once, rebuilds the suggestions when they change, and keeps the rest in line with the state. */
+function render(el: HTMLElement, instance: Instance) {
+  if (!el.querySelector(":scope > [data-part='list']")) {
+    // A list written inside the element, one suggestion per item, is the starting list.
+    const written = [...el.querySelectorAll("li")].map((item) => item.textContent!.trim()).filter(Boolean);
+    el.replaceChildren(tag("ul", "list"));
+    if (written.length && !instance.get().suggestions.length) (el as AiSuggestionsElement).suggestions = written;
+  }
+
+  const list = el.querySelector<HTMLElement>(":scope > [data-part='list']")!;
+  let shownItems = "";
+
+  const sync = () => {
+    const { suggestions: items, disabled, label, strings: s } = instance.get();
+    list.setAttribute("aria-label", label || s.label);
+    const key = JSON.stringify(items);
+    if (key !== shownItems) {
+      shownItems = key;
+      list.replaceChildren(
+        ...items.map((suggestion) => {
+          const { label: text, description } = normalize(suggestion);
+          const item = tag("li", "item");
+          const wrapper = document.createElement("ui-button");
+          const button = tag("button", "suggestion") as HTMLButtonElement;
+          button.type = "button";
+          const words = tag("span", "label");
+          words.textContent = text;
+          button.append(words);
+          if (description) {
+            const more = tag("span", "description");
+            more.textContent = description;
+            button.append(more);
+          }
+          wrapper.append(button);
+          // The press's own source, since the choice comes from the button's event, not a key or pointer of ours.
+          wrapper.addEventListener("action", (event) => instance.api.select(suggestion, { source: (event as CustomEvent<UiActionDetail>).detail.source }));
+          item.append(wrapper);
+          return item;
+        }),
+      );
+    }
+    for (const wrapper of list.querySelectorAll("ui-button")) wrapper.toggleAttribute("disabled", disabled);
+  };
+  sync();
+  return instance.subscribe(sync);
+}
+
+const parts = createParts(suggestions, {
+  root: {
+    tag: "ai-suggestions",
+    display: "block",
+    events: { onSelect: "suggestionselect" },
+    api: ["select", "getComposer"],
+    render: (el, instance) => render(el, instance),
+  },
+});
+
+/** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
+export const AiSuggestionsElement = parts.Root as unknown as { new (): AiSuggestionsElement; prototype: AiSuggestionsElement } | undefined;
+
 adoptStyles(styles);
-define("ai-suggestions", AiSuggestionsElement);
 
 declare global {
   interface HTMLElementTagNameMap {
     "ai-suggestions": AiSuggestionsElement;
   }
-  interface HTMLElementEventMap extends SuggestionsEvents {}
 }
