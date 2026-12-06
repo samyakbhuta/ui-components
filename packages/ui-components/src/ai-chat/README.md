@@ -6,7 +6,9 @@ A whole chat in one tag. Give it a `model`, a function that streams a reply, and
 - thinking, tool calls, cited sources and follow-up questions;
 - questions, approvals and plans that wait for the person.
 
-It's built from the other components: [`<ai-transcript>`](../ai-transcript/README.md), [`<ai-composer>`](../ai-composer/README.md), [`<ai-message>`](../ai-message/README.md), and the parts a reply can hold. Each of those is a ui-sdk primitive. The chat itself is a plain custom element that runs the conversation: a model's reply paused on a `yield` while a card waits for the person, and the messages it has made so far, which a primitive's plain-data state doesn't fit.
+It's built from the other components: [`<ai-transcript>`](../ai-transcript/README.md), [`<ai-composer>`](../ai-composer/README.md), [`<ai-message>`](../ai-message/README.md), and the parts a reply can hold. Like each of those, the chat is a ui-sdk primitive, `chat` (`chat.ts`), rendered with `createParts`. Its state is the conversation as plain data: `messages`, and a `status` of `idle`, `streaming` or `waiting`.
+
+Running the model is a separate piece, the runner (`runner.ts`), which has no DOM. Give the chat a `model` and it makes a runner for it. Or make one with [`createChatRunner()`](#the-runner) to share it or test it on its own, or set `runner` to `null` and [drive the chat yourself](#driving-it-yourself).
 
 ```ts
 import "@samyakbhuta/ui-components/ai-chat"; // registers <ai-chat> and the parts it uses
@@ -100,7 +102,9 @@ chat.model = async function* () {
 | Attribute | Default | What it does |
 | --- | --- | --- |
 | `actions` | `copy retry` | The actions each reply offers, from `copy`, `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
+| `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
+| `data-status` | set by the element | `idle`, `streaming` or `waiting`. Style it, don't set it. |
 | `locked` | set by the element | Present while a notice locks the message box. Style it, don't set it. |
 
 ## Properties
@@ -108,7 +112,10 @@ chat.model = async function* () {
 | Property | Type | What it holds |
 | --- | --- | --- |
 | `model` | `ChatModel \| null` | Your model. See [The model](#the-model). Without one, a reply says no model is connected. |
-| `messages` | `ChatMessage[]` | The conversation, as plain data. Set it to show a saved one; that stops any reply coming in. |
+| `runner` | `ChatRunner \| null` | Runs the conversation. Left unset, the chat makes one for `model`. Give it one from [`createChatRunner()`](#the-runner), or `null` to [drive it yourself](#driving-it-yourself). |
+| `messages` | `ChatMessage[]` | The conversation, as plain data. Set it to show a saved one; that stops any reply coming in, and fires nothing. |
+| `defaultMessages` | `ChatMessage[]` | The conversation to start with, read once. |
+| `status` | `"idle" \| "streaming" \| "waiting"` | The same as the attribute. Reads back the runner's status when there is one. |
 | `suggestions` | `Suggestion[]` | Starters, shown while the chat is empty, as for [`<ai-suggestions>`](../ai-suggestions/README.md). |
 | `alwaysAllowed` | `string[]` | Tools chosen with Always allow. |
 | `actions` | `string` | The same as the attribute. |
@@ -127,6 +134,13 @@ chat.model = async function* () {
 | `retry()` | Asks again for the newest turn, as Retry does. Returns `false` when there's nothing to retry. |
 | `clear()` | Empties the conversation. |
 | `unlock()` | Unlocks the message box a notice locked, like once people choose a way round a limit. Returns `false` when it wasn't locked. |
+| `api.send(prompt)` | Sends a `ComposerPrompt`, as Send does. While a question, an approval or a plan waits, the text answers it. |
+| `api.answer(index, answer)` | Answers the card in the message at `index`, as pressing it does. |
+| `api.retry(index?)` | Asks again for the reply at `index`, or the newest. |
+| `api.rate(index, feedback)` | Rates the reply at `index`, `"good"`, `"bad"` or `null`. |
+| `api.getWaiting()` | The card the conversation waits on, as `{ index, kind }`, or `null`. |
+| `api.getRunner()` | The runner in use, or `null`. |
+| `api.stop()`, `api.clear()`, `api.unlock()` | The same as the methods on the element. |
 
 ## Events
 
@@ -134,11 +148,57 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 
 | Event | `value` | When |
 | --- | --- | --- |
-| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`. |
+| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`; and `"answer"` when there's no runner. Text streaming in doesn't fire it. |
 | `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry. Stop doesn't fire it. |
+| `chatsend` | the `ComposerPrompt` | A prompt is about to be sent. `reason` is `"submit"` or `"imperative"`. Cancelable: `preventDefault()` keeps it from the runner. Without a runner, add the message yourself. A typed answer to a waiting card fires `chatanswer` instead. |
+| `chatanswer` | `{ index, answer }` | A card is about to be answered: pressed (`"press"`), typed in the box (`"typed"`) or from code (`"imperative"`). Cancelable. |
+| `chatstop` | `null` | Stop was pressed (`"press"`), or `stop()` called (`"imperative"`). |
+| `chatretry` | the reply's index | Retry was pressed, or `retry()` called. Cancelable. |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
 
 The composer's own events, like `promptsubmit`, don't bubble either: listen on `chat.composer`.
+
+## The runner
+
+The runner runs the model and writes the reply into plain data as it streams. It has no DOM, so it runs anywhere, like in a test or a worker of your own:
+
+```ts
+import { createChatRunner } from "@samyakbhuta/ui-components/ai-chat";
+
+const runner = createChatRunner({ model: myModel, messages: saved, alwaysAllowed: ["web_search"] });
+chat.runner = runner; // or drive your own view from runner.subscribe()
+```
+
+| Method or property | What it does |
+| --- | --- |
+| `getState()` | `{ messages, status }`. Treat it as read-only: each change is a new array, with new objects only for the messages that changed. |
+| `subscribe(listener)` | Calls `listener(state, { reason, source, error? })` after every change, including each piece of streamed text (`"stream"`). Returns a function that stops it. |
+| `send(prompt, { model? })` | Adds a message of yours and runs the model. `model` is a label for the reply. Returns `false` while a reply comes in or a card waits. |
+| `answer(index, answer)` | Answers the card in the message at `index`. While the model waits on it, the answer comes back from its `yield`; for a card in a saved chat, the model is asked again. |
+| `stop()`, `retry(index?)` | Stop and Retry. |
+| `setMessages(messages, { reason? })` | Replaces the conversation. With `"replace"` (the default) or `"clear"`, a reply coming in stops. |
+| `model`, `alwaysAllowed` | The model it runs, and the tools chosen with Always allow. |
+
+One runner can feed more than one chat, like a main view and a picture-in-picture one: each shows the same conversation.
+
+## Driving it yourself
+
+Set `runner` to `null` and nothing runs: the chat shows the `messages` and `status` you set, and reports what people do. That fits a conversation that runs on your server, or state you already keep, like a store in your framework.
+
+```ts
+chat.runner = null;
+chat.addEventListener("chatsend", (event) => {
+  chat.messages = [...chat.messages, { role: "user", text: event.detail.value.text }];
+  chat.status = "streaming";
+  myBackend.send(event.detail.value);
+});
+myBackend.onUpdate((messages, busy) => {
+  chat.messages = messages; // a streaming reply has `streaming: true`
+  chat.status = busy ? "streaming" : "idle";
+});
+```
+
+Answers to cards are written into `messages` for you, firing `chatchange` with `"answer"`, and `chatanswer` says which card. Stop and Retry fire `chatstop` and `chatretry`; ratings, unlocking and clearing fire `chatchange`.
 
 ## Limits and other notices
 
@@ -209,7 +269,8 @@ Each `ChatMessage` is `{ role, text, createdAt }`, plus what the reply held:
 - `model`: on a reply, the label of the model that wrote it;
 - `quotes`: on a message of yours, the words it quoted, as `{ text, from, id, source?, at? }`, with `at` saying where in `text` each sits when people wrote between quotes, with `source` naming the card for words from one, like "Plan: Surprise party", where `id` is the quoted message's index in `messages`. The model gets them too, apart from `text`, so you decide how to put them in its prompt;
 - `error`, `stopped` and `feedback`;
-- `thinking`, `tools` and `sources`;
+- `thinking`, `tools` and `sources`, and `suggestions`, the follow-ups, which only the newest message that has them shows;
+- while a reply streams in, `streaming: true`, `thinking.done: false` and `running: true` on a tool still running. A finished conversation has none of them;
 - a `question` with its `answer`, a set of `questions` with its `answers`, an `approval` with its `decision`, or a `plan` with its `decision`.
 
 Attachments are kept as they were sent. `File` objects don't survive `JSON.stringify`, so store what you need, like each file's name, before saving.
@@ -298,6 +359,8 @@ Style the parts inside through their own custom properties and parts.
 
 ## Tests
 
+`runner.test.ts` covers the runner without any DOM: streaming into plain data, a question answered through `answer()`, Stop, Retry, errors, Always allow and answering a saved card.
+
 `ai-chat.test.ts` covers:
 - streaming, a promise, Stop and the signal;
 - errors with `chaterror`, and Retry;
@@ -310,4 +373,6 @@ Style the parts inside through their own custom properties and parts.
 - no model;
 - starters, and setting it up in markup;
 - `chatchange`'s and `chaterror`'s details, and that they don't bubble;
-- an agent using the whole chat: everything it sees is named, it types and sends, answers a question, and is refused, then allowed, an approval.
+- an agent using the whole chat: everything it sees is named, it types and sends, answers a question, and is refused, then allowed, an approval;
+- a runner made outside the chat, and two chats sharing one;
+- driving the chat without a runner, from its events.

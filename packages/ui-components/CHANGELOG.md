@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `<ai-chat>` is now built as a ui-sdk primitive, `chat`, exported beside the element and rendered with ui-sdk's `createParts`. Its state is the conversation as plain data, `messages` and `status`. Running the model moved into a runner with no DOM, `createChatRunner({ model })`, which the chat makes for itself from `model` as before. Breaking changes:
+  - New `runner` property: give the chat a runner of your own, share one runner between chats, or set it to `null` and drive `messages` and `status` yourself.
+  - New events, each `{ value, reason, source }` and not bubbling: `chatsend` (the prompt, cancelable), `chatanswer` (`{ index, answer }`, cancelable), `chatstop` and `chatretry` (the reply's index, cancelable). `chatchange` gains the reason `"answer"`, used when there's no runner.
+  - New `status` (`idle`, `streaming` or `waiting`), as an attribute and property, and `data-status` on the element. New `defaultMessages`.
+  - New `api`: `send(prompt)`, `answer(index, answer)`, `stop()`, `retry(index?)`, `rate(index, feedback)`, `unlock()`, `clear()`, `getWaiting()` and `getRunner()`. `send(text)`, `stop()`, `retry()`, `clear()`, `unlock()`, `busy`, `waiting`, `locked`, `composer` and `transcript` stay on the element.
+  - `messages` is live while a reply streams: the streaming reply has `streaming: true`, its thinking `done: false` and a running tool `running: true`, all gone once it finishes. Follow-ups are saved as `suggestions` on the reply, and only the newest message that has them shows them.
+  - `actions`, `strings` and `suggestions` read back what was set, or `undefined`, like ui-sdk's options.
 - Breaking: events no longer repeat their `value`'s fields beside it, so each `detail` is only `{ value, reason, source }`. Read `event.detail.value.text` for `<ai-composer>`'s `promptsubmit`, not `event.detail.text`; `event.detail.value` for `<ai-chat-list>`'s chat id and rename, not `id` and `title`; and `event.detail.value` for `<ai-chat>`'s `chatchange` and `chaterror`, not `messages` and `error`.
 
 ## 0.1.0-beta.5 (2026-12-06)

@@ -4,6 +4,7 @@ import { settle } from "@ui-sdk/core/testing";
 import { createAgent } from "@ui-sdk/web/agent";
 import { afterEach, expect, test, vi } from "vitest";
 import "./ai-chat.ts";
+import { createChatRunner } from "./ai-chat.ts";
 import type { AiChatElement, ChatAnswer, ChatChunk, ChatMessage, ChatRequest } from "./ai-chat.ts";
 
 afterEach(() => document.body.replaceChildren());
@@ -813,4 +814,76 @@ test("chatchange says why the conversation changed, with it as value and as mess
   expect(reasons).toEqual(["waiting", "reply", "reply", "clear"]);
   expect(errors).toEqual([["model", "The server is down.", false]]);
   expect(bubbled).toBe(0);
+});
+
+test("a runner made outside shows in the chat, and two chats sharing one show the same conversation", async () => {
+  const runner = createChatRunner({
+    model: async function* ({ messages }) {
+      yield `Echo: ${messages.at(-1)!.text}`;
+    },
+  });
+  document.body.insertAdjacentHTML("beforeend", "<ai-chat id='a'></ai-chat><ai-chat id='b'></ai-chat>");
+  const [a, b] = [...document.querySelectorAll("ai-chat")] as AiChatElement[];
+  a.runner = runner;
+  b.runner = runner;
+  await settle();
+  expect(a.api.getRunner()).toBe(runner);
+  a.send("Hi");
+  expect(b.status).toBe("streaming");
+  await waitFor(() => expect(runner.getState().status).toBe("idle"));
+  await settle();
+  for (const chat of [a, b]) {
+    expect([...chat.querySelectorAll("ai-message")].map((message) => (message as HTMLElementTagNameMap["ai-message"]).text)).toEqual(["Hi", "Echo: Hi"]);
+  }
+  expect(b.messages).toEqual(runner.getState().messages);
+});
+
+test("with runner null, the chat shows the messages and status it's given, and reports what people do", async () => {
+  const { chat, view, replies } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.runner = null;
+  });
+  const sent: unknown[] = [];
+  const answered: unknown[] = [];
+  const changes: string[] = [];
+  chat.addEventListener("chatsend", (event) => sent.push(event.detail.value.text));
+  chat.addEventListener("chatanswer", (event) => answered.push([event.detail.value, event.detail.reason]));
+  chat.addEventListener("chatchange", (event) => changes.push(event.detail.reason));
+  chat.send("Hi");
+  await settle();
+  expect(sent).toEqual(["Hi"]);
+  // Nothing runs: the app adds the messages.
+  expect(chat.messages).toEqual([]);
+
+  chat.messages = [
+    { role: "user", text: "Hi" },
+    { role: "assistant", text: "Hel", streaming: true },
+  ];
+  chat.status = "streaming";
+  await settle();
+  expect(chat.busy).toBe(true);
+  expect(chat.composer.busy).toBe(true);
+  expect(replies()[0].streaming).toBe(true);
+
+  chat.messages = [
+    { role: "user", text: "Hi" },
+    { role: "assistant", text: "Hello. Which city?", question: { type: "question", question: "Which city?", options: ["Paris", "Rome"] } },
+  ];
+  chat.status = "waiting";
+  await settle();
+  expect(chat.waiting).toBe(true);
+  expect(replies()[0].text).toBe("Hello. Which city?");
+  // Typing answers the card; the answer is written into messages, with chatchange.
+  chat.send("rome");
+  await settle();
+  expect(answered).toEqual([[{ index: 1, answer: { value: "Rome", labels: ["Rome"], other: null } }, "typed"]]);
+  expect(chat.messages[1].question!.answer).toEqual({ value: "Rome", labels: ["Rome"], other: null });
+  expect(changes).toEqual(["answer"]);
+  expect(view.getByRole("radio", { name: "Rome" })).toBeDefined();
+
+  chat.status = "idle";
+  await settle();
+  const retries: number[] = [];
+  chat.addEventListener("chatretry", (event) => retries.push(event.detail.value));
+  expect(chat.retry()).toBe(true);
+  expect(retries).toEqual([1]);
 });
