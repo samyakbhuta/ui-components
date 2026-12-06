@@ -1,4 +1,4 @@
-/** Registers all fourteen components and exports their classes, types and helpers. */
+/** Registers all nineteen components, the chat ones and the market ones, and exports their classes, types and helpers. */
 export * from "./ai-chat-list.ts";
 export * from "./ai-composer.ts";
 export * from "./ai-message.ts";
@@ -13,5 +13,10 @@ export * from "./ai-plan.ts";
 export * from "./ai-notice.ts";
 export * from "./ai-chat.ts";
 export * from "./ai-transcript.ts";
+export * from "./market-price.ts";
+export * from "./market-sparkline.ts";
+export * from "./market-range.ts";
+export * from "./market-holdings.ts";
+export * from "./market-order.ts";
 export * from "./markdown.ts";
 export type * from "./elements.ts";

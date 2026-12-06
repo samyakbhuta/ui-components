@@ -27,8 +27,8 @@ test("the front page says what the package is, and leads to the chat demo and th
 
 test("each component links to its live example on the docs page", async ({ page }) => {
   await page.goto("/");
-  const links = page.locator(".home-components").getByRole("link", { name: /^<ai-[\w-]+>$/ });
-  await expect(links).toHaveCount(14);
+  const links = page.locator(".home-components").getByRole("link", { name: /^<(?:ai|market)-[\w-]+>$/ });
+  await expect(links).toHaveCount(19);
   for (const href of await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")!))) {
     const id = href.split("#")[1];
     await page.goto(href);
@@ -90,7 +90,7 @@ test("each component card also links to its API reference", async ({ page }) => 
     "href",
     "/guides/components/ai-approval.html",
   );
-  await expect(page.getByRole("link", { name: /API$/ })).toHaveCount(14);
+  await expect(page.getByRole("link", { name: /API$/ })).toHaveCount(19);
 });
 
 test("the VS Code setting for editor support copies", async ({ page, context }) => {
