@@ -19,6 +19,7 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
+    "@w3c/webmcp-polyfill": "^0.2.1",
     "jsdom": "^31.0.1",
     "marked": "^18.3.0",
     "svelte": "^5.59.2",
