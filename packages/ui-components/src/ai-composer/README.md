@@ -151,7 +151,7 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are: what happe
 
 | Event | `value` | When |
 | --- | --- | --- |
-| `promptsubmit` | the prompt, a `ComposerPrompt` | Send, Enter or `api.submit()`. `reason` is `"press"`, `"enter-key"`, `"command"` (a `/` command that sends) or `"imperative"`. Cancelable: `preventDefault()` keeps the prompt in the box. The prompt's fields, like `text`, also sit beside `value`, for code written for the released package. |
+| `promptsubmit` | the prompt, a `ComposerPrompt` | Send, Enter or `api.submit()`. `reason` is `"press"`, `"enter-key"`, `"command"` (a `/` command that sends) or `"imperative"`. Cancelable: `preventDefault()` keeps the prompt in the box. |
 | `promptstop` | `null` | Stop was pressed while `busy`. |
 | `valuechange` | the text | The prompt's text changed: `reason` is `"input"`, `"voice"`, `"history"` or `"imperative"`. Setting `value` fires nothing. |
 | `modechange`, `modelchange`, `thinkingchange` | the choice | A control is about to change. Cancelable: `preventDefault()` keeps the old one. Setting `mode`, `model` or `thinking` fires nothing. |
