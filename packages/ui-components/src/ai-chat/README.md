@@ -342,9 +342,13 @@ Everything inside is a ui-sdk part, so ui-sdk's `registerTools` can offer the ch
 ```js
 import { createAgent, registerTools } from "@ui-sdk/web/agent";
 
-// Steps on a control marked for the person, like Allow once, are refused.
-registerTools(createAgent(), { allow: (step) => !step.confirm });
+// A step on a control marked for the person, like Allow once, runs only if they say yes.
+registerTools(createAgent(), {
+  allow: (step) => !step.confirm || askThePerson(step.confirm),
+});
 ```
+
+`step.confirm` is the mark's sentence, like "Allows run_command to run, this once". `askThePerson` is yours: return `true`, `false` or a promise of one. The chat shell asks in a ui-sdk Alert Dialog marked `data-agent-hidden`, so the agent can't answer it; see `src/experiments/chat-shell/webmcp.ts`. Return `false` instead to refuse those steps outright.
 
 In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a flag in Chrome. To try it in any browser, load the [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill) first and call the tools with `document.modelContext.executeTool()`. Chrome's own WebMCP takes the input as a JSON string, so pass `JSON.stringify({ steps: [...] })`; the polyfill, like the draft, takes the object itself. The chat shell registers its tools this way, and its browser test loads the polyfill to drive them.
 

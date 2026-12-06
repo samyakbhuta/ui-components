@@ -55,17 +55,25 @@ test("a browser agent sends a prompt and the reply streams in", async ({ page })
   await expect(page.locator("ai-message:not([from='user'])")).toHaveCount(1);
 });
 
-test("a browser agent can't press Allow once; the person can", async ({ page }) => {
+test("when a browser agent presses Allow once, the person is asked, and it runs only if they allow it", async ({ page }) => {
   expect((await call<ActResult>(page, "act", send("Clean up my project's build folder"))).ok).toBe(true);
   await waitForReply(page);
-  const approval = page.locator("ai-approval");
-  await expect(approval).toBeVisible();
+  await expect(page.locator("ai-approval")).toBeVisible();
+  const ask = page.getByRole("alertdialog", { name: "Let the browser's agent do this?" });
+  const allowOnce = { steps: [{ ref: "Allow once", action: "press" }] };
 
-  const refused = await call<ActResult>(page, "act", { steps: [{ ref: "Allow once", action: "press" }] });
-  expect(refused.ok).toBe(false);
+  const refused = call<ActResult>(page, "act", allowOnce);
+  await expect(ask).toBeVisible();
+  await expect(ask).toContainText("Allows run_command to run, this once");
+  await ask.getByRole("button", { name: "Don't allow" }).click();
+  expect((await refused).ok).toBe(false);
+  await expect(ask).toBeHidden();
   await expect(page.locator("ai-tool-call")).toHaveCount(0);
 
-  await approval.getByRole("button", { name: "Allow once" }).click();
+  const allowed = call<ActResult>(page, "act", allowOnce);
+  await ask.getByRole("button", { name: "Allow", exact: true }).click();
+  const result = await allowed;
+  expect(result.ok, result.error?.message).toBe(true);
   await waitForReply(page);
   await expect(page.locator("ai-tool-call")).toContainText("Ran rm -rf dist");
 });

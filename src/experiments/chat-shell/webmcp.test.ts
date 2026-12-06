@@ -18,11 +18,13 @@ type ActResult = { ok: boolean; error?: { message: string } };
 
 const context = (document as unknown as { modelContext: ModelContext }).modelContext;
 // One bridge for the file: it remembers components earlier tests removed.
-const { unregister } = offerToBrowserAgents();
+const { unregister, dialog } = offerToBrowserAgents();
 let root: HTMLElement;
 let unmount: () => void;
 
 beforeEach(async () => {
+  // The setup empties the body after each test, the dialog included.
+  document.body.append(dialog);
   root = document.createElement("div");
   document.body.append(root);
   unmount = mountChatShell(root, { speed: 0 });
@@ -69,7 +71,7 @@ test("an agent types a prompt and sends it, and the reply streams in", async () 
   expect(replies()[0].text).toBeTruthy();
 });
 
-test("an agent can start a cleanup, but Allow once is the person's to press", async () => {
+test("when an agent presses Allow once, the person is asked first, and the step runs only if they allow it", async () => {
   const user = userEvent.setup();
   const started = await call<ActResult>("act", {
     steps: [
@@ -79,21 +81,34 @@ test("an agent can start a cleanup, but Allow once is the person's to press", as
   });
   expect(started.ok, started.error?.message).toBe(true);
   await idle();
-  const approval = replies().at(-1)!.querySelector("ai-approval")!;
-  expect(approval).toBeTruthy();
+  expect(replies().at(-1)!.querySelector("ai-approval")).toBeTruthy();
+  const content = dialog.querySelector<HTMLElement>("ui-alert-dialog-content")!;
+  const allowOnce = { steps: [{ ref: "Allow once", action: "press" }] };
 
-  const refused = await call<ActResult>("act", { steps: [{ ref: "Allow once", action: "press" }] });
-  expect(refused.ok).toBe(false);
-  expect(refused.error?.message).toMatch(/refused press/);
+  // The person says no: the step fails and nothing runs.
+  const refused = call<ActResult>("act", allowOnce);
+  await waitFor(() => expect(dialog.open).toBe(true));
+  expect(content.textContent).toContain("Allows run_command");
+  // The question is the person's: an agent can't see it, let alone answer it.
+  const labels = (await call<{ label?: string }[]>("snapshot")).map((entry) => entry.label);
+  expect(labels).not.toContain("Allow");
+  await user.click(within(content).getByRole("button", { name: "Don't allow" }));
+  expect((await refused).ok).toBe(false);
   expect(replies().at(-1)!.querySelector("ai-tool-call")).toBeNull();
 
-  // The person presses it, and the cleanup runs.
-  await user.click(within(approval).getByRole("button", { name: "Allow once" }));
+  // Asked again, the person allows it, and the cleanup runs.
+  const allowed = call<ActResult>("act", allowOnce);
+  await waitFor(() => expect(dialog.open).toBe(true));
+  await user.click(within(content).getByRole("button", { name: "Allow" }));
+  const result = await allowed;
+  expect(result.ok, result.error?.message).toBe(true);
   await idle();
   expect(replies().at(-1)!.querySelector("ai-tool-call")!.summary).toBe("Ran rm -rf dist");
 });
 
-test("the cleanup removes the tools", async () => {
+test("the cleanup removes the tools and the dialog", async () => {
   unregister();
+  await settle();
   expect(await context.getTools()).toEqual([]);
+  expect(dialog.isConnected).toBe(false);
 });
