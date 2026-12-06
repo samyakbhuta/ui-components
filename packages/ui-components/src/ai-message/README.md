@@ -109,8 +109,8 @@ transcript.addEventListener(
 composer.addEventListener("promptsubmit", (event) => {
   const sent = document.createElement("ai-message");
   sent.from = "user";
-  sent.text = event.detail.text;
-  sent.attachments = event.detail.files;
+  sent.text = event.detail.value.text;
+  sent.attachments = event.detail.value.files;
   transcript.append(sent);
 });
 

@@ -76,7 +76,7 @@
 
       // When the open chat changes, save it. A new chat is saved once it has a message.
       chat.addEventListener("chatchange", (event) => {
-        const { messages } = event.detail;
+        const messages = event.detail.value;
         if (messages.length === 0) return;
         let saved = chats.find((saved) => saved.id === openId);
         if (!saved) {
@@ -90,14 +90,16 @@
       });
 
       list.addEventListener("chatnew", () => open(null));
-      list.addEventListener("chatselect", (event) => open(event.detail.id));
+      list.addEventListener("chatselect", (event) => open(event.detail.value));
       list.addEventListener("chatrename", (event) => {
-        chats.find((saved) => saved.id === event.detail.id).title = event.detail.title;
+        const { id, title } = event.detail.value;
+        chats.find((saved) => saved.id === id).title = title;
         save();
       });
       list.addEventListener("chatdelete", (event) => {
-        chats = chats.filter((saved) => saved.id !== event.detail.id);
-        if (event.detail.id === openId) open(null);
+        const id = event.detail.value;
+        chats = chats.filter((saved) => saved.id !== id);
+        if (id === openId) open(null);
         else save();
       });
 

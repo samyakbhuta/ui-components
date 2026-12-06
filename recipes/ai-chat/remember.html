@@ -31,7 +31,7 @@
 
       // Save it whenever it changes: a reply finished, a question was answered, and so on.
       chat.addEventListener("chatchange", (event) => {
-        localStorage.setItem("my-chat", JSON.stringify(event.detail.messages));
+        localStorage.setItem("my-chat", JSON.stringify(event.detail.value));
       });
 
       // clear() empties the chat, and chatchange saves the empty chat.

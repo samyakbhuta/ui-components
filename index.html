@@ -135,12 +135,12 @@
   composer.addEventListener("promptsubmit", async (event) =&gt; {
     const yours = document.createElement("ai-message");
     yours.from = "user";
-    yours.text = event.detail.text;
+    yours.text = event.detail.value.text;
     const reply = document.createElement("ai-message");
     reply.streaming = true;
     transcript.append(yours, reply);
     composer.busy = true;
-    for await (const chunk of model(event.detail.text)) reply.appendText(chunk);
+    for await (const chunk of model(event.detail.value.text)) reply.appendText(chunk);
     reply.done();
     composer.busy = false;
   });
