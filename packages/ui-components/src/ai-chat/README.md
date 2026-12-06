@@ -346,7 +346,7 @@ import { createAgent, registerTools } from "@ui-sdk/web/agent";
 registerTools(createAgent(), { allow: (step) => !step.confirm });
 ```
 
-In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a flag in Chrome. To try it in any browser, load the [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill) first and call the tools with `document.modelContext.executeTool()`. The chat shell registers its tools this way, and its browser test loads the polyfill to drive them.
+In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a flag in Chrome. To try it in any browser, load the [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill) first and call the tools with `document.modelContext.executeTool()`. Chrome's own WebMCP takes the input as a JSON string, so pass `JSON.stringify({ steps: [...] })`; the polyfill takes either. The chat shell registers its tools this way, and its browser test loads the polyfill to drive them.
 
 ## Accessibility
 
