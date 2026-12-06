@@ -30,7 +30,7 @@ import type {
   MessageStrings,
 } from "./ai-message/ai-message.ts";
 import type { AiSourcesElement, Source, SourcesEvents, SourcesStrings } from "./ai-sources/ai-sources.ts";
-import type { AiChatElement, ChatEvents, ChatMessage, ChatModel, ChatStrings } from "./ai-chat/ai-chat.ts";
+import type { AiChatElement, ChatEvents, ChatMessage, ChatModel, ChatRunner, ChatStatus, ChatStrings } from "./ai-chat/ai-chat.ts";
 import type { AiApprovalElement, ApprovalDecisionDetail, ApprovalEvents, ApprovalStrings } from "./ai-approval/ai-approval.ts";
 import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrings } from "./ai-questions/ai-questions.ts";
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
@@ -279,12 +279,20 @@ export interface AiNoticeProps {
 
 export interface AiChatProps {
   model?: ChatModel | null;
+  /** Runs the conversation, from `createChatRunner()`. Null drives it from your own state. */
+  runner?: ChatRunner | null;
   messages?: ChatMessage[];
+  /** The conversation it starts with, read once. */
+  defaultMessages?: ChatMessage[];
+  /** Where the conversation is, when you drive it without a runner. */
+  status?: ChatStatus;
   suggestions?: Suggestion[];
   alwaysAllowed?: string[];
   /** The actions each reply offers, as words, like "copy retry feedback". */
   actions?: string | string[];
   strings?: Partial<ChatStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
 }
 
 export interface AiChatListProps {
