@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI chat with a real model</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <ai-chat style="height: 80vh"></ai-chat>
+
+    <script type="module">
+      import "@samyakbhuta/ui-components";
+      import { anthropicModel } from "./model/anthropic.js";
+      import { openaiModel } from "./model/openai.js";
+
+      const chat = document.querySelector("ai-chat");
+
+      // Tools the model can use. They run here, in the page, when the model asks.
+      const tools = {
+        get_time: {
+          label: "Checking the time",
+          description: "The person's current date, time and time zone.",
+          run: () => ({ now: new Date().toString(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+        },
+        set_theme: {
+          label: "Changing the page's colours",
+          description: "Switches this page between light and dark colours.",
+          parameters: {
+            type: "object",
+            properties: { scheme: { type: "string", enum: ["light", "dark", "light dark"], description: '"light dark" follows the device.' } },
+            required: ["scheme"],
+          },
+          // Asks the person before it runs.
+          confirm: true,
+          run: ({ scheme }) => {
+            document.documentElement.style.colorScheme = scheme;
+            return `The page now uses ${scheme}.`;
+          },
+        },
+      };
+
+      // VITE_PROVIDER in .env picks the API, for the server and for this page.
+      const model = import.meta.env.VITE_PROVIDER === "openai" ? openaiModel : anthropicModel;
+      chat.model = model({ url: "/api/chat", tools });
+      chat.suggestions = ["What time is it where I am?", "Switch this page to dark colours"];
+    </script>
+  </body>
+</html>

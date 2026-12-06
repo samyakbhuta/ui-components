@@ -1,6 +1,6 @@
 # AI chat quick start
 
-A working chat page built with [`@samyakbhuta/ui-components`](https://www.npmjs.com/package/@samyakbhuta/ui-components), in one HTML file. `<ai-chat>` runs the whole conversation: your messages, the replies streaming in, Stop, Retry and errors. A stand-in model streams your words back; replace `model` in `index.html` with a call to your own. It can also yield thinking, tool calls, sources, questions and approvals: see [The model](https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/src/ai-chat/README.md#the-model).
+A working chat page built with [`@samyakbhuta/ui-components`](https://www.npmjs.com/package/@samyakbhuta/ui-components), in one HTML file. `<ai-chat>` runs the whole conversation: your messages, the replies streaming in, Stop, Retry and errors. A stand-in model streams your words back; replace `model` in `index.html` with a call to your own, as [Connecting a real model](https://uisdk-components.netlify.app/guides/connecting-a-real-model.html) shows, or start from [`examples/real-model`](../real-model). It can also yield thinking, tool calls, sources, questions and approvals: see [The model](https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/src/ai-chat/README.md#the-model).
 
 Start a project from it:
 
