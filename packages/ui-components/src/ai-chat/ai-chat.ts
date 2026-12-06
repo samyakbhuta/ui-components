@@ -208,15 +208,11 @@ export const defaultChatStrings: ChatStrings = {
  */
 export type ChatChangeReason = "reply" | "waiting" | "feedback" | "unlock" | "clear";
 
-/**
- * What `chatchange` carries in `event.detail`: the conversation as `value`, and why it changed.
- * `messages` is the same conversation, kept beside `value` for the recipes, which follow the
- * released package and read `event.detail.messages`.
- */
-export type ChatChangeDetail = { value: ChatMessage[]; reason: ChatChangeReason; source: ChangeSource; messages: ChatMessage[] };
+/** What `chatchange` carries in `event.detail`: the conversation as `value`, and why it changed. */
+export type ChatChangeDetail = { value: ChatMessage[]; reason: ChatChangeReason; source: ChangeSource };
 
-/** What `chaterror` carries in `event.detail`: what the model threw as `value`, and also as `error`. */
-export type ChatErrorDetail = { value: unknown; reason: "model"; source: ChangeSource; error: unknown };
+/** What `chaterror` carries in `event.detail`: what the model threw as `value`. */
+export type ChatErrorDetail = { value: unknown; reason: "model"; source: ChangeSource };
 
 /** The events this element fires, by name. Like ui-sdk's, they don't bubble: listen on the chat. */
 export type ChatEvents = {
@@ -728,7 +724,7 @@ export class AiChatElement extends BaseElement {
         const current = reply();
         current.element.fail(message);
         current.data.error = message;
-        const detail: ChatErrorDetail = { value: error, reason: "model", source: "programmatic", error };
+        const detail: ChatErrorDetail = { value: error, reason: "model", source: "programmatic" };
         this.dispatchEvent(new CustomEvent("chaterror", { detail }));
       }
     } finally {
@@ -1115,7 +1111,7 @@ export class AiChatElement extends BaseElement {
 
   #changed(reason: ChatChangeReason, source: ChangeSource = "programmatic") {
     const messages = this.messages;
-    const detail: ChatChangeDetail = { value: messages, reason, source, messages };
+    const detail: ChatChangeDetail = { value: messages, reason, source };
     this.dispatchEvent(new CustomEvent("chatchange", { detail }));
   }
 

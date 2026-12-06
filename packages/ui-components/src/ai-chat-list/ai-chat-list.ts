@@ -35,24 +35,18 @@ export type {
 /** What each event carries in `event.detail`: what it's about as `value`, and why and how. */
 type Detail<Value, Reason> = { value: Value; reason: Reason; source: ChangeSource; event?: Event };
 
-/**
- * The chat's `id`, and a rename's `title`, also sit beside `value`, as they did before, until the
- * recipes in docs/making-ai-chat-your-own.md, which follow the released package, move to `value`.
- */
-type Kept = { id: string };
-
 /** The events this element fires, by name. */
 export type ChatListEvents = {
   /** A chat was chosen. `value` is its id. Cancelable: a link then doesn't open. */
-  chatselect: CustomEvent<Detail<string, ChatListPressReason> & Kept>;
+  chatselect: CustomEvent<Detail<string, ChatListPressReason>>;
   /** New chat was pressed. */
   chatnew: CustomEvent<Detail<null, ChatListPressReason>>;
   /** A new name is about to be saved: `value` is `{ id, title }`. Cancelable. */
-  chatrename: CustomEvent<Detail<{ id: string; title: string }, ChatListRenameReason> & Kept & { title: string }>;
+  chatrename: CustomEvent<Detail<{ id: string; title: string }, ChatListRenameReason>>;
   /** Export was chosen. `value` is the chat's id. */
-  chatexport: CustomEvent<Detail<string, ChatListExportReason> & Kept>;
+  chatexport: CustomEvent<Detail<string, ChatListExportReason>>;
   /** Delete was confirmed. `value` is the chat's id. Cancelable. */
-  chatdelete: CustomEvent<Detail<string, ChatListDeleteReason> & Kept>;
+  chatdelete: CustomEvent<Detail<string, ChatListDeleteReason>>;
 };
 
 /** Every event `<ai-chat-list>` takes listeners for: its own and the usual HTML ones. */
@@ -184,20 +178,6 @@ function render(el: HTMLElement, instance: Instance) {
         get: () => get.call(el),
         set: (value: ChatSummary[] | undefined) => set.call(el, Array.isArray(value) ? value.map((chat) => ({ ...chat })) : value),
       });
-    }
-
-    // The details also carry the old `id`, and a rename's `title`, for the recipes (see `Kept`).
-    // Added on the way down, so listeners on the list see them.
-    for (const type of ["chatselect", "chatrename", "chatexport", "chatdelete"]) {
-      el.addEventListener(
-        type,
-        (event) => {
-          const detail = (event as CustomEvent<{ value: unknown; id?: string; title?: string }>).detail;
-          if (typeof detail.value === "string") detail.id = detail.value;
-          else if (detail.value && typeof detail.value === "object") Object.assign(detail, detail.value);
-        },
-        { capture: true },
-      );
     }
   }
 

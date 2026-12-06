@@ -165,9 +165,8 @@ test("Send fires promptsubmit with the settings and empties the box", async () =
   await user.click(send());
 
   const prompt0 = { text: "Explain web components", mode: "auto", model: "opus-5.5", thinking: "off", files: [], command: undefined, references: [], quotes: [] };
-  // The prompt is `value`, with why and how it was sent; its fields also sit beside it, for code
-  // written for the released package, like the starters' `event.detail.text`.
-  expect(sent).toEqual([{ value: prompt0, reason: "press", source: expect.any(String), ...prompt0 }]);
+  // The prompt is `value`, with why and how it was sent, and nothing else beside it.
+  expect(sent).toEqual([{ value: prompt0, reason: "press", source: expect.any(String) }]);
   expect(prompt.value).toBe("");
   expect(document.activeElement).toBe(prompt);
   expect(disabled(send())).toBe(true);
@@ -189,14 +188,14 @@ test("Enter sends by default; with submit-on=\"mod-enter\" Enter adds a line and
   await user.keyboard("{Enter}");
   expect(enter.sent).toHaveLength(0);
   await user.keyboard("one{Shift>}{Enter}{/Shift}two{Enter}");
-  expect(enter.sent.map((detail) => detail.text)).toEqual(["one\ntwo"]);
+  expect(enter.sent.map((detail) => detail.value.text)).toEqual(["one\ntwo"]);
 
   const mod = await mount('<ai-composer submit-on="mod-enter"></ai-composer>');
   await user.click(mod.prompt);
   await user.keyboard("one{Enter}two");
   expect(mod.sent).toHaveLength(0);
   await user.keyboard("{Control>}{Enter}{/Control}");
-  expect(mod.sent.map((detail) => detail.text)).toEqual(["one\ntwo"]);
+  expect(mod.sent.map((detail) => detail.value.text)).toEqual(["one\ntwo"]);
   expect(mod.composer.querySelector("[data-part='hint']")!.textContent).toBe("Ctrl+Enter to send · Enter for a new line");
 });
 
@@ -219,7 +218,7 @@ test("while busy, Send becomes Stop, fires promptstop and nothing is sent", asyn
   await settle();
   expect(send().getAttribute("aria-label")).toBe("Send message");
   await user.click(send());
-  expect(sent.map((detail) => detail.text)).toEqual(["next question"]);
+  expect(sent.map((detail) => detail.value.text)).toEqual(["next question"]);
 });
 
 test("a composer that starts disabled locks Attach and quotes only once their tooltips have bound", async () => {
@@ -383,7 +382,7 @@ test("/ and @ turn on with commands and references, and the sent prompt names th
   composer.value = "/unknown";
   await user.keyboard("{Enter}");
 
-  expect(sent.map(({ command, references }) => ({ command, references }))).toEqual([
+  expect(sent.map(({ value: { command, references } }) => ({ command, references }))).toEqual([
     {
       command: "explain",
       references: [
@@ -406,7 +405,7 @@ test("@ takes a search function, and commands with after: \"submit\" send at onc
 
   composer.value = "/clear";
   menu.editor!.submit!();
-  expect(sent.map((detail) => detail.command)).toEqual(["clear"]);
+  expect(sent.map((detail) => detail.value.command)).toEqual(["clear"]);
 });
 
 test("voice input adds what's said, and a custom speech engine can be plugged in", async () => {
@@ -607,7 +606,7 @@ test("agents can use every control, and two composers stay apart by their labels
   const [first, second] = document.querySelectorAll("ai-composer");
   const sent: string[] = [];
   for (const composer of [first, second]) {
-    composer.addEventListener("promptsubmit", (event) => sent.push(`${composer.getAttribute("label")}: ${event.detail.text}`));
+    composer.addEventListener("promptsubmit", (event) => sent.push(`${composer.getAttribute("label")}: ${event.detail.value.text}`));
   }
 
   const components = agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
@@ -782,8 +781,8 @@ test("quotes show as cards above the text, can be removed, and are sent with the
 
   await user.type(prompt, "What does this mean?");
   await user.keyboard("{Enter}");
-  expect(sent[0].text).toBe("What does this mean?");
-  expect(sent[0].quotes).toEqual([{ text: "Custom tags bloom", from: "assistant", id: "1" }]);
+  expect(sent[0].value.text).toBe("What does this mean?");
+  expect(sent[0].value.quotes).toEqual([{ text: "Custom tags bloom", from: "assistant", id: "1" }]);
   // Sending empties them.
   expect(composer.quotes).toEqual([]);
   expect(list.hidden).toBe(true);
@@ -807,8 +806,8 @@ test('quote-style="markdown" puts the quote in the text, as > lines, on a line o
   composer.api.addQuote({ text: "Another" });
   expect(prompt.value).toBe("> First line\n> Second line\n\nWhy?\n\n> Another\n\n");
   composer.api.submit();
-  expect(sent[0].text).toBe("> First line\n> Second line\n\nWhy?\n\n> Another");
-  expect(sent[0].quotes).toEqual([]);
+  expect(sent[0].value.text).toBe("> First line\n> Second line\n\nWhy?\n\n> Another");
+  expect(sent[0].value.quotes).toEqual([]);
   composer.remove();
 });
 
@@ -844,16 +843,16 @@ test("writing between quotes keeps the order: text so far stays above the next q
   // (user-event remembers what it typed in the main box; insert() stands in for typing there again.)
   composer.api.insert("And this one?");
   composer.api.submit();
-  expect(sent[0].text).toBe("About the first.\n\nAnd this one?");
-  expect(sent[0].quotes).toEqual([
+  expect(sent[0].value.text).toBe("About the first.\n\nAnd this one?");
+  expect(sent[0].value.quotes).toEqual([
     { text: "First quote", id: "1" },
     { text: "Second quote", id: "2", at: "About the first.".length },
   ]);
-  expect(quotesToMarkdown(sent[0].text, sent[0].quotes)).toBe("> First quote\n\nAbout the first.\n\n> Second quote\n\nAnd this one?");
+  expect(quotesToMarkdown(sent[0].value.text, sent[0].value.quotes)).toBe("> First quote\n\nAbout the first.\n\n> Second quote\n\nAnd this one?");
 
   // Setting the text and the quotes again, as Edit does, puts them back in that order.
-  composer.value = sent[0].text;
-  composer.quotes = sent[0].quotes!;
+  composer.value = sent[0].value.text;
+  composer.quotes = sent[0].value.quotes!;
   expect(parts()).toEqual(["quote", "quote-note", "quote"]);
   expect(prompt.value).toBe("And this one?");
 

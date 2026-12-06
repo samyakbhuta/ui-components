@@ -32,7 +32,7 @@ test("pressing one sends it through the composer named by for", async () => {
   await settle();
   const sent = vi.fn();
   const selected = vi.fn();
-  composer!.addEventListener("promptsubmit", (event) => sent(event.detail.text, event.detail.reason));
+  composer!.addEventListener("promptsubmit", (event) => sent(event.detail.value.text, event.detail.reason));
   suggestions.addEventListener("suggestionselect", (event) => selected(event.detail));
 
   // The press's own source comes through; jsdom reports a click as "programmatic".

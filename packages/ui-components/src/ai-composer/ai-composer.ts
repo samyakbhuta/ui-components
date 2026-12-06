@@ -70,12 +70,8 @@ export type {
 /** What each event carries in `event.detail`: what it's about as `value`, and why and how. */
 type Detail<Value, Reason> = { value: Value; reason: Reason; source: ChangeSource; event?: Event };
 
-/**
- * What `promptsubmit` carries in `event.detail`: the prompt as `value`, and why and how it was
- * sent. The prompt's fields, like `text`, also sit beside `value`, as they did before, since the
- * starters and recipes, which follow the released package, read `event.detail.text`.
- */
-export type PromptSubmitDetail = Detail<ComposerPrompt, ComposerSubmitReason> & ComposerPrompt;
+/** What `promptsubmit` carries in `event.detail`: the prompt as `value`, and why and how it was sent. */
+export type PromptSubmitDetail = Detail<ComposerPrompt, ComposerSubmitReason>;
 
 /** The events this element fires, by name. None of them bubble: listen on the composer, or with `{ capture: true }` around it. */
 export type ComposerEvents = {
@@ -750,21 +746,12 @@ function render(el: HTMLElement, instance: Instance) {
   });
   adopt.observe(el, { childList: true });
 
-  // The prompt's fields also sit beside `value` in `promptsubmit`, for the starters and recipes
-  // (see `PromptSubmitDetail`). Added on the way down, so listeners on the composer see them.
-  const keep = (event: Event) => {
-    const detail = (event as CustomEvent<{ value?: unknown }>).detail;
-    if (detail?.value && typeof detail.value === "object") Object.assign(detail, detail.value);
-  };
-  el.addEventListener("promptsubmit", keep, { capture: true });
-
   sync();
   const unsubscribe = instance.subscribe(sync);
   return () => {
     unsubscribe();
     adopt.disconnect();
     disconnect();
-    el.removeEventListener("promptsubmit", keep, { capture: true });
   };
 }
 

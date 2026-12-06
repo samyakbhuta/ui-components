@@ -65,8 +65,8 @@ test("choosing a chat or New chat fires events, and chatselect can be cancelled"
   const { list } = await mount("<ai-chat-list></ai-chat-list>", (list) => (list.href = (chat) => `#chat/${chat.id}`));
   const events: string[] = [];
   list.addEventListener("chatselect", (event) => {
-    events.push(`select:${event.detail.id}`);
-    if (event.detail.id === "old") event.preventDefault();
+    events.push(`select:${event.detail.value}`);
+    if (event.detail.value === "old") event.preventDefault();
   });
   list.addEventListener("chatnew", () => events.push("new"));
 
@@ -87,7 +87,7 @@ test("each chat has an options menu with the chosen actions", async () => {
   const user = userEvent.setup();
   const { list } = await mount('<ai-chat-list actions="rename export delete"></ai-chat-list>');
   const exported = vi.fn();
-  list.addEventListener("chatexport", (event) => exported(event.detail.id));
+  list.addEventListener("chatexport", (event) => exported(event.detail.value));
 
   await user.click(within(list).getByRole("button", { name: "Options for Haiku" }));
   expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Rename", "Export as Markdown", "Delete"]);
@@ -113,8 +113,8 @@ test("Rename edits the name in place: Enter saves, Escape cancels", async () => 
   await user.clear(input);
   await user.type(input, "Pasta recipe{Enter}");
 
-  // `value` holds the new name; the old `id` and `title` stay beside it for now.
-  expect(renamed).toHaveBeenCalledWith(expect.objectContaining({ value: { id: "week", title: "Pasta recipe" }, reason: "enter-key", id: "week", title: "Pasta recipe" }));
+  // `value` holds the new name, with nothing beside it but why and how.
+  expect(renamed).toHaveBeenCalledWith({ value: { id: "week", title: "Pasta recipe" }, reason: "enter-key", source: expect.any(String) });
   expect(titles()).toContain("Pasta recipe");
   expect(document.activeElement).toBe(within(list).getByRole("button", { name: "Open Pasta recipe" }));
 
@@ -131,7 +131,7 @@ test("Delete asks first, then removes the chat and moves focus to a neighbour", 
   const user = userEvent.setup();
   const { list, titles } = await mount();
   const deleted = vi.fn();
-  list.addEventListener("chatdelete", (event) => deleted(event.detail.id));
+  list.addEventListener("chatdelete", (event) => deleted(event.detail.value));
 
   await user.click(within(list).getByRole("button", { name: "Options for Haiku" }));
   await user.click(within(list).getByRole("menuitem", { name: "Delete" }));
@@ -213,7 +213,7 @@ test("agents can start a new chat and open one by name", async () => {
   const { list } = await mount();
   const events: string[] = [];
   list.addEventListener("chatnew", () => events.push("new"));
-  list.addEventListener("chatselect", (event) => events.push(event.detail.id));
+  list.addEventListener("chatselect", (event) => events.push(event.detail.value));
   const agent = createAgent();
   const snapshot = agent.snapshot();
   expect(snapshot.map((entry) => entry.label)).toEqual(expect.arrayContaining(["New chat", "Open Haiku", "Options for Haiku"]));
