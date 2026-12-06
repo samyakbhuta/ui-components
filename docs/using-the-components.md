@@ -345,7 +345,7 @@ If you copied the source instead of installing the package, the same holds, as l
   }
   ```
 
-  Each README lists its properties, and `data-part` attributes for anything deeper. Up to 0.1.0-beta.4, the properties only work set on the component itself, like `ai-composer { … }`.
+  Each README lists its properties, and `data-part` attributes for anything deeper. Before 0.1.0-beta.5, the properties only worked set on the component itself, like `ai-composer { … }`.
 - **Fonts:** they come from your page.
 - **Colours:** they follow your page's `color-scheme`.
 

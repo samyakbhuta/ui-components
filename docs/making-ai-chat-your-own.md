@@ -237,7 +237,7 @@ Change what the chat says, to match your app's voice. Here it's a bakery's helpe
 
 **Try it:** check the placeholder and the hint under the box. Then send a message and press Stop while the answer streams in, to see your note under it.
 
-**Good to know:** in 0.1.0-beta.4, the version the quick start installs, the buttons under each reply, like Copy and Retry, keep their English names. From the release after it, `chat.strings` also takes words for every part the chat makes, like `message: { copy: "Copier", retry: "Réessayer" }`, so a chat can be translated in full.
+**Good to know:** `chat.strings` also takes words for every part the chat makes, like the buttons under each reply: `message: { copy: "Copier", retry: "Réessayer" }`. So a chat can be translated in full. This needs 0.1.0-beta.5 or later; before that, those buttons kept their English names.
 
 **Going further:** every word you can change is listed in the [chat's Translation table](../packages/ui-components/src/ai-chat/README.md#translation) and the [message box's](../packages/ui-components/src/ai-composer/README.md#translation).
 
@@ -307,7 +307,7 @@ Give the chat your brand's colour, softer corners and more room, in light and da
 **Try it:** send a message, then switch your computer between light and dark mode.
 
 **Good to know:**
-- Set each component's properties on that component, as here: `--ai-composer-…` on `ai-composer`, `--ai-message-…` on `ai-message`. That works in every version. From the release after 0.1.0-beta.4, you can also set them all once, on `ai-chat` or `:root`.
+- Set each component's properties on that component, as here: `--ai-composer-…` on `ai-composer`, `--ai-message-…` on `ai-message`. That works in every version. From 0.1.0-beta.5, you can also set them all once, on `ai-chat` or `:root`.
 - Pick colours with enough contrast: the arrow on the Send button needs at least 4.5:1 against its background, in both modes. The colours here pass.
 - Your CSS always wins over the components' own, so you don't need `!important`.
 
@@ -522,7 +522,7 @@ Keep the conversation when the page reloads, with a button to start over.
 
       // Save it whenever it changes: a reply finished, a question was answered, and so on.
       chat.addEventListener("chatchange", (event) => {
-        localStorage.setItem("my-chat", JSON.stringify(event.detail.messages));
+        localStorage.setItem("my-chat", JSON.stringify(event.detail.value));
       });
 
       // clear() empties the chat, and chatchange saves the empty chat.
@@ -542,14 +542,14 @@ Keep the conversation when the page reloads, with a button to start over.
 
 **What's new:**
 - `chat.messages` is the whole conversation as plain data, which can be turned into text with `JSON.stringify` and back with `JSON.parse`. Setting it shows a saved conversation.
-- The chat fires `chatchange` each time the conversation is worth saving: when a reply finishes or stops, or a question is answered. `event.detail.messages` is the conversation at that moment.
+- The chat fires `chatchange` each time the conversation is worth saving: when a reply finishes or stops, or a question is answered. `event.detail.value` is the conversation at that moment.
 - [`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) keeps text in the browser, under a name, here `"my-chat"`. It stays after the page closes.
 - `chat.clear()` empties the conversation.
 
 **Try it:** send a message, reload the page, and it's still there. Press **Start over** and reload again.
 
 **Good to know:**
-- `localStorage` is only in this browser, on this device. To keep chats across devices, send `event.detail.messages` to your server instead.
+- `localStorage` is only in this browser, on this device. To keep chats across devices, send `event.detail.value` to your server instead.
 - Attached files aren't kept: `JSON.stringify` can't save them.
 
 **Going further:** [Saving and restoring](../packages/ui-components/src/ai-chat/README.md#saving-and-restoring).
@@ -639,7 +639,7 @@ Keep several chats, with a list to switch between them, start a new one, rename 
 
       // When the open chat changes, save it. A new chat is saved once it has a message.
       chat.addEventListener("chatchange", (event) => {
-        const { messages } = event.detail;
+        const messages = event.detail.value;
         if (messages.length === 0) return;
         let saved = chats.find((saved) => saved.id === openId);
         if (!saved) {
@@ -653,14 +653,16 @@ Keep several chats, with a list to switch between them, start a new one, rename 
       });
 
       list.addEventListener("chatnew", () => open(null));
-      list.addEventListener("chatselect", (event) => open(event.detail.id));
+      list.addEventListener("chatselect", (event) => open(event.detail.value));
       list.addEventListener("chatrename", (event) => {
-        chats.find((saved) => saved.id === event.detail.id).title = event.detail.title;
+        const { id, title } = event.detail.value;
+        chats.find((saved) => saved.id === id).title = title;
         save();
       });
       list.addEventListener("chatdelete", (event) => {
-        chats = chats.filter((saved) => saved.id !== event.detail.id);
-        if (event.detail.id === openId) open(null);
+        const id = event.detail.value;
+        chats = chats.filter((saved) => saved.id !== id);
+        if (id === openId) open(null);
         else save();
       });
 

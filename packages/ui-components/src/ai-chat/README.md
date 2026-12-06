@@ -200,7 +200,7 @@ chat.model = async function* ({ messages }) {
 `messages` is plain data: save it on `chatchange`, and set it again later.
 
 ```ts
-chat.addEventListener("chatchange", (event) => localStorage.setItem("chat", JSON.stringify(event.detail.messages)));
+chat.addEventListener("chatchange", (event) => localStorage.setItem("chat", JSON.stringify(event.detail.value)));
 chat.messages = JSON.parse(localStorage.getItem("chat") ?? "[]");
 ```
 
