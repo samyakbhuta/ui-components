@@ -7,7 +7,7 @@ export const composer: SvelteHTMLElements["ai-composer"] = {
   history: true,
   "max-length": 8000,
   class: "composer",
-  onpromptsubmit: (event) => event.detail.text,
+  onpromptsubmit: (event) => event.detail.value.text,
   onclick: (event) => event.currentTarget.focus(),
 };
 export const message: SvelteHTMLElements["ai-message"] = {

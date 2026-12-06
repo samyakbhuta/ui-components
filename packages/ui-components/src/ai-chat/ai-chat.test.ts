@@ -14,7 +14,7 @@ async function mount(markup = "<ai-chat></ai-chat>", setup?: (chat: AiChatElemen
   setup?.(chat);
   await settle();
   const changes: ChatMessage[][] = [];
-  chat.addEventListener("chatchange", (event) => changes.push(event.detail.messages));
+  chat.addEventListener("chatchange", (event) => changes.push(event.detail.value));
   return {
     chat,
     changes,
@@ -794,9 +794,9 @@ test("chatchange says why the conversation changed, with it as value and as mess
   let bubbled = 0;
   chat.addEventListener("chatchange", (event) => {
     reasons.push(event.detail.reason);
-    expect(event.detail.value).toEqual(event.detail.messages);
+    expect(Object.keys(event.detail).sort()).toEqual(["reason", "source", "value"]);
   });
-  chat.addEventListener("chaterror", (event) => errors.push([event.detail.reason, (event.detail.value as Error).message, event.detail.error === event.detail.value]));
+  chat.addEventListener("chaterror", (event) => errors.push([event.detail.reason, (event.detail.value as Error).message, "error" in event.detail]));
   document.body.addEventListener("chatchange", () => bubbled++);
   document.body.addEventListener("chaterror", () => bubbled++);
 
@@ -811,6 +811,6 @@ test("chatchange says why the conversation changed, with it as value and as mess
   chat.clear();
 
   expect(reasons).toEqual(["waiting", "reply", "reply", "clear"]);
-  expect(errors).toEqual([["model", "The server is down.", true]]);
+  expect(errors).toEqual([["model", "The server is down.", false]]);
   expect(bubbled).toBe(0);
 });

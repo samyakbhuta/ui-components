@@ -21,7 +21,7 @@ test("a starter sends, and the reply streams in with thinking, a tool call, sour
   await expect(reply.locator("ai-tool-call")).toHaveAttribute("data-done", "");
   await expect(reply.getByRole("link", { name: "Source 1: Using custom elements" })).toBeVisible();
   await expect(reply.getByRole("list", { name: "Follow-up questions" })).toBeVisible();
-  await expect(page.locator("#chat .event-log")).toHaveText('chatchange {"messages": 2 messages}');
+  await expect(page.locator("#chat .event-log")).toHaveText('chatchange {"value": 2 messages}');
   await expect(chat.getByRole("textbox", { name: "Prompt" })).toBeFocused();
 });
 

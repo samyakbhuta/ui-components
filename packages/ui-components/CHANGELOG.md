@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Breaking: events no longer repeat their `value`'s fields beside it, so each `detail` is only `{ value, reason, source }`. Read `event.detail.value.text` for `<ai-composer>`'s `promptsubmit`, not `event.detail.text`; `event.detail.value` for `<ai-chat-list>`'s chat id and rename, not `id` and `title`; and `event.detail.value` for `<ai-chat>`'s `chatchange` and `chaterror`, not `messages` and `error`.
+
 ## 0.1.0-beta.5 (2026-12-06)
 
 - Icon buttons show their name in a ui-sdk Tooltip on hover and on keyboard focus, in place of a `title`, which shows on hover only: `<ai-message>`'s Copy, Retry, Edit, version arrows and ratings, `<ai-composer>`'s Attach, Voice, Send and each quote's ×, `<ai-chat-list>`'s options button and `<ai-notice>`'s Dismiss. A tooltip that says the button's name gives it the name, so it isn't heard twice; one that says something else, like Send's "Type a prompt or attach a file to send", describes it. After a press, Copy's tooltip stays open and says "Copied". Where speech isn't supported, `<ai-composer>`'s Voice now stays in the tab order with `aria-disabled`, so keyboard users reach the tooltip that says why. The image viewer's buttons keep their `title`: Close takes focus as the viewer opens, and a tooltip there would take the first Escape.

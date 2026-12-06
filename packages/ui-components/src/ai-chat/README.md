@@ -134,8 +134,8 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 
 | Event | `value` | When |
 | --- | --- | --- |
-| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`. The conversation is also `event.detail.messages`, as before. |
-| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`, and it's also `event.detail.error`, as before. The reply shows the error's message, with Retry. Stop doesn't fire it. |
+| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`. |
+| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry. Stop doesn't fire it. |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
 
 The composer's own events, like `promptsubmit`, don't bubble either: listen on `chat.composer`.

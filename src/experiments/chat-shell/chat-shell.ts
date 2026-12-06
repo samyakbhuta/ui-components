@@ -379,7 +379,7 @@ export function pretendReply(detail: ComposerPrompt) {
     '  const reply = document.createElement("ai-message");',
     "  reply.streaming = true;",
     "  transcript.append(reply);",
-    "  for await (const chunk of streamFromYourServer(event.detail)) reply.appendText(chunk);",
+    "  for await (const chunk of streamFromYourServer(event.detail.value)) reply.appendText(chunk);",
     "  reply.done();",
     "});",
     "```",

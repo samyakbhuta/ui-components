@@ -88,8 +88,8 @@ export const valid = (
         yield `You said ${messages.at(-1)?.text}`;
         yield { type: "sources", sources: [{ title: "MDN", url: "https://developer.mozilla.org" }] };
       }}
-      onchatchange={(event) => event.detail.messages.length}
-      onchaterror={(event) => event.detail.error}
+      onchatchange={(event) => event.detail.value.length}
+      onchaterror={(event) => event.detail.value}
     />
     <ai-chat-list chats={[{ id: "1", title: "Chat" }]} selected="1" onchatselect={(event) => event.detail.value} onchatrename={(event) => event.detail.value.title} />
   </>

@@ -120,7 +120,7 @@ function logEvents(root: HTMLElement) {
       if (!(event.target as Element).localName.startsWith("ai-")) return;
       const detail = (event as CustomEvent).detail;
       // A whole conversation is too long to show; its size says enough.
-      if (type === "chatchange") return void (log.textContent = `chatchange {"messages": ${detail.messages.length} messages}`);
+      if (type === "chatchange") return void (log.textContent = `chatchange {"value": ${detail.value.length} messages}`);
       const shown = JSON.stringify(detail, (key, value) =>
         value instanceof File ? `File(${value.name})` : value instanceof HTMLElement ? `<${value.localName}>` : key === "value" && Array.isArray(value) && value[0]?.file ? value.map((entry: { file: File; reasons: string[] }) => `${entry.file.name}: ${entry.reasons}`) : value,
       );
