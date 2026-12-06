@@ -350,6 +350,8 @@ registerTools(createAgent(), {
 
 `step.confirm` is the mark's sentence, like "Allows run_command to run, this once". `askThePerson` is yours: return `true`, `false` or a promise of one. The chat shell asks in a ui-sdk Alert Dialog marked `data-agent-hidden`, so the agent can't answer it; see `src/experiments/chat-shell/webmcp.ts`. Return `false` instead to refuse those steps outright.
 
+The guide's [recipe 9](../../../../docs/making-ai-chat-your-own.md#9-letting-a-browsers-agent-use-it) is a whole page that does this, asking with ui-sdk's `confirm()`.
+
 In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a flag in Chrome. To try it in any browser, load the [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill) first and call the tools with `document.modelContext.executeTool()`. Chrome's own WebMCP takes the input as a JSON string, so pass `JSON.stringify({ steps: [...] })`; the polyfill, like the draft, takes the object itself. The chat shell registers its tools this way, and its browser test loads the polyfill to drive them.
 
 ## Accessibility

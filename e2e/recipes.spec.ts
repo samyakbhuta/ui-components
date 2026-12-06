@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
 
@@ -176,4 +178,38 @@ test("8. on a phone, the list sits above the chat and nothing scrolls sideways",
   const chat = await page.locator("ai-chat").boundingBox();
   expect(list!.y + list!.height).toBeLessThanOrEqual(chat!.y);
   expect(await sidewaysOverflow(page)).toBe(0);
+});
+
+test("9. a browser agent sends through WebMCP, and the person decides its Allow once", async ({ page }) => {
+  // Chromium has WebMCP only behind a flag, so the W3C polyfill stands in for it.
+  const polyfill = path.join(path.dirname(createRequire(import.meta.url).resolve("@w3c/webmcp-polyfill")), "polyfill.js");
+  await page.addInitScript({ path: polyfill });
+  await open(page, "browser-agents");
+  const act = (steps: object[]) =>
+    page.evaluate(async (steps) => {
+      type Tool = { name: string };
+      const context = (document as unknown as { modelContext: { getTools(): Promise<Tool[]>; executeTool(tool: Tool, input: object): Promise<string> } }).modelContext;
+      const tool = (await context.getTools()).find((each) => each.name === "act")!;
+      return JSON.parse(await context.executeTool(tool, { steps })) as { ok: boolean };
+    }, steps);
+
+  const sent = await act([
+    { ref: "Prompt", action: "setValue", args: ["dinner on Friday"] },
+    { ref: "Send message", action: "press" },
+  ]);
+  expect(sent.ok).toBe(true);
+  await expect(yours(page)).toContainText("dinner on Friday");
+  await expect(page.locator("ai-approval")).toBeVisible();
+
+  const ask = page.getByRole("alertdialog", { name: "Let the browser's agent do this?" });
+  const refused = act([{ ref: "Allow once", action: "press" }]);
+  await expect(ask).toContainText("Allows book_table to run, this once");
+  await ask.getByRole("button", { name: "Don't allow" }).click();
+  expect((await refused).ok).toBe(false);
+
+  const allowed = act([{ ref: "Allow once", action: "press" }]);
+  await ask.getByRole("button", { name: "Allow", exact: true }).click();
+  expect((await allowed).ok).toBe(true);
+  await idle(page);
+  await expect(replies(page).last()).toContainText("Booked a table for two.");
 });
