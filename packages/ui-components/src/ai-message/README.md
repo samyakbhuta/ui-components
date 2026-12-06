@@ -300,7 +300,7 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 
 ## Accessibility
 
-- Copy, Retry, Edit, the version arrows and the ratings are one ui-sdk Toolbar named "Message actions", with one tab stop: Tab reaches it once, Left and Right move between its buttons, and Home and End go to either end. After a copy, the button's name changes to "Copied" for two seconds, and screen readers hear it through ui-sdk's shared live region.
+- Copy, Retry, Edit, the version arrows and the ratings are one ui-sdk Toolbar named "Message actions", with one tab stop: Tab reaches it once, Left and Right move between its buttons, and Home and End go to either end. Each button's name shows in a ui-sdk Tooltip on hover and as focus reaches it. After a copy, the button's name and tooltip change to "Copied" for two seconds, the tooltip stays open, and screen readers hear it through ui-sdk's shared live region.
 - Good response and Bad response are ui-sdk Toggles in a group named "Feedback". Each reports `aria-pressed`. Arrow keys move between them without pressing either.
 - Previous and Next sit in a group named for the version showing, like "Version 2 of 3". At either end the arrow that can't go further says it's disabled with `aria-disabled`, and stays where the arrow keys reach it, so focus stays put.
 - An error is announced once when it's set, through ui-sdk's shared live region. Its colour isn't the only cue: it has an icon and a border, and the text says what went wrong.

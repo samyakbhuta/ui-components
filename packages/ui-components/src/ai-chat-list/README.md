@@ -115,6 +115,7 @@ Long titles shorten with an ellipsis; the full title is in the tooltip. With a m
 - It's a navigation landmark named "Chats". Each day's chats are a list named by its group label.
 - The open chat is marked `aria-current="page"` (or `"true"` for buttons).
 - Each chat is named with a verb ("Open Trip ideas") and each options button for its chat ("Options for Trip ideas"), so the two never share a name. The menu is a ui-sdk Menu with arrow keys and typeahead.
+- The options button's name shows in a ui-sdk Tooltip on hover and on keyboard focus. Pressing it opens the menu and closes the tooltip, and focus coming back from the menu doesn't open it again.
 - The delete question is a modal alert dialog that traps focus, so it can't be dismissed by accident.
 - AI agents can press New chat, open a chat (`{ ref: "Open Trip ideas", action: "press" }`), and use each chat's menu, because they're ui-sdk Buttons, Menus and Inputs. A name an agent sets in the rename field is saved at once, since it can't press Enter. Delete forever carries `data-agent-confirm`, so the bridge asks the person before an agent deletes a chat, and refuses the step without one.
 

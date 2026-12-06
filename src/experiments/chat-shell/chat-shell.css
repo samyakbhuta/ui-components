@@ -82,11 +82,12 @@
   color: inherit;
 }
 
-.header-button:not(:disabled):hover {
+.header-button:not(:disabled, [aria-disabled="true"]):hover {
   background: var(--soft);
 }
 
-.header-button:disabled {
+/* Export stays focusable with nothing to export, so its tooltip can be reached. */
+.header-button:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.4;
 }
 
@@ -97,6 +98,27 @@
 .header-button svg {
   width: 1.125rem;
   height: 1.125rem;
+}
+
+.header-tooltip {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+  background: CanvasText;
+  color: Canvas;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  transition: opacity 120ms ease-out;
+}
+
+.header-tooltip:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+
+.header-tooltip[data-instant] {
+  transition: none;
 }
 
 /* Drawer: the chat list on narrow screens */

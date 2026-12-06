@@ -138,6 +138,7 @@ The heading, the message and the action labels are set as text, never parsed as 
 - Shown on its own, it's read out once when it appears, through ui-sdk's shared live region. Inside an [`<ai-transcript>`](../ai-transcript/README.md) the transcript reads it with the reply instead, so it isn't heard twice.
 - The tone shows by colour, an icon and, for screen readers, a word. The border and icon are at least 3:1 against the page, and the text at least 4.5:1, in light and dark. In Windows high contrast mode, system colours take over.
 - When it expires, "You can carry on now." is read out.
+- Dismiss is an icon button; its name shows in a ui-sdk Tooltip on hover and on keyboard focus.
 - Buttons are ui-sdk Buttons, so agents can press them through ui-sdk's agent bridge. An action with `confirm` carries `data-agent-confirm`, so the bridge asks the person first. The bridge sees the notice itself as one `notice` component, named like the group, with whether it's `open`.
 
 ## Styling

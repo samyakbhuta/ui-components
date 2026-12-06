@@ -4,6 +4,7 @@ import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { showTip, withTooltip } from "../tooltip.ts";
 import { notice, type NoticeAction, type NoticeStrings, type NoticeTone } from "./notice.ts";
 import styles from "./ai-notice.css?inline";
 
@@ -104,7 +105,7 @@ function render(el: HTMLElement, instance: Instance) {
     close.innerHTML = icons.dismiss;
     dismiss.append(close);
     dismiss.addEventListener("action", (event) => instance.api.dismiss({ source: (event as CustomEvent<UiActionDetail>).detail.source }));
-    el.replaceChildren(tag("span", "icon"), body, dismiss);
+    el.replaceChildren(tag("span", "icon"), body, withTooltip(dismiss));
     if (written && !instance.get().text) (el as AiNoticeElement).text = written;
   }
 
@@ -119,8 +120,9 @@ function render(el: HTMLElement, instance: Instance) {
 
     const close = part("dismiss");
     close.hidden = !dismissible;
-    close.querySelector("button")!.setAttribute("aria-label", s.dismiss);
-    close.querySelector("button")!.title = s.dismiss;
+    const button = close.querySelector("button")!;
+    button.setAttribute("aria-label", s.dismiss);
+    showTip(button);
 
     const lang = el.closest("[lang]")?.getAttribute("lang") || navigator.language;
     part("resets").textContent = resetsAt === null ? "" : expired ? s.expired : s.resets(new Date(resetsAt), new Date(now || Date.now()), lang);
