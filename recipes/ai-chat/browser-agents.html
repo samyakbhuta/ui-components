@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI chat a browser agent can use</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <ai-chat style="height: 80vh"></ai-chat>
+    <!-- Shows confirm()'s questions. Hidden from agents, so only the person can answer. -->
+    <ui-overlay-host data-agent-hidden></ui-overlay-host>
+
+    <script type="module">
+      import "@samyakbhuta/ui-components";
+      import "@ui-sdk/web/overlays";
+      import { confirm } from "@ui-sdk/web/alert-dialog";
+      import { createAgent, registerTools } from "@ui-sdk/web/agent";
+
+      const chat = document.querySelector("ai-chat");
+
+      // A stand-in for your model: it asks before it books anything.
+      chat.model = async function* ({ prompt }) {
+        const decision = yield {
+          type: "approval",
+          name: "book_table",
+          label: "Book a table",
+          input: { for: prompt.text, people: 2 },
+        };
+        yield decision.decision === "deny" ? "OK, I won't book it." : "Booked a table for two.";
+      };
+
+      // Offers the chat to the agent built into the browser, through WebMCP.
+      registerTools(createAgent(), {
+        allow: (step) =>
+          !step.confirm ||
+          confirm({
+            title: "Let the browser's agent do this?",
+            description: step.confirm,
+            confirmLabel: "Allow",
+            cancelLabel: "Don't allow",
+          }),
+      });
+    </script>
+  </body>
+</html>

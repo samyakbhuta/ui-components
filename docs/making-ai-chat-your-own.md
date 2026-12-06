@@ -10,6 +10,7 @@ The [quick start](../examples/quick-start) gives you a working chat in one page:
 6. [Asking the person, and waiting for the answer](#6-asking-the-person-and-waiting-for-the-answer)
 7. [Remembering the conversation](#7-remembering-the-conversation)
 8. [A sidebar of saved chats](#8-a-sidebar-of-saved-chats)
+9. [Letting a browser's agent use it](#9-letting-a-browsers-agent-use-it)
 
 You don't need to know Web Components to follow it. If you can edit an HTML file, you can do every recipe.
 
@@ -692,6 +693,93 @@ Keep several chats, with a list to switch between them, start a new one, rename 
 **Good to know:** to also offer **Export as Markdown** in the menu, add `export` to `actions` and handle `chatexport`. The [chat demo](https://uisdk-components.netlify.app/experiments/chat-shell.html) does, and keeps other details too, like which chats are waiting for an answer.
 
 **Going further:** [`<ai-chat-list>`](../packages/ui-components/src/ai-chat-list/README.md).
+
+## 9. Letting a browser's agent use it
+
+Some browsers have an AI agent built in. With [WebMCP](https://webmachinelearning.github.io/webmcp/), your page tells that agent what it can do, so it can type a message and press Send for the person, instead of guessing at buttons from a screenshot. Anything that needs the person, like **Allow once**, still asks them first.
+
+**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/browser-agents.html
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI chat a browser agent can use</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        max-width: 48rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <ai-chat style="height: 80vh"></ai-chat>
+    <!-- Shows confirm()'s questions. Hidden from agents, so only the person can answer. -->
+    <ui-overlay-host data-agent-hidden></ui-overlay-host>
+
+    <script type="module">
+      import "@samyakbhuta/ui-components";
+      import "@ui-sdk/web/overlays";
+      import { confirm } from "@ui-sdk/web/alert-dialog";
+      import { createAgent, registerTools } from "@ui-sdk/web/agent";
+
+      const chat = document.querySelector("ai-chat");
+
+      // A stand-in for your model: it asks before it books anything.
+      chat.model = async function* ({ prompt }) {
+        const decision = yield {
+          type: "approval",
+          name: "book_table",
+          label: "Book a table",
+          input: { for: prompt.text, people: 2 },
+        };
+        yield decision.decision === "deny" ? "OK, I won't book it." : "Booked a table for two.";
+      };
+
+      // Offers the chat to the agent built into the browser, through WebMCP.
+      registerTools(createAgent(), {
+        allow: (step) =>
+          !step.confirm ||
+          confirm({
+            title: "Let the browser's agent do this?",
+            description: step.confirm,
+            confirmLabel: "Allow",
+            cancelLabel: "Don't allow",
+          }),
+      });
+    </script>
+  </body>
+</html>
+```
+
+**What's new:**
+- `registerTools(createAgent(), …)` gives the browser's agent three tools: `snapshot` lists the chat's controls by name, `query` finds them, and `act` uses them, like `{ ref: "Prompt", action: "setValue", args: ["Hi"] }` then `{ ref: "Send message", action: "press" }`.
+- `allow` decides each step the agent asks for. `step.confirm` is set when the control needs the person, like an approval's **Allow once**, and says what it does: "Allows book_table to run, this once".
+- `confirm({ … })` asks the person in a dialog and gives back `true` if they press **Allow**. The step runs only then.
+- `<ui-overlay-host>` shows that dialog. `data-agent-hidden` keeps it out of the agent's view, so the agent can't answer for the person.
+
+**Try it:** WebMCP is still new. In desktop Chrome, turn on `chrome://flags/#enable-webmcp-testing` and restart. Open the page, press F12, and paste this in the console to be the agent:
+
+```js
+const mc = document.modelContext;
+const act = (await mc.getTools()).find((tool) => tool.name === "act");
+const run = async (steps) => JSON.parse(await mc.executeTool(act, JSON.stringify({ steps })));
+await run([{ ref: "Prompt", action: "setValue", args: ["dinner on Friday"] }, { ref: "Send message", action: "press" }]);
+await run([{ ref: "Allow once", action: "press" }]);
+```
+
+The first `run` sends the message, and the chat asks to book a table. The second asks you, in a dialog, before it presses **Allow once**.
+
+**Good to know:** in a browser without WebMCP, `registerTools` does nothing, so the page works as before. Chrome takes the tool's input as a JSON string, as above. The [W3C polyfill](https://github.com/w3c-oss/webmcp-polyfill) adds WebMCP to any browser for testing, and takes a plain object.
+
+**Going further:** [Browser agents (WebMCP)](../packages/ui-components/src/ai-chat/README.md#browser-agents-webmcp), and ui-sdk's [Agents guide](https://ui-sdk.dev/docs/agents).
 
 ## When `<ai-chat>` isn't enough
 
