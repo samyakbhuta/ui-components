@@ -8,3 +8,4 @@ export function guidePage(entry: GuideEntry, html: string, markdown: string, pag
 export function renderGuides(root: string): (GuideEntry & { html: string })[];
 export function writeGuides(root: string): string[];
 export function guidePages(root: string): import("vite").Plugin;
+export function description(markdown: string): string;

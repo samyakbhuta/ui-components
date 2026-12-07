@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
-import { guideSources, renderGuides, resolveLink, slug } from "../scripts/guide-pages.mjs";
+import { description, guideSources, renderGuides, resolveLink, slug } from "../scripts/guide-pages.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const pages = renderGuides(root);
@@ -28,7 +28,7 @@ test("links between the guides go to their pages, keeping the #section; anything
   expect(resolveLink("../examples/from-parts", "docs/making-ai-chat-your-own.md", entries)).toBe(
     "https://github.com/samyakbhuta/ui-components/blob/main/examples/from-parts",
   );
-  expect(resolveLink("https://uisdk-components.netlify.app/recipes/ai-chat/welcome.html", "docs/making-ai-chat-your-own.md", entries)).toBe(
+  expect(resolveLink("https://uicomponents.samyak.net/recipes/ai-chat/welcome.html", "docs/making-ai-chat-your-own.md", entries)).toBe(
     "/recipes/ai-chat/welcome.html",
   );
   expect(resolveLink("https://developer.mozilla.org/", "docs/using-the-components.md", entries)).toBe("https://developer.mozilla.org/");
@@ -62,4 +62,18 @@ test("code in the Markdown is shown as text, never run as HTML", () => {
   const content = guide.slice(guide.indexOf('<main class="guide-content"'), guide.indexOf("</main>"));
   expect(content).toContain("&lt;ai-chat style=&quot;height: 80vh&quot;&gt;");
   expect(content).not.toMatch(/<(script|ai-chat|style)\b/);
+});
+
+test("each page names its own address and a description short enough for search results", () => {
+  for (const page of pages) {
+    expect(page.html, page.page).toContain(`<link rel="canonical" href="https://uicomponents.samyak.net/${page.page}" />`);
+    expect(page.html, page.page).toContain(`<meta property="og:url" content="https://uicomponents.samyak.net/${page.page}" />`);
+    const text = page.html
+      .match(/<meta name="description" content="([^"]*)"/)![1]
+      .replace(/&(lt|gt|quot|amp);/g, "x");
+    expect(text.length, page.page).toBeGreaterThan(0);
+    expect(text.length, page.page).toBeLessThanOrEqual(156);
+  }
+  expect(description("Short and whole.")).toBe("Short and whole.");
+  expect(description(`${"word ".repeat(40)}end`)).toMatch(/^(word ){30}word…$/);
 });

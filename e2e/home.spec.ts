@@ -177,9 +177,45 @@ test("a visitor's OpenRouter key makes the chat live, stays in the browser, and 
 test("a shared link shows the front page's preview image, which the site serves", async ({ page, request }) => {
   await page.goto("/");
   const image = await page.locator('meta[property="og:image"]').getAttribute("content");
-  expect(image).toBe("https://uisdk-components.netlify.app/share.png");
+  expect(image).toBe("https://uicomponents.samyak.net/share.png");
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
   const served = await request.get(new URL(image!).pathname);
   expect(served.headers()["content-type"]).toBe("image/png");
   expect((await served.body()).readUInt32BE(16)).toBe(1200); // the PNG's width
+});
+
+test("every page has the site's icons, manifest and theme colour, and the site serves them", async ({ page, request }) => {
+  for (const path of ["/", "/guides/using-the-components.html", "/recipes/ai-chat/welcome.html"]) {
+    await page.goto(path);
+    await expect(page.locator('link[rel="icon"][href="/favicon.ico"]'), path).toHaveCount(1);
+    await expect(page.locator('link[rel="apple-touch-icon"]'), path).toHaveAttribute("sizes", "180x180");
+    await expect(page.locator('link[rel="manifest"]'), path).toHaveAttribute("href", "/site.webmanifest");
+    await expect(page.locator('meta[name="theme-color"]'), path).toHaveCount(2);
+  }
+  // Servers name an ICO either image/x-icon or image/vnd.microsoft.icon.
+  const types = {
+    "/favicon.ico": /^image\/(x-icon|vnd\.microsoft\.icon)/,
+    "/favicon.svg": /^image\/svg\+xml/,
+    "/favicon-32x32.png": /^image\/png/,
+    "/apple-touch-icon.png": /^image\/png/,
+    "/icon-192.png": /^image\/png/,
+    "/icon-512.png": /^image\/png/,
+  };
+  for (const [path, type] of Object.entries(types)) {
+    const served = await request.get(path);
+    expect(served.ok(), path).toBe(true);
+    expect(served.headers()["content-type"], path).toMatch(type);
+  }
+  const manifest = await (await request.get("/site.webmanifest")).json();
+  expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(["192x192", "512x512"]);
+});
+
+test("the front page describes itself for search engines", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://uicomponents.samyak.net/");
+  expect((await page.locator('meta[name="description"]').getAttribute("content"))!.length).toBeLessThanOrEqual(155);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "AI chat components");
+  await expect(page.locator('meta[name="twitter:site"]')).toHaveAttribute("content", "@samyak_bhuta");
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
 });

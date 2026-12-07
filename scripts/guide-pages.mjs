@@ -6,7 +6,7 @@ import { dirname, join, posix } from "node:path";
 import { Marked } from "marked";
 
 const repo = "https://github.com/samyakbhuta/ui-components/blob/main/";
-const site = "https://uisdk-components.netlify.app/";
+const site = "https://uicomponents.samyak.net/";
 
 /** The components, in the order the front page lists them. */
 const componentOrder = [
@@ -109,10 +109,15 @@ export function renderGuide(markdown, source, pages) {
   return marked.parse(markdown);
 }
 
-/** The first paragraph, as plain text, for the page's description. */
-function description(markdown) {
+/**
+ * The first paragraph, as plain text, for the page's description. Search results cut it at about
+ * 155 characters, so a longer one ends at the last whole word before that, with "…".
+ */
+export function description(markdown) {
   const paragraph = markdown.split(/\n\n/).find((block) => /^[A-Za-z`[*]/.test(block.trim()) && !block.startsWith("#")) ?? "";
-  return paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const text = paragraph.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "").replace(/\s+/g, " ").trim();
+  if (text.length <= 155) return text;
+  return `${text.slice(0, 155).replace(/\s+\S*$/, "").replace(/[\s,;:.]+$/, "")}…`;
 }
 
 /** The whole page around the rendered Markdown. */
@@ -136,6 +141,19 @@ export function guidePage(entry, html, markdown, pages) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${escape(entry.name)} · AI chat components</title>
     <meta name="description" content="${escape(description(markdown))}" />
+    <link rel="canonical" href="${site}${entry.page}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="AI chat components" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="${site}${entry.page}" />
+    <meta property="og:title" content="${escape(entry.name)} · AI chat components" />
+    <meta property="og:description" content="${escape(description(markdown))}" />
+    <meta property="og:image" content="${site}share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AI chat components: a chat asking which colours the page should use, with Dark, Light and Follow my device." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@samyak_bhuta" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/guide.css" />
   </head>

@@ -35,7 +35,7 @@ npm install @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.18 @ui-sdk/co
 
 The `beta` tag always points at the newest beta. A release only moves `latest` when the owner moves it by hand, so `latest` can lag behind for a while.
 
-To start from a working project instead, run `npx degit samyakbhuta/ui-components/examples/quick-start my-chat` for a chat in one `<ai-chat>` tag, or `examples/from-parts` for the same chat built from the parts. Or press **Open in StackBlitz** on [the site](https://uisdk-components.netlify.app) to try the first in your browser. For a plain HTML file with nothing to install, import the package from esm.sh: `import "https://esm.sh/@samyakbhuta/ui-components@beta"`, and pin a version before you ship.
+To start from a working project instead, run `npx degit samyakbhuta/ui-components/examples/quick-start my-chat` for a chat in one `<ai-chat>` tag, or `examples/from-parts` for the same chat built from the parts. Or press **Open in StackBlitz** on [the site](https://uicomponents.samyak.net) to try the first in your browser. For a plain HTML file with nothing to install, import the package from esm.sh: `import "https://esm.sh/@samyakbhuta/ui-components@beta"`, and pin a version before you ship.
 
 To try a change that isn't released yet, run `npm run build:package` in this repo, then `npm pack` in `packages/ui-components/`, and install the `.tgz` file it prints instead.
 
@@ -238,7 +238,7 @@ For JSX and templates, see [Types for JSX and templates](#types-for-jsx-and-temp
 
 Web Components are HTML elements, so every framework can render them. The differences are in how you pass lists and objects (as properties, not attributes) and how you listen for their events.
 
-To start from a working project, there's a starter for each, with `<ai-chat>` in one typed component: [`examples/react`](../examples/react), [`examples/vue`](../examples/vue) and [`examples/svelte`](../examples/svelte). `npx degit samyakbhuta/ui-components/examples/react my-chat` starts a project from one, or open it in StackBlitz from the [front page](https://uisdk-components.netlify.app/#frameworks-title).
+To start from a working project, there's a starter for each, with `<ai-chat>` in one typed component: [`examples/react`](../examples/react), [`examples/vue`](../examples/vue) and [`examples/svelte`](../examples/svelte). `npx degit samyakbhuta/ui-components/examples/react my-chat` starts a project from one, or open it in StackBlitz from the [front page](https://uicomponents.samyak.net/#frameworks-title).
 
 ### Types for JSX and templates
 
