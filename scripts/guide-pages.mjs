@@ -35,6 +35,7 @@ export function guideSources(root) {
   return [
     { source: "docs/using-the-components.md", page: "guides/using-the-components.html", name: "Using the components", group: "Guides" },
     { source: "docs/making-ai-chat-your-own.md", page: "guides/making-ai-chat-your-own.html", name: "Making <ai-chat> your own", group: "Guides" },
+    { source: "docs/creating-a-theme.md", page: "guides/creating-a-theme.html", name: "Creating your own theme", group: "Guides" },
     { source: "docs/connecting-a-real-model.md", page: "guides/connecting-a-real-model.html", name: "Connecting a real model", group: "Guides" },
     ...folders
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
