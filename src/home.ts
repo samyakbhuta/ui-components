@@ -1,9 +1,14 @@
 // The front page: package manager tabs that remember the choice, and Copy buttons on the code.
+import "@samyakbhuta/ui-components/ai-chat";
+import "@ui-sdk/web/button";
+import "@ui-sdk/web/field";
+import "@ui-sdk/web/password-input";
 import "@ui-sdk/web/tabs";
 import starterPage from "../examples/quick-start/index.html?raw";
 import starterPackage from "../examples/quick-start/package.json?raw";
 import starterReadme from "../examples/quick-start/README.md?raw";
 import { addCopyButtons } from "./experiments/copy-code.ts";
+import { setUpHomeChat } from "./home-chat.ts";
 
 const tabs = document.querySelector<HTMLElement & { value: string | null }>(".home-install-tabs")!;
 const key = "home:package-manager";
@@ -66,3 +71,5 @@ fetch("https://data.jsdelivr.com/v1/package/resolve/npm/@samyakbhuta/ui-componen
   .catch(() => {
     // Offline or blocked: the line stays hidden.
   });
+
+setUpHomeChat(document.querySelector<HTMLElement>(".home-live")!);
