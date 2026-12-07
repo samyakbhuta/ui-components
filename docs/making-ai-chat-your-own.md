@@ -32,7 +32,7 @@ Open the address it prints, usually http://localhost:5173, and send a message to
 
 **See it first:** every recipe also runs on the site. Follow its **See it running** link to try it before you copy it.
 
-The models in these recipes are stand-ins, so you can try everything without an account anywhere. To connect a real model, replace `chat.model` with a function that calls yours: [The model](../packages/ui-components/src/ai-chat/README.md#the-model) says what it gets and what it can send back.
+The models in these recipes are stand-ins, so you can try everything without an account anywhere. To connect a real one, like Claude, OpenAI or a model on your own computer through Ollama, follow [Connecting a real model](connecting-a-real-model.md). [The model](../packages/ui-components/src/ai-chat/README.md#the-model) says what `chat.model` gets and what it can send back.
 
 ## 1. Files and a model picker in the message box
 
@@ -392,7 +392,7 @@ A reply can be more than text. A model can show it's thinking, show the tools it
 
 **Try it:** send any message. When the reply is done, open the thinking line ("Thought for…") and **Found 2 pages**, and point at the `1` in the reply.
 
-**Good to know:** a real model's API sends events of its own, like "thinking started" or "tool used". Your `chat.model` turns them into these chunks.
+**Good to know:** a real model's API sends events of its own, like "thinking started" or "tool used". Your `chat.model` turns them into these chunks, as [Connecting a real model](connecting-a-real-model.md#4-the-model) shows for Anthropic's and OpenAI's.
 
 **Going further:** [the list of chunks](../packages/ui-components/src/ai-chat/README.md#the-model).
 

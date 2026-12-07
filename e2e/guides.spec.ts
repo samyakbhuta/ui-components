@@ -5,6 +5,7 @@ import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
 const pages = [
   "/guides/using-the-components.html",
   "/guides/making-ai-chat-your-own.html",
+  "/guides/connecting-a-real-model.html",
   ...[
     "ai-chat",
     "ai-composer",
