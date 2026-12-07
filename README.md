@@ -2,6 +2,10 @@
 
 Web Components built with [ui-sdk](https://www.npmjs.com/package/@ui-sdk/web), plus a showcase of experiments: an AI chat app and the components it's made of (`<ai-composer>`, `<ai-message>`, `<ai-transcript>`, `<ai-thinking>`, `<ai-tool-call>`, `<ai-sources>`, `<ai-suggestions>`, `<ai-question>`, `<ai-questions>`, `<ai-approval>`, `<ai-plan>`, `<ai-notice>`, `<ai-chat>` and `<ai-chat-list>`). The components are packaged as `@samyakbhuta/ui-components` in `packages/ui-components/`, each with its own README.
 
+![The front page's chat: it asks which colours the page should use, asks before changing them, and turns the page dark.](public/front-page-chat.gif)
+
+Try it at https://uisdk-components.netlify.app, on recorded replies or with your own OpenRouter key.
+
 ## Scripts
 
 | Command | What it does |
@@ -12,6 +16,7 @@ Web Components built with [ui-sdk](https://www.npmjs.com/package/@ui-sdk/web), p
 | `npm run test:e2e` | Builds the site and runs the browser tests in `e2e/` (Playwright, Chromium, light and dark). The first time, run `npx playwright install chromium`. |
 | `npm run typecheck` | Type-checks the site, the package and the browser tests. |
 | `npm run build:package` | Builds the package into `packages/ui-components/dist/`. |
+| `npm run capture` | Remakes the front page's share image and this README's recording, in `public/`, from the site served by `vite preview`. |
 
 CircleCI (`.circleci/config.yml`) runs the type-check, unit tests and browser tests on every push and pull request, and keeps the browser test report. A `ui-components-v<version>` tag also stages the package on npm, where it goes live once the owner approves it.
 
