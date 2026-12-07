@@ -28,6 +28,7 @@ import type {
   MessageIcons,
   MessageQuote,
   MessageStrings,
+  SpeechSynthesizer,
 } from "./ai-message/ai-message.ts";
 import type { AiSourcesElement, Source, SourcesEvents, SourcesStrings } from "./ai-sources/ai-sources.ts";
 import type { AiChatElement, ChatEvents, ChatMessage, ChatModel, ChatRunner, ChatStatus, ChatStrings } from "./ai-chat/ai-chat.ts";
@@ -116,6 +117,8 @@ export interface AiMessageProps {
   highlighter?: Highlighter | null;
   icons?: Partial<MessageIcons>;
   quotes?: MessageQuote[];
+  /** The speech engine Read aloud uses. Unset uses the browser's own. */
+  speechSynthesizer?: SpeechSynthesizer;
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
 }

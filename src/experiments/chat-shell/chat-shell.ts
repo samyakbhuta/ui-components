@@ -766,10 +766,10 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     return message;
   }
 
-  /** A reply's message, with Good response and Bad response. */
+  /** A reply's message, with Read aloud, Good response and Bad response. */
   function replyMessage() {
     const message = document.createElement("ai-message");
-    message.setAttribute("actions", "copy retry feedback");
+    message.setAttribute("actions", "copy speak retry feedback");
     return message;
   }
 

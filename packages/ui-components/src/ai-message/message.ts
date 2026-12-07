@@ -1,7 +1,8 @@
 import { announce, definePrimitive, dispatch, prepareAnnouncements, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
 import { type Highlighter, highlight } from "./highlight.ts";
+import { claimVoice, releaseVoice, type SpeechSession, type SpeechSynthesizer, webSpeechSynthesizer } from "./speech.ts";
 
-export type MessageAction = "copy" | "retry" | "edit";
+export type MessageAction = "copy" | "speak" | "retry" | "edit";
 
 /** What `actions` can hold: the buttons, and "feedback" for Good response and Bad response. */
 export type MessageActionName = MessageAction | "feedback";
@@ -35,6 +36,10 @@ export type MessageFeedbackReason = "toggle-press" | "imperative";
 export type MessageVersionReason = "previous-press" | "next-press" | "imperative";
 /** What opened an attachment or a quote: a press, or code. */
 export type MessageOpenReason = "press" | "imperative";
+/** What started or stopped Read aloud: its button, or code. */
+export type MessageSpeechReason = "toggle-press" | "imperative";
+/** How Read aloud ended: it read everything, it was stopped, the text was replaced, or the engine failed. */
+export type MessageSpeechEnd = "done" | "stopped" | "replaced" | "error";
 /** How the reply ended: `done()`, `fail()` or setting `streaming` to false. */
 export type MessageCompleteReason = "imperative";
 
@@ -43,6 +48,16 @@ export type MessageStrings = {
   copy: string;
   copied: string;
   copyFailed: string;
+  /** Read aloud's name, and its tooltip while it can start. */
+  speak: string;
+  /** Read aloud's tooltip while it reads. */
+  stopSpeaking: string;
+  /** Read aloud's tooltip where the browser can't speak. */
+  speakUnsupported: string;
+  /** Said in place of a code block, like "Code block in ts". */
+  codeBlock: (language: string) => string;
+  /** Announced when the speech engine fails. `error` is its code. */
+  speechError: (error: string) => string;
   retry: string;
   edit: string;
   copyCode: string;
@@ -98,6 +113,11 @@ export const defaultMessageStrings: MessageStrings = {
   copy: "Copy",
   copied: "Copied",
   copyFailed: "Couldn't copy",
+  speak: "Read aloud",
+  stopSpeaking: "Stop reading",
+  speakUnsupported: "Read aloud isn't supported in this browser",
+  codeBlock: (language) => (language ? `Code block in ${language}` : "Code block"),
+  speechError: () => "Couldn't read this aloud",
   retry: "Retry",
   edit: "Edit",
   copyCode: "Copy",
@@ -128,7 +148,7 @@ export const defaultMessageStrings: MessageStrings = {
   fullTime: (at, lang) => new Intl.DateTimeFormat(lang, { dateStyle: "full", timeStyle: "short" }).format(at),
 };
 
-export type MessageIcons = Record<MessageAction | MessageFeedback | "copied" | "error" | "previous" | "next" | "file" | "close", string>;
+export type MessageIcons = Record<MessageAction | MessageFeedback | "copied" | "stop" | "error" | "previous" | "next" | "file" | "close", string>;
 
 const icon = (paths: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -136,6 +156,8 @@ const icon = (paths: string) =>
 export const defaultMessageIcons: MessageIcons = {
   copy: icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
   copied: icon('<path d="m5 12 5 5L20 7"/>'),
+  speak: icon('<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>'),
+  stop: icon('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
   retry: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
   edit: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
   good: icon('<path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7a2 2 0 0 1-2 1.7H7V10l4-8a3 3 0 0 1 4 3.9Z"/>'),
@@ -147,7 +169,7 @@ export const defaultMessageIcons: MessageIcons = {
   close: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
 };
 
-const allActions: MessageActionName[] = ["copy", "retry", "edit", "feedback"];
+const allActions: MessageActionName[] = ["copy", "speak", "retry", "edit", "feedback"];
 
 /** The actions to offer, from an array or a string of words. Unset, Copy and Retry for replies, Copy and Edit for your own. */
 export const actionsOf = (value: MessageOptions["actions"], from: "assistant" | "user"): MessageActionName[] => {
@@ -175,8 +197,10 @@ export type MessageOptions = {
   format?: "markdown" | "text" | string;
   /** Whether text is still streaming in. */
   streaming?: boolean;
-  /** The actions to offer, from "copy", "retry", "edit" and "feedback", separated by spaces. */
+  /** The actions to offer, from "copy", "speak", "retry", "edit" and "feedback", separated by spaces. */
   actions?: MessageActionName[] | string;
+  /** The speech engine Read aloud uses. Unset uses the browser's own. */
+  speechSynthesizer?: SpeechSynthesizer;
   /** Why the reply failed. "" shows a general message. */
   error?: string | null;
   /** The rating given with Good response or Bad response. */
@@ -207,6 +231,12 @@ export type MessageOptions = {
   onAttachmentOpen?: (value: MessageAttachmentOpen, details: ChangeDetails<MessageOpenReason>) => void;
   /** A quote with an `id` was pressed. */
   onQuoteOpen?: (value: MessageQuoteOpen, details: ChangeDetails<MessageOpenReason>) => void;
+  /** Read aloud started. */
+  onSpeechStart?: (value: null, details: ChangeDetails<MessageSpeechReason>) => void;
+  /** Read aloud stopped: how it ended. */
+  onSpeechEnd?: (value: MessageSpeechEnd, details: ChangeDetails<MessageSpeechReason>) => void;
+  /** The speech engine failed, with its code, just before Read aloud ends. */
+  onSpeechError?: (value: string, details: ChangeDetails<MessageSpeechReason>) => void;
   /** Streaming ended: the message's text. */
   onComplete?: (text: string, details: ChangeDetails<MessageCompleteReason>) => void;
 };
@@ -225,6 +255,7 @@ const shown = (options: MessageOptions) => {
     strings: { ...defaultMessageStrings, ...options.strings } as MessageStrings,
     icons: { ...defaultMessageIcons, ...options.icons } as MessageIcons,
     highlighter: options.highlighter === undefined ? highlight : options.highlighter,
+    speechSynthesizer: options.speechSynthesizer ?? webSpeechSynthesizer,
   };
 };
 
@@ -259,7 +290,7 @@ const given = (given: MessageOptions) => {
   };
 };
 
-type State = ReturnType<typeof shown> & ReturnType<typeof given> & { text: string };
+type State = ReturnType<typeof shown> & ReturnType<typeof given> & { text: string; speaking: boolean };
 
 /** Which version shows: the one asked for, within range, or the last. */
 export const versionOf = (state: Pick<State, "version" | "versions">) => Math.min(state.versions, Math.max(1, state.version ?? state.versions));
@@ -282,26 +313,45 @@ export const message = definePrimitive({
     strings: "value",
     icons: "value",
     highlighter: "value",
+    speechSynthesizer: "value",
     onAction: "callback",
     onFeedback: "callback",
     onVersion: "callback",
     onAttachmentOpen: "callback",
     onQuoteOpen: "callback",
+    onSpeechStart: "callback",
+    onSpeechEnd: "callback",
+    onSpeechError: "callback",
     onComplete: "callback",
   },
-  state: (options: MessageOptions): State => ({ ...shown(options), ...given(options), text: String((options as Defaults).defaultText ?? "") }),
+  state: (options: MessageOptions): State => ({ ...shown(options), ...given(options), text: String((options as Defaults).defaultText ?? ""), speaking: false }),
   sync: (options) => shown(options),
   api: (context) => {
     let streaming = context.store.get().streaming;
     let error = context.store.get().error;
+    let text = context.store.get().text;
+    // Read aloud: the session reading now, and what the element reads from what it shows.
+    let session: SpeechSession | null = null;
+    let reader: (() => { lang: string; sentences: string[] }) | null = null;
+    // Each reading's number, so an engine that ends late can't end the next one.
+    let run = 0;
+    const voice = { stop: () => stopSpeaking("stopped") };
     // A reply that stops streaming has finished, however it was ended, even straight after it
     // joined the page; a new error is said once. An error it starts with isn't news.
     context.store.subscribe(() => {
       const state = context.store.get();
       const ended = streaming && !state.streaming;
       const failed = state.error !== null && state.error !== error;
+      const replaced = state.text !== text;
       streaming = state.streaming;
       error = state.error;
+      text = state.text;
+      // What's being read went away: another version, an edit, or a reply starting again. Events
+      // wait until the change has settled, as `messagecomplete` does.
+      if (state.speaking && (replaced || state.streaming)) {
+        const reading = run;
+        queueMicrotask(() => reading === run && stopSpeaking("replaced"));
+      }
       if (failed) announce(state.error || state.strings.error);
       // Once what's left has rendered, so listeners read the finished reply, as the transcript does.
       if (ended) queueMicrotask(() => dispatch(context, "onComplete", context.store.get().text, { reason: "imperative" }));
@@ -312,6 +362,17 @@ export const message = definePrimitive({
       source: options.source,
       event: options.event,
     });
+
+    function stopSpeaking(ending: MessageSpeechEnd = "stopped", options: { source?: ChangeSource; event?: Event; reason?: MessageSpeechReason } = {}) {
+      const reading = session;
+      session = null;
+      run++;
+      releaseVoice(voice);
+      reading?.stop();
+      if (!context.store.get().speaking) return;
+      context.store.set({ speaking: false });
+      dispatch(context, "onSpeechEnd", ending, press(options, "toggle-press"));
+    }
 
     return {
       /** Prepares ui-sdk's live region, so the first copy or error is heard. */
@@ -386,6 +447,52 @@ export const message = definePrimitive({
         if (!quote) return false;
         return !dispatch(context, "onQuoteOpen", { quote, index }, press(options, "press"));
       },
+      isSpeaking: () => context.store.get().speaking,
+      /** Whether Read aloud can speak here: the engine is supported. */
+      canSpeak: () => context.store.get().speechSynthesizer.supported,
+      /** What Read aloud reads: the element hands over the sentences it shows, and their language. */
+      useReader(read: (() => { lang: string; sentences: string[] }) | null) {
+        reader = read;
+      },
+      /**
+       * Reads the message aloud, as Read aloud does: `messageaction` fires with "speak" first, and
+       * any other message reading stops. Returns false when it was cancelled or can't speak.
+       */
+      speak(options: { source?: ChangeSource; event?: Event; reason?: MessageSpeechReason } = {}) {
+        const state = context.store.get();
+        if (state.speaking) return true;
+        const engine = state.speechSynthesizer;
+        if (state.streaming || !engine.supported || !reader) return false;
+        if (dispatch(context, "onAction", "speak", press(options, "press"))) return false;
+        const { lang, sentences } = reader();
+        const id = ++run;
+        let failed = "";
+        claimVoice(voice);
+        context.store.set({ speaking: true });
+        dispatch(context, "onSpeechStart", null, press(options, "toggle-press"));
+        const started = engine.start({
+          lang,
+          onError: (code) => {
+            failed = code || "synthesis-failed";
+          },
+          onEnd: () => {
+            if (id !== run) return;
+            if (failed) {
+              announce(context.store.get().strings.speechError(failed));
+              dispatch(context, "onSpeechError", failed, { reason: "imperative" });
+            }
+            stopSpeaking(failed ? "error" : "done");
+          },
+        });
+        // The engine may end at once, for a failure.
+        if (id !== run) return true;
+        session = started;
+        for (const sentence of sentences) started.say(sentence);
+        started.finish();
+        return true;
+      },
+      /** Stops reading aloud, as pressing Read aloud again does. */
+      stopSpeaking: (options: { source?: ChangeSource; event?: Event; reason?: MessageSpeechReason } = {}) => stopSpeaking("stopped", options),
       /** Says words through ui-sdk's shared live region. */
       say(words: string) {
         if (words) announce(words);
@@ -398,6 +505,7 @@ export const message = definePrimitive({
         "aria-busy": state.streaming ? "true" : undefined,
         "data-streaming": state.streaming ? "" : undefined,
         "data-error": state.error !== null ? "" : undefined,
+        speaking: state.speaking ? "" : undefined,
       }),
       bind: (el, part) => part.api.watch(el),
     }),

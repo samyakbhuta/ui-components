@@ -414,9 +414,9 @@ composer.models = [
     id: "messages",
     title: "<ai-message>",
     intro:
-      "One message. Assistant messages render Markdown safely and offer Copy and Retry; yours show as typed and offer Copy and Edit. Text streams in with appendText(). Point at a message, or focus its buttons, to see when it was sent and the model that wrote it.",
+      "One message. Assistant messages render Markdown safely and offer Copy and Retry, here with Read aloud too (actions=\"copy speak retry\"); yours show as typed and offer Copy and Edit. Text streams in with appendText(). Point at a message, or focus its buttons, to see when it was sent and the model that wrote it.",
     html: `<ai-message from="user" class="sample-question">Show me what a reply can look like</ai-message>
-<ai-message class="sample-reply" model="Sonnet 5.5"></ai-message>
+<ai-message class="sample-reply" model="Sonnet 5.5" actions="copy speak retry"></ai-message>
 <ui-button><button type="button" class="replay">Stream it again</button></ui-button>`,
     script: `const reply = document.createElement("ai-message")
 reply.time = new Date() // shows as "just now", then "2 minutes ago"
