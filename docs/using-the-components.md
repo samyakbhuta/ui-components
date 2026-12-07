@@ -355,7 +355,7 @@ If you copied the source instead of installing the package, the same holds, as l
 
 ### Themes
 
-Three themes come with the package, each a whole look in one stylesheet. Try them at https://uicomponents.samyak.net/themes.html.
+Three themes come with the package, each a whole look in one stylesheet. Try them at https://uicomponents.samyak.net/themes.html. To make your own, or change one of these, see [Creating your own theme](creating-a-theme.md).
 
 | Theme | What it looks like |
 | --- | --- |
