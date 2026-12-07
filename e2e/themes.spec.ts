@@ -55,3 +55,36 @@ test("fits a phone without sideways scrolling", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Allow once" })).toBeVisible();
   expect(await sidewaysOverflow(page)).toBe(0);
 });
+
+// The site's theme picker, on the pages that show the chat.
+const pages = [
+  ["chat shell", "/experiments/chat-shell.html"],
+  ["front page", "/"],
+  ["components page", "/experiments/ai-composer.html"],
+] as const;
+
+for (const [name, path] of pages) {
+  test(`the ${name} switches theme, and the choice carries to the next page`, async ({ page }) => {
+    // The front page asks jsDelivr for the newest version.
+    await page.route("https://data.jsdelivr.com/**", (route) => route.fulfill({ json: { version: "0.1.0-beta.9" } }));
+    await page.goto(path);
+    await expect(page.locator("html")).not.toHaveAttribute("data-site-theme");
+    await page.getByRole("combobox", { name: "Theme" }).first().click();
+    await page.getByRole("option", { name: "Terminal" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-site-theme", "terminal");
+    const font = await page.locator("ai-composer").first().evaluate((element) => getComputedStyle(element).fontFamily);
+    expect(font).toContain("JetBrains Mono");
+
+    await page.goto(pages.find(([other]) => other !== name)![1]);
+    await expect(page.locator("html")).toHaveAttribute("data-site-theme", "terminal");
+    await page.getByRole("combobox", { name: "Theme" }).first().click();
+    await page.getByRole("option", { name: "Default" }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-site-theme");
+  });
+}
+
+test("?theme= opens a page in that theme", async ({ page }) => {
+  await page.goto("/experiments/chat-shell.html?theme=paper");
+  await expect(page.locator("html")).toHaveAttribute("data-site-theme", "paper");
+  await expect(page.getByRole("combobox", { name: "Theme" })).toContainText("Paper");
+});
