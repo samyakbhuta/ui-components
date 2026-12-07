@@ -61,6 +61,8 @@ When you change a component's API, update its README, its tests, the live exampl
 
 The package ships three theme presets as plain stylesheets in `packages/ui-components/themes/`: `studio.css`, `terminal.css` and `paper.css`, each importing the shared `base.css`. A preset sets ui-sdk's `--ui-*` tokens on `:root` with `light-dark()`, plus a few tokens of our own (listed in `base.css`); `base.css` styles the chat from those tokens through `data-part` and `data-slot`, unlayered. Each component's colour properties fall back to a `--ui-*` token before the browser's colours (`css-variables.test.ts` checks it), and `docs/using-the-components.md#themes` lists which. The build copies the folder to `dist/themes/`, exported as `./themes/*.css`. `/themes.html` (`src/themes/`) previews them, swapping each preset in with `?inline`; `e2e/themes.spec.ts` checks every preset's contrast in light and dark. Builds that rewrite `light-dark()` resolve it where the tokens are declared, so the preview sets `color-scheme` on `<html>`, and so must apps.
 
+The site's theme picker (`src/theme-picker.ts`, a ui-sdk Select named Theme) sits on the chat shell, above the front page's chat and on the components page. Default is no theme; a choice is kept in `localStorage` (`site:theme`) and carries across pages, and `?theme=<name>` opens a page in one. It marks `<html data-site-theme>`. Pages it's on read the tokens with their old colours as fallbacks, like `var(--ui-background, Canvas)`, so Default looks as before.
+
 ## The package
 
 - `npm run build:package` builds `packages/ui-components/dist/` with the steps below. Its output is gitignored.

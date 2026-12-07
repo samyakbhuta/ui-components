@@ -4,6 +4,20 @@
   padding: 1.5rem 1rem 4rem;
 }
 
+/* With a theme picked, the page takes its background and text colours. */
+body:has(> .docs) {
+  background: var(--ui-background, Canvas);
+  color: var(--ui-foreground, CanvasText);
+}
+
+.docs-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
 .docs-header h1 {
   margin: 0.5rem 0;
   font-size: 1.75rem;

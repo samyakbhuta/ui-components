@@ -1,6 +1,7 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/drawer";
 import "@ui-sdk/web/tooltip";
+import { themePickerMarkup } from "../../theme-picker.ts";
 import "@samyakbhuta/ui-components/ai-chat-list";
 import "@samyakbhuta/ui-components/ai-composer";
 import "@samyakbhuta/ui-components/ai-message";
@@ -428,6 +429,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           <a class="back" href="/showcase.html">← Showcase</a>
           <h1 class="chat-title">New chat</h1>
           <div class="header-actions">
+            ${themePickerMarkup("header-theme")}
             ${tooltip(
               `<ui-button class="export-chat" disabled focusable-when-disabled><button type="button" class="header-button" aria-label="Export as Markdown">${icons.download}</button></ui-button>`,
               "Export as Markdown",

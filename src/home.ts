@@ -10,6 +10,7 @@ import starterReadme from "../examples/quick-start/README.md?raw";
 import { frameworkStarters } from "./starters.ts";
 import { addCopyButtons } from "./experiments/copy-code.ts";
 import { setUpHomeChat } from "./home-chat.ts";
+import { setUpThemePicker } from "./theme-picker.ts";
 
 const tabs = document.querySelector<HTMLElement & { value: string | null }>(".home-install-tabs")!;
 const key = "home:package-manager";
@@ -85,3 +86,4 @@ fetch("https://data.jsdelivr.com/v1/package/resolve/npm/@samyakbhuta/ui-componen
   });
 
 setUpHomeChat(document.querySelector<HTMLElement>(".home-live")!);
+setUpThemePicker();

@@ -227,7 +227,7 @@ ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
 
 /* The chat at the top: recorded replies until a visitor adds their OpenRouter key. */
 .home-live h2 {
-  margin-top: 2rem;
+  margin: 0;
 }
 
 .home-live-status {
@@ -254,7 +254,19 @@ ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
   vertical-align: 0.1em;
 }
 
+.home-live-head {
+  margin: 2rem 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
 .home-chat {
+  /* With a theme picked, the chat's card takes the theme's background, so the floating message
+     box fades the conversation into it. */
+  background: var(--ui-background, transparent);
   box-sizing: border-box;
   height: min(34rem, 75vh);
   padding: 0.75rem;

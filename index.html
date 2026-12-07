@@ -82,7 +82,19 @@
       </header>
 
       <section class="home-live" aria-labelledby="live-title">
-        <h2 id="live-title">Try it here</h2>
+        <div class="home-live-head">
+          <h2 id="live-title">Try it here</h2>
+          <ui-select class="theme-picker" default-value="default" align-item-with-trigger="false">
+            <ui-select-label class="theme-picker-label">Theme</ui-select-label>
+            <ui-select-trigger><button type="button" class="theme-picker-trigger"><ui-select-value></ui-select-value></button></ui-select-trigger>
+            <ui-select-content class="theme-picker-list" hidden>
+              <ui-select-item value="default">Default</ui-select-item>
+              <ui-select-item value="studio">Studio</ui-select-item>
+              <ui-select-item value="terminal">Terminal</ui-select-item>
+              <ui-select-item value="paper">Paper</ui-select-item>
+            </ui-select-content>
+          </ui-select>
+        </div>
         <p class="home-live-status" data-mode="demo">
           <span class="home-live-demo">This chat runs on recorded replies. Add your OpenRouter key below to chat with a real model, free.</span>
           <span class="home-live-on" hidden>Live with OpenRouter's free models. Pick one from Model in the message box.</span>

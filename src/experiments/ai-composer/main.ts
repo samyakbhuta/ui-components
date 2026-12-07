@@ -23,6 +23,7 @@ import "@samyakbhuta/ui-components/ai-chat-list";
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
+import { setUpThemePicker, themePickerMarkup } from "../../theme-picker.ts";
 import {
   type AiComposerElement,
   defaultModels,
@@ -1029,7 +1030,10 @@ const main = document.querySelector<HTMLElement>("#app")!;
 main.innerHTML = `
   <header class="docs-header">
     <a class="back" href="/showcase.html">← Showcase</a>
-    <h1>AI chat components</h1>
+    <div class="docs-title">
+      <h1>AI chat components</h1>
+      ${themePickerMarkup()}
+    </div>
     <p>Live examples of <code>&lt;ai-composer&gt;</code>, <code>&lt;ai-message&gt;</code>, <code>&lt;ai-transcript&gt;</code>, <code>&lt;ai-thinking&gt;</code>, <code>&lt;ai-tool-call&gt;</code>, <code>&lt;ai-sources&gt;</code>, <code>&lt;ai-suggestions&gt;</code>, <code>&lt;ai-question&gt;</code>, <code>&lt;ai-approval&gt;</code>, <code>&lt;ai-chat&gt;</code> and <code>&lt;ai-chat-list&gt;</code>. Each has a README with its full API in <code>packages/ui-components/</code>.</p>
     <nav aria-label="Examples"><ul>${demos.map((demo) => `<li><a href="#${demo.id}">${escape(demo.title)}</a></li>`).join("")}</ul></nav>
   </header>
@@ -1060,6 +1064,8 @@ for (const demo of demos) {
   demo.setup?.(section);
   logEvents(section);
 }
+
+setUpThemePicker();
 
 // Each example's code gets a Copy button.
 addCopyButtons(document, ".demo-code pre");
