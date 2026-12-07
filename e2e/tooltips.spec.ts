@@ -21,9 +21,13 @@ test("a message's actions show their names in tooltips, on hover and from the ke
   // Arrow keys move along the toolbar, and each button's tooltip shows as focus reaches it.
   await copy.focus();
   await page.keyboard.press("ArrowRight");
+  await expect(actions.getByRole("button", { name: "Read aloud" })).toBeFocused();
+  await expect(tooltip(page, "Read aloud")).toBeVisible();
+  await expect(tooltip(page, "Copy")).toBeHidden();
+  await page.keyboard.press("ArrowRight");
   await expect(actions.getByRole("button", { name: "Retry" })).toBeFocused();
   await expect(tooltip(page, "Retry")).toBeVisible();
-  await expect(tooltip(page, "Copy")).toBeHidden();
+  await expect(tooltip(page, "Read aloud")).toBeHidden();
   // Escape closes the tooltip and leaves focus where it was.
   await page.keyboard.press("Escape");
   await expect(tooltip(page, "Retry")).toBeHidden();

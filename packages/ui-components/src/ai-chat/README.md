@@ -101,7 +101,7 @@ chat.model = async function* () {
 
 | Attribute | Default | What it does |
 | --- | --- | --- |
-| `actions` | `copy retry` | The actions each reply offers, from `copy`, `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
+| `actions` | `copy retry` | The actions each reply offers, from `copy`, `speak` (Read aloud), `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
 | `data-status` | set by the element | `idle`, `streaming` or `waiting`. Style it, don't set it. |

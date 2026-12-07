@@ -1,6 +1,6 @@
 # `<ai-message>`
 
-One message in a conversation. An assistant message renders Markdown safely and streams in a piece at a time; a user message shows what was typed. Each offers actions: **Copy**, plus **Retry** on replies and **Edit** on your own messages. A message can also show its attachments (click an image to see it full size), a failed reply's error, **Good response** and **Bad response** buttons, and arrows to step between versions of a reply.
+One message in a conversation. An assistant message renders Markdown safely and streams in a piece at a time; a user message shows what was typed. Each offers actions: **Copy**, plus **Retry** on replies and **Edit** on your own messages. A message can also offer **Read aloud**, show its attachments (click an image to see it full size), a failed reply's error, **Good response** and **Bad response** buttons, and arrows to step between versions of a reply.
 
 Put messages in an [`<ai-transcript>`](../ai-transcript/README.md), which scrolls and announces them, or anywhere else.
 
@@ -42,12 +42,13 @@ reply.done(); // renders what's left and fires messagecomplete
 | `from` | `assistant` | `assistant` or `user`. User messages sit on the right in a bubble. |
 | `format` | `markdown` for assistant, `text` for user | `markdown` renders Markdown; `text` keeps the words as typed, with paragraphs and line breaks. |
 | `streaming` | off | Text is still coming. A caret shows after it, the actions hide, and the message is `aria-busy` and has `data-streaming`. |
-| `actions` | `copy retry` for assistant, `copy edit` for user | Which actions to offer, separated by spaces: `copy`, `retry`, `edit` and `feedback`. `actions=""` shows none. |
+| `actions` | `copy retry` for assistant, `copy edit` for user | Which actions to offer, separated by spaces: `copy`, `speak` (Read aloud), `retry`, `edit` and `feedback`. `actions=""` shows none. See [Read aloud](#read-aloud). |
 | `error` | none | The reply failed. Shows the message given, or "Something went wrong." for `error=""`, below the text. |
 | `feedback` | none | `good` or `bad`: which of Good response and Bad response is pressed, when `actions` includes `feedback`. |
 | `versions` | `1` | How many versions of this reply there are, after Retry or Edit. From 2, Previous and Next arrows step between them. |
 | `version` | the last | Which version is showing, counting from 1. |
 | `time` | none | When it was sent, as an ISO time. Shown as "5 minutes ago", kept up to date, with the full date and time on hover. See [Time and model](#time-and-model). |
+| `speaking` | set by the element | Present while it reads aloud. Style it, don't set it. |
 | `model` | none | The model that wrote it, like `Sonnet 5.5`, shown before the time. Set as text. |
 
 `streaming`, `error`, `feedback`, `versions`, `version` and `time` are where the message starts. Their properties, `done()`, a press on an arrow or a rating change them after that, and changing the attribute sets the property.
@@ -62,14 +63,17 @@ reply.done(); // renders what's left and fires messagecomplete
 | `quotes` | Words quoted from earlier in the conversation, shown in the message, each a line or two: `{ text, from?, id?, source?, at? }[]`. `source`, for words from a card like a plan, shows above the words. `at` is how many characters of `text` come before the quote, so it sits where it was written, between the words; without it, before them. Every quote looks alike, wherever it sits. A quote with an `id` is a button that fires `quoteopen`; without one, it's a quote block. Text only. |
 | `time` | The same as the attribute, as a `Date`, or `null`. Also takes an ISO string or milliseconds. |
 | `attachments` | Files shown above the text: `File` objects, like the ones `<ai-composer>` sends, or `{ name, type?, size?, url? }`. Images show as thumbnails that open full size; other files show their name and size, and open in a new tab when they have a `url`. |
+| `speechSynthesizer` | The speech engine Read aloud uses. Unset uses the browser's own; see [Read aloud](#read-aloud). |
+| `speaking` | Whether it's reading aloud now. Read only. |
 | `strings` | Words to replace; see below. |
-| `icons` | SVG markup for `copy`, `copied`, `retry`, `edit`, `good`, `bad`, `error`, `previous`, `next`, `file` and `close`. |
+| `icons` | SVG markup for `copy`, `copied`, `speak`, `stop`, `retry`, `edit`, `good`, `bad`, `error`, `previous`, `next`, `file` and `close`. |
 | `highlighter` | Colours code blocks: `(code, language) => Node[] \| null`. Defaults to the built-in highlighter; `null` shows code plain. |
 | `appendText(chunk)` | Adds streamed text to the end. Also `api.appendText()`. |
 | `done()` | Ends streaming. The same as `streaming = false`. Also `api.done()`. |
 | `fail(error?)` | Ends streaming and shows the error, keeping the text that arrived. Also `api.fail()`. |
 | `api.rate(feedback)` | Rates the reply `"good"` or `"bad"`, or clears it with `null`, as the buttons do: `messagefeedback` fires first. Returns false when it was cancelled. |
 | `api.showVersion(version)` | Asks for another version, as the arrows do: `messageversion` fires first. Returns false when it was cancelled, or there's no such version. |
+| `api.speak()`, `api.stopSpeaking()` | Starts or stops reading aloud, as Read aloud does. `speak()` fires `messageaction` with `"speak"` first, and returns false when it was cancelled, the reply is still streaming, or speech isn't supported. |
 | `api.act(action)` | Fires `messageaction` for `"copy"`, `"retry"` or `"edit"`, as its button does. Copying is the Copy button's own. |
 
 ## Events
@@ -78,11 +82,14 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are: what happe
 
 | Event | `value` | When |
 | --- | --- | --- |
-| `messageaction` | `"copy"`, `"retry"` or `"edit"` | Copy, Retry or Edit was pressed. Copy copies the text unless you call `preventDefault()`; Retry and Edit are yours to handle. |
+| `messageaction` | `"copy"`, `"speak"`, `"retry"` or `"edit"` | Copy, Read aloud, Retry or Edit was pressed. Copy copies the text and Read aloud reads it unless you call `preventDefault()`; Retry and Edit are yours to handle. |
 | `messagecomplete` | the text | Streaming ended, however it was ended, once what's left has rendered. |
 | `messagefeedback` | `"good"`, `"bad"` or `null` | Good response or Bad response was pressed, or pressed again to clear it. `preventDefault()` keeps the rating as it was. |
 | `messageversion` | the version, from 1 | Previous or Next was pressed. Set `text` to that version's reply. `preventDefault()` stays on the current one. |
 | `quoteopen` | `{ quote, index }` | A quote with an `id` was pressed. [`<ai-chat>`](../ai-chat/README.md) scrolls to the quoted message; elsewhere, it's yours to handle. Cancelable. |
+| `speechstart` | `null` | Read aloud started. |
+| `speechend` | how it ended: `"done"`, `"stopped"`, `"replaced"` or `"error"` | Read aloud stopped: it read to the end, was stopped (pressed again, another message started reading, or the message left the page), the text was replaced (another version, or streaming again), or the engine failed. |
+| `speecherror` | the engine's error code | The speech engine failed, just before `speechend`. The message says "Couldn't read this aloud" to screen readers. |
 | `attachmentopen` | `{ attachment, index, kind }` | An image (`kind: "image"`) or a file link (`kind: "file"`) was clicked, before it opens. `preventDefault()` stops it opening; see [Showing attachments your own way](#showing-attachments-your-own-way). |
 
 The events don't bubble. Listen on the message, or once on the transcript with `{ capture: true }`, which hears them on their way down to every message in it:
@@ -101,6 +108,45 @@ transcript.addEventListener(
   { capture: true },
 );
 ```
+
+### Read aloud
+
+Add `speak` to `actions` and a reply gets a speaker button after Copy:
+
+```html
+<ai-message actions="copy speak retry">Here's the plan. First, we…</ai-message>
+```
+
+- Pressing it reads the message aloud, a sentence at a time, and the button shows Stop, pressed, with the tooltip "Stop reading". Pressing again stops. There's no pause: pressing it after stopping starts again from the top.
+- It reads what's shown, not the Markdown: no asterisks or hashes, links by their words, each table row as "Header: value" pairs. Code blocks aren't read; it says "Code block in ts" instead. Citation markers like `[1]` are skipped.
+- Only one message reads at a time on the page. Starting another stops the first, and so do a new version, an edit, streaming again, and the message leaving the page.
+- It speaks in the message's language: the nearest `lang`, or the browser's.
+- Where the browser can't speak, the button shows greyed out with a tooltip that says why, and stays in the tab order, marked `aria-disabled`.
+- Browser agents don't see it (`data-agent-hidden`): all it does is play sound on the person's speakers.
+
+The default engine is the browser's own `speechSynthesis`, with one utterance per sentence, since Chrome cuts long ones off after about 15 seconds. To use a cloud voice instead, give the message a `speechSynthesizer`. The message starts a session, calls `say()` with each sentence, then `finish()`, and `stop()` when it's stopped:
+
+```ts
+import type { SpeechSynthesizer } from "@samyakbhuta/ui-components/ai-message";
+
+const cloudVoice: SpeechSynthesizer = {
+  supported: true,
+  start({ lang, onError, onEnd }) {
+    // Your own player: it fetches each sentence's audio from your server, which keeps the key,
+    // and plays them in order.
+    const player = startMyPlayer({ lang, onFailure: (code) => onError?.(code), onDone: onEnd });
+    return {
+      say: (text) => player.queue(text), // one sentence
+      finish: () => player.endAfterQueue(), // no more coming: call onEnd once the last has played
+      stop: () => player.stopNow(), // stop at once, and call onEnd
+    };
+  },
+};
+
+reply.speechSynthesizer = cloudVoice;
+```
+
+Call `onEnd()` once, however it stops. `speakableSentences(body, strings, lang)` and `speakablePassages(body, strings)` are exported too, for reading a message your own way.
 
 ### Attachments, errors, feedback and versions
 
@@ -243,6 +289,9 @@ chat.strings = { message: { closeViewer: "Fermer", previousImage: "Image précé
 | Key | Default |
 | --- | --- |
 | `copy`, `copied`, `copyFailed` | `Copy`, `Copied`, `Couldn't copy` |
+| `speak`, `stopSpeaking`, `speakUnsupported` | `Read aloud`, `Stop reading`, `Read aloud isn't supported in this browser` |
+| `codeBlock(language)` | `Code block in ts`, or `Code block`: what Read aloud says in place of a code block |
+| `speechError(error)` | `Couldn't read this aloud`: said to screen readers when the speech engine fails |
 | `retry`, `edit` | `Retry`, `Edit` |
 | `copyCode` | `Copy`: the visible text on a code block's button |
 | `copyCodeName(language)` | `Copy ts code`: that button's accessible name |
@@ -296,7 +345,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `speak` (the `ui-toggle`), `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in, `data-error` while it shows an error, and `speaking` while it reads aloud.
 
 ## Accessibility
 
@@ -312,6 +361,7 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - The time is a `<time>` element, so screen readers read "5 minutes ago" with the message, even while it's faded out. It isn't part of what [`<ai-transcript>`](../ai-transcript/README.md) reads out when a reply finishes. With Reduce motion on, it appears without fading. In Windows high contrast mode it always shows.
 - Each quote starts with "Quoted:" for screen readers. One that can take you to where it was said is a button, named "Quoted:" and its words.
 - While streaming, the message is `aria-busy`. The caret is drawn in CSS, so it isn't read out, and it doesn't blink with Reduce motion turned on.
+- Read aloud is a ui-sdk Toggle named "Read aloud", reporting `aria-pressed="true"` while it reads, with "Stop reading" as its description. Starting or stopping doesn't move focus, and nothing is announced, since that would talk over the voice. Screen reader users have their own voice already, so Read aloud is opt-in.
 - AI agents can press Copy, Retry, Edit, Previous and Next, and set Good response or Bad response with `setPressed`, through ui-sdk's agent bridge. Each is a ui-sdk Button or Toggle of its own, and the arrow that can't go further shows as disabled.
 
 ## Files
@@ -321,5 +371,6 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - `markdown.ts`: the safe Markdown renderer.
 - `highlight.ts`: the syntax highlighter.
 - `ai-message.css`: its styles.
+- `speech.test.ts`: what Read aloud says for a rendered message, its button, one message at a time, stopping, failures, and the browser engine.
 - `ai-message.test.ts`: tests for the Markdown it covers, attempts to inject HTML and scripts, streaming, actions, errors, feedback, versions, attachments and the image viewer, the time and model, slots and agent use.
 - `highlight.test.ts`: tests for each language, unfinished code, lossless output and the `highlighter` property.

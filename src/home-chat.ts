@@ -304,6 +304,7 @@ const storage = {
 type ChatElement = HTMLElement & {
   model: ChatModel | null;
   suggestions: string[];
+  actions: string | string[] | undefined;
   alwaysAllowed: string[];
   composer: HTMLElement & { models: ComposerOption[]; model: string | undefined };
   clear(): void;
@@ -313,6 +314,8 @@ type ChatElement = HTMLElement & {
 /** Sets up the front page's chat, its key form and Forget key. */
 export function setUpHomeChat(root: HTMLElement) {
   const chat = root.querySelector<ChatElement>("ai-chat")!;
+  // Replies can be read aloud on the front page; for developers it's opt-in.
+  chat.actions = "copy speak retry";
   const form = root.querySelector<HTMLFormElement>(".home-key")!;
   const field = form.querySelector<HTMLElement & { invalid?: boolean }>("ui-field")!;
   const input = form.querySelector<HTMLInputElement>("ui-password-input input")!;

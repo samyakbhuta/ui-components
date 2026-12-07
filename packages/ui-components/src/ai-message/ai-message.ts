@@ -10,7 +10,9 @@ import { adoptStyles } from "../styles.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
 import styles from "./ai-message.css?inline";
 import type { Highlighter } from "./highlight.ts";
+import type { SpeechSynthesizer } from "./speech.ts";
 import { type MarkdownBlock, renderMarkdown, renderPlainText } from "./markdown.ts";
+import { speakableSentences } from "./speech.ts";
 import {
   isFile,
   kindOf,
@@ -29,12 +31,16 @@ import {
   type MessageOpenReason,
   type MessageQuote,
   type MessageQuoteOpen,
+  type MessageSpeechEnd,
+  type MessageSpeechReason,
   type MessageStrings,
   type MessageVersionReason,
 } from "./message.ts";
 
 export type { Highlighter } from "./highlight.ts";
 export { actionsOf, defaultMessageIcons, defaultMessageStrings, message, timeAgo } from "./message.ts";
+export { sentencesOf, speakablePassages, speakableSentences, webSpeechSynthesizer } from "./speech.ts";
+export type { SpeakableStrings, SpeechSession, SpeechSynthesizer } from "./speech.ts";
 export type {
   MessageAction,
   MessageActionName,
@@ -49,6 +55,8 @@ export type {
   MessageOptions,
   MessageQuote,
   MessageQuoteOpen,
+  MessageSpeechEnd,
+  MessageSpeechReason,
   MessageStrings,
   MessageVersionReason,
 } from "./message.ts";
@@ -63,6 +71,12 @@ export type MessageVersionDetail = { value: number; reason: MessageVersionReason
 export type MessageAttachmentOpenDetail = { value: MessageAttachmentOpen; reason: MessageOpenReason; source: ChangeSource; event?: Event };
 /** What `quoteopen` carries in `event.detail`: the quote pressed, and where it is in `quotes`. */
 export type MessageQuoteOpenDetail = { value: MessageQuoteOpen; reason: MessageOpenReason; source: ChangeSource; event?: Event };
+/** What `speechstart` carries in `event.detail`. */
+export type MessageSpeechStartDetail = { value: null; reason: MessageSpeechReason; source: ChangeSource; event?: Event };
+/** What `speechend` carries in `event.detail`: how Read aloud ended. */
+export type MessageSpeechEndDetail = { value: MessageSpeechEnd; reason: MessageSpeechReason; source: ChangeSource; event?: Event };
+/** What `speecherror` carries in `event.detail`: the speech engine's error code. */
+export type MessageSpeechErrorDetail = { value: string; reason: MessageSpeechReason; source: ChangeSource };
 /** What `messagecomplete` carries in `event.detail`: the message's text once streaming ended. */
 export type MessageCompleteDetail = { value: string; reason: MessageCompleteReason; source: ChangeSource };
 
@@ -74,6 +88,9 @@ export type MessageEvents = {
   messageversion: CustomEvent<MessageVersionDetail>;
   attachmentopen: CustomEvent<MessageAttachmentOpenDetail>;
   quoteopen: CustomEvent<MessageQuoteOpenDetail>;
+  speechstart: CustomEvent<MessageSpeechStartDetail>;
+  speechend: CustomEvent<MessageSpeechEndDetail>;
+  speecherror: CustomEvent<MessageSpeechErrorDetail>;
 };
 
 /** Every event `<ai-message>` takes listeners for: its own and the usual HTML ones. */
@@ -93,7 +110,7 @@ export interface AiMessageElement extends HTMLElement {
   text: string;
   /** Whether text is still streaming in. Ending it fires `messagecomplete`. */
   streaming: boolean;
-  /** The actions to offer, from "copy", "retry", "edit" and "feedback", as an array or words. Reads back undefined when unset. */
+  /** The actions to offer, from "copy", "speak", "retry", "edit" and "feedback", as an array or words. Reads back undefined when unset. */
   actions: MessageActionName[] | string | undefined;
   /** Why the reply failed, or null. Set it, even to "", to show the error. */
   error: string | null;
@@ -115,6 +132,10 @@ export interface AiMessageElement extends HTMLElement {
   icons: Partial<MessageIcons> | undefined;
   /** Colours code blocks: `(code, language) => Node[] | null`. Unset uses the built-in one; null shows code plain. */
   highlighter: Highlighter | null | undefined;
+  /** The speech engine Read aloud uses. Unset uses the browser's own. */
+  speechSynthesizer: SpeechSynthesizer | undefined;
+  /** Whether Read aloud is reading this message now. */
+  readonly speaking: boolean;
   /** Adds streamed text to the end. Renders at most once a frame. The same as `api.appendText()`. */
   appendText(chunk: string): void;
   /** Ends streaming: renders what's left and fires `messagecomplete`. The same as `api.done()`. */
@@ -131,6 +152,10 @@ export interface AiMessageElement extends HTMLElement {
     showVersion(version: number): boolean;
     /** Reports an action, as its button does. Returns false when it was cancelled. Copying is the Copy button's own. */
     act(action: MessageAction): boolean;
+    /** Reads the message aloud, as Read aloud does. Returns false when it was cancelled or can't speak. */
+    speak(): boolean;
+    /** Stops reading aloud. */
+    stopSpeaking(): void;
   };
   // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
   addEventListener<K extends keyof MessageElementEventMap>(
@@ -664,7 +689,7 @@ function render(el: HTMLElement, instance: Instance) {
   /** What decides which buttons the toolbar has. The count and the rating change in place. */
   const actionsKeyOf = (state: State) => {
     const s = state.strings;
-    return JSON.stringify([state.actions, state.versions > 1, s.actions, s.copy, s.retry, s.edit, s.good, s.bad, s.feedback, s.previousVersion, s.nextVersion, state.icons]);
+    return JSON.stringify([state.actions, state.versions > 1, s.actions, s.copy, s.speak, s.retry, s.edit, s.good, s.bad, s.feedback, s.previousVersion, s.nextVersion, state.icons]);
   };
 
   const buildActions = (state: State) => {
@@ -687,6 +712,10 @@ function render(el: HTMLElement, instance: Instance) {
     }
     for (const action of state.actions) {
       if (action === "feedback") continue;
+      if (action === "speak") {
+        bar.append(speakToggle(state));
+        continue;
+      }
       const { item, wrapper, button, tooltip } = toolbarButton(action, s[action], state.icons[action]);
       // Copy's tooltip stays open to say "Copied".
       if (action === "copy") tooltip.setAttribute("close-on-press", "false");
@@ -719,6 +748,51 @@ function render(el: HTMLElement, instance: Instance) {
     }
   };
 
+  /**
+   * Read aloud: a ui-sdk Toggle, pressed while it reads. Agents don't see it, since all it does is
+   * play sound on the person's speakers. Where the browser can't speak it stays focusable, with a
+   * tooltip that says why.
+   */
+  const speakToggle = (state: State) => {
+    const toggle = document.createElement("ui-toggle");
+    toggle.dataset.part = "speak";
+    toggle.dataset.action = "speak";
+    toggle.toggleAttribute("data-agent-hidden", true);
+    toggle.toggleAttribute("focusable-when-disabled", true);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.button = "icon";
+    button.dataset.icon = "speak";
+    button.setAttribute("aria-label", state.strings.speak);
+    button.innerHTML = state.icons.speak;
+    toggle.append(button);
+    toggle.addEventListener("pressedchange", (event) => {
+      const { value, source } = (event as CustomEvent<{ value: boolean; source?: ChangeSource }>).detail;
+      if (!value) return api.stopSpeaking({ source, reason: "toggle-press" });
+      if (!api.speak({ source, reason: "toggle-press" })) event.preventDefault();
+    });
+    const tooltip = withTooltip(toggle);
+    tooltip.toggleAttribute("data-agent-hidden", true);
+    return tooltip;
+  };
+
+  /** Read aloud shows Stop while it reads, and why it can't where speech isn't supported. */
+  const syncSpeak = (state: State) => {
+    const toggle = part("actions").querySelector<HTMLElementTagNameMap["ui-toggle"]>("[data-part='speak']");
+    if (!toggle) return;
+    const s = state.strings;
+    const supported = api.canSpeak();
+    if (toggle.disabled !== !supported) toggle.disabled = !supported;
+    if (toggle.pressed !== state.speaking) toggle.pressed = state.speaking;
+    const button = toggle.querySelector("button")!;
+    const icon = state.speaking ? "stop" : "speak";
+    if (button.dataset.icon !== icon) {
+      button.innerHTML = state.icons[icon];
+      button.dataset.icon = icon;
+    }
+    showTip(button, state.speaking ? s.stopSpeaking : supported ? s.speak : s.speakUnsupported);
+  };
+
   const syncActions = (state: State) => {
     const key = actionsKeyOf(state);
     if (key !== memory.actionsKey) {
@@ -741,6 +815,7 @@ function render(el: HTMLElement, instance: Instance) {
       const wanted = state.feedback ? [state.feedback] : [];
       if (JSON.stringify(group.value ?? []) !== JSON.stringify(wanted)) group.value = wanted;
     }
+    syncSpeak(state);
     bar.hidden = state.streaming || (state.actions.length === 0 && state.versions <= 1);
   };
 
@@ -816,10 +891,20 @@ function render(el: HTMLElement, instance: Instance) {
   el.addEventListener("click", onCodeCopy);
   el.addEventListener("sourceschange", onSources);
 
+  // Read aloud reads what's shown, all of it, in the message's language.
+  api.useReader(() => {
+    if (memory.frame) renderBody(false);
+    const lang = langOf(el);
+    return { lang, sentences: speakableSentences(part("body"), instance.get().strings, lang) };
+  });
+
   sync();
   const unsubscribe = instance.subscribe(sync);
   return () => {
     unsubscribe();
+    // Off the page, it stops reading.
+    api.useReader(null);
+    api.stopSpeaking();
     memory.observer?.disconnect();
     memory.observer = null;
     el.removeEventListener("click", onCodeCopy);
@@ -849,9 +934,12 @@ const parts = createParts(message, {
       onVersion: "messageversion",
       onAttachmentOpen: "attachmentopen",
       onQuoteOpen: "quoteopen",
+      onSpeechStart: "speechstart",
+      onSpeechEnd: "speechend",
+      onSpeechError: "speecherror",
       onComplete: "messagecomplete",
     },
-    api: ["appendText", "done", "fail", "rate", "showVersion", "act"],
+    api: ["appendText", "done", "fail", "rate", "showVersion", "act", "speak", "stopSpeaking"],
     render: (el, instance) => render(el, instance),
   },
 });
@@ -871,6 +959,13 @@ if (AiMessageElement) {
       },
     });
   }
+  // Whether it's reading aloud. Read only: Read aloud and `api.speak()` start it.
+  Object.defineProperty(AiMessageElement.prototype, "speaking", {
+    configurable: true,
+    get(this: AiMessageElement) {
+      return this.hasAttribute("speaking");
+    },
+  });
 }
 
 adoptStyles(styles);
