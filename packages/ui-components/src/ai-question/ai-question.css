@@ -3,15 +3,15 @@
  */
 @layer ai-question {
   ai-question {
-    --_ai-question-border: var(--ai-question-border, color-mix(in srgb, CanvasText 22%, Canvas));
-    --_ai-question-control: var(--ai-question-control, color-mix(in srgb, CanvasText 55%, Canvas));
-    --_ai-question-hover: var(--ai-question-hover, color-mix(in srgb, CanvasText 6%, Canvas));
-    --_ai-question-muted: var(--ai-question-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-question-accent: var(--ai-question-accent, CanvasText);
-    --_ai-question-accent-text: var(--ai-question-accent-text, Canvas);
+    --_ai-question-border: var(--ai-question-border, var(--ui-border, color-mix(in srgb, CanvasText 22%, Canvas)));
+    --_ai-question-control: var(--ai-question-control, var(--ui-input, color-mix(in srgb, CanvasText 55%, Canvas)));
+    --_ai-question-hover: var(--ai-question-hover, var(--ui-muted, color-mix(in srgb, CanvasText 6%, Canvas)));
+    --_ai-question-muted: var(--ai-question-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-question-accent: var(--ai-question-accent, var(--ui-primary, CanvasText));
+    --_ai-question-accent-text: var(--ai-question-accent-text, var(--ui-primary-foreground, Canvas));
     --_ai-question-radius: var(--ai-question-radius, 0.75rem);
-    --_ai-question-waiting: var(--ai-question-waiting, #2b5bc4);
-    --_ai-question-waiting: var(--ai-question-waiting, light-dark(#2b5bc4, #8fb0ff));
+    --_ai-question-waiting: var(--ai-question-waiting, var(--ui-info, #2b5bc4));
+    --_ai-question-waiting: var(--ai-question-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
     display: block;
     box-sizing: border-box;
     width: 100%;

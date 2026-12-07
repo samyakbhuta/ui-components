@@ -3,13 +3,13 @@
  */
 @layer ai-message {
   ai-message {
-    --_ai-message-bubble: var(--ai-message-bubble, color-mix(in srgb, CanvasText 8%, Canvas));
-    --_ai-message-muted: var(--ai-message-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-message-code-background: var(--ai-message-code-background, color-mix(in srgb, CanvasText 6%, Canvas));
-    --_ai-message-border: var(--ai-message-border, color-mix(in srgb, CanvasText 18%, Canvas));
+    --_ai-message-bubble: var(--ai-message-bubble, var(--ui-accent-soft, var(--ui-muted, color-mix(in srgb, CanvasText 8%, Canvas))));
+    --_ai-message-muted: var(--ai-message-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-message-code-background: var(--ai-message-code-background, var(--ui-muted, color-mix(in srgb, CanvasText 6%, Canvas)));
+    --_ai-message-border: var(--ai-message-border, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
     --_ai-message-max-width: var(--ai-message-max-width, 85%);
-    --_ai-message-error: var(--ai-message-error, #b3261e);
-    --_ai-message-error: var(--ai-message-error, light-dark(#b3261e, #ff8a80));
+    --_ai-message-error: var(--ai-message-error, var(--ui-destructive, #b3261e));
+    --_ai-message-error: var(--ai-message-error, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
     --_ai-message-thumbnail-size: var(--ai-message-thumbnail-size, 6rem);
     /* Syntax colours, each at least 4.5:1 against the code background in light and dark. */
     --_ai-message-syntax-comment: var(--ai-message-syntax-comment, #5f6670);

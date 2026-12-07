@@ -3,11 +3,11 @@
  */
 @layer ai-chat-list {
   ai-chat-list {
-    --_ai-chat-list-muted: var(--ai-chat-list-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-chat-list-hover: var(--ai-chat-list-hover, color-mix(in srgb, CanvasText 8%, Canvas));
+    --_ai-chat-list-muted: var(--ai-chat-list-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-chat-list-hover: var(--ai-chat-list-hover, var(--ui-muted, color-mix(in srgb, CanvasText 8%, Canvas)));
     --_ai-chat-list-current: var(--ai-chat-list-current, color-mix(in srgb, CanvasText 12%, Canvas));
-    --_ai-chat-list-status: var(--ai-chat-list-status, #2b5bc4);
-    --_ai-chat-list-status: var(--ai-chat-list-status, light-dark(#2b5bc4, #8fb0ff));
+    --_ai-chat-list-status: var(--ai-chat-list-status, var(--ui-info, #2b5bc4));
+    --_ai-chat-list-status: var(--ai-chat-list-status, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
     display: block;
     font-size: 0.875rem;
   }

@@ -57,6 +57,10 @@ When you change a component's API, update its README, its tests, the live exampl
 
 `elements.ts` is the map of every tag's props and events that `react.ts`, `vue.ts` and `svelte.ts` turn into JSX and template types. `elements.test.ts` fails when an attribute or writable property is missing from it. Type a prop as its setter takes it. Frameworks set a property whenever the element has one, so a property must accept what a framework passes for the attribute of the same name, like `true` for a bare attribute or a string of words. The type tests in `packages/ui-components/types-test/` run with `npm run typecheck`; each `@ts-expect-error` there must stay an error.
 
+## Themes
+
+The package ships three theme presets as plain stylesheets in `packages/ui-components/themes/`: `studio.css`, `terminal.css` and `paper.css`, each importing the shared `base.css`. A preset sets ui-sdk's `--ui-*` tokens on `:root` with `light-dark()`, plus a few tokens of our own (listed in `base.css`); `base.css` styles the chat from those tokens through `data-part` and `data-slot`, unlayered. Each component's colour properties fall back to a `--ui-*` token before the browser's colours (`css-variables.test.ts` checks it), and `docs/using-the-components.md#themes` lists which. The build copies the folder to `dist/themes/`, exported as `./themes/*.css`. `/themes.html` (`src/themes/`) previews them, swapping each preset in with `?inline`; `e2e/themes.spec.ts` checks every preset's contrast in light and dark. Builds that rewrite `light-dark()` resolve it where the tokens are declared, so the preview sets `color-scheme` on `<html>`, and so must apps.
+
 ## The package
 
 - `npm run build:package` builds `packages/ui-components/dist/` with the steps below. Its output is gitignored.

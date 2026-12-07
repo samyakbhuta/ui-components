@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-theme="studio" data-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Themes for the AI chat components</title>
+    <meta name="description" content="Three themes for the AI chat components, Studio, Terminal and Paper, each in light and dark. Each is one stylesheet of ui-sdk tokens." />
+  </head>
+  <body>
+    <div class="tp">
+      <aside class="tp-rail">
+        <header class="tp-intro">
+          <h1>Themes</h1>
+          <p>Three looks for the chat, each one stylesheet of ui-sdk's <code>--ui-*</code> tokens. Try each in light and dark, then send a message to see it move.</p>
+        </header>
+
+        <section class="tp-group" aria-labelledby="tp-theme-label">
+          <h2 id="tp-theme-label">Theme</h2>
+          <ui-segmented-control class="tp-themes" aria-labelledby="tp-theme-label" default-value="studio" orientation="vertical">
+            <ui-segmented-control-indicator></ui-segmented-control-indicator>
+            <ui-segmented-control-item value="studio">
+              <span class="tp-swatch" data-swatch="studio" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="tp-name">Studio</span>
+              <span class="tp-note">Calm stone, ultramarine, soft depth. The default.</span>
+            </ui-segmented-control-item>
+            <ui-segmented-control-item value="terminal">
+              <span class="tp-swatch" data-swatch="terminal" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="tp-name">Terminal</span>
+              <span class="tp-note">One monospace face, hard edges, an amber cursor.</span>
+            </ui-segmented-control-item>
+            <ui-segmented-control-item value="paper">
+              <span class="tp-swatch" data-swatch="paper" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="tp-name">Paper</span>
+              <span class="tp-note">Serif replies, ink on white, made for long reading.</span>
+            </ui-segmented-control-item>
+          </ui-segmented-control>
+        </section>
+
+        <section class="tp-group" aria-labelledby="tp-mode-label">
+          <h2 id="tp-mode-label">Mode</h2>
+          <ui-segmented-control class="tp-modes" aria-labelledby="tp-mode-label" default-value="light">
+            <ui-segmented-control-indicator></ui-segmented-control-indicator>
+            <ui-segmented-control-item value="light">Light</ui-segmented-control-item>
+            <ui-segmented-control-item value="dark">Dark</ui-segmented-control-item>
+            <ui-segmented-control-item value="system">Device</ui-segmented-control-item>
+          </ui-segmented-control>
+        </section>
+
+        <section class="tp-group">
+          <ui-button class="tp-replay"><button type="button">Start the conversation again</button></ui-button>
+          <p class="tp-hint">Add one to your app with <code class="tp-import">import "@samyakbhuta/ui-components/themes/studio.css"</code></p>
+        </section>
+      </aside>
+
+      <main class="tp-stage">
+        <ai-chat class="tp-chat" actions="copy retry feedback"></ai-chat>
+      </main>
+    </div>
+    <script type="module" src="/src/themes/preview.ts"></script>
+  </body>
+</html>

@@ -4,8 +4,8 @@
  */
 @layer ai-thinking {
   ai-thinking {
-    --_ai-thinking-color: var(--ai-thinking-color, color-mix(in srgb, CanvasText 64%, Canvas));
-    --_ai-thinking-highlight: var(--ai-thinking-highlight, CanvasText);
+    --_ai-thinking-color: var(--ai-thinking-color, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 64%, Canvas)));
+    --_ai-thinking-highlight: var(--ai-thinking-highlight, var(--ui-foreground, CanvasText));
     --_ai-thinking-duration: var(--ai-thinking-duration, 2s);
     --_ai-thinking-band: var(--ai-thinking-band, 20%);
     display: block;

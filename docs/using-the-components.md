@@ -100,6 +100,7 @@ Then use the tags:
 | `@samyakbhuta/ui-components/vscode.html-custom-data.json`, `/web-types.json` | Editor data: completion and hover docs in VS Code and JetBrains IDEs. See [Editor support](#editor-support). |
 | `@samyakbhuta/ui-components/elements` | Types only: `CustomElements`, the map of each tag's element class, props and events, for typing another framework |
 | `@samyakbhuta/ui-components/ai-composer.css` (and the others) | Each component's stylesheet, for use inside a shadow root |
+| `@samyakbhuta/ui-components/themes/studio.css`, `/themes/terminal.css`, `/themes/paper.css` | A whole look for the chat in one stylesheet. See [Themes](#themes). |
 
 The package also ships `custom-elements.json`, a Custom Elements Manifest that editors and tools like Storybook can read for tag, property and event autocomplete.
 
@@ -348,8 +349,51 @@ If you copied the source instead of installing the package, the same holds, as l
   ```
 
   Each README lists its properties, and `data-part` attributes for anything deeper. Before 0.1.0-beta.5, the properties only worked set on the component itself, like `ai-composer { … }`.
+- **ui-sdk's tokens:** if your app already sets ui-sdk's `--ui-*` tokens, like `--ui-primary` or `--ui-border`, the components take their colours from them. A component's own `--ai-*` property still wins, and with neither set it uses your browser's colours, as before. See [Themes](#themes) for which token each kind of property reads.
 - **Fonts:** they come from your page.
 - **Colours:** they follow your page's `color-scheme`.
+
+### Themes
+
+Three themes come with the package, each a whole look in one stylesheet. Try them at https://uicomponents.samyak.net/themes.html. To make your own, or change one of these, see [Creating your own theme](creating-a-theme.md).
+
+| Theme | What it looks like |
+| --- | --- |
+| `studio.css` | A calm stone background, an ultramarine accent, soft layered shadows and a frosted message box floating over the conversation. |
+| `terminal.css` | One monospace face, hard edges, borders instead of shadows, an amber accent, your messages as `›` commands and a block cursor while a reply streams. |
+| `paper.css` | Serif replies at a reading size, your messages as an italic note, ink on white and a deep green accent. |
+
+Import one after the components:
+
+```js
+import "@samyakbhuta/ui-components";
+import "@samyakbhuta/ui-components/themes/studio.css";
+```
+
+Or link it: `<link rel="stylesheet" href="node_modules/@samyakbhuta/ui-components/dist/themes/studio.css">`.
+
+- **It's only tokens.** Each theme sets ui-sdk's `--ui-*` tokens on `:root`, then styles the chat from them, so ui-sdk's own components on the page match too. To change one colour, set its token after the theme, like `:root { --ui-primary: #6d28d9; }`.
+- **Light and dark** follow your page's `color-scheme`, set on `:root`: `:root { color-scheme: light dark; }` follows the device. Set it on `:root` rather than `body`, since builds that rewrite `light-dark()`, like Vite's, work out the theme's colours there.
+- **Your page's background:** the message box fades the conversation into `--ui-background`, so give the page that background: `body { background: var(--ui-background); }`.
+- **Fonts aren't included.** Studio and Paper name Instrument Sans, Paper sets replies in Newsreader, and Terminal and all code use JetBrains Mono, each falling back to your system's. To get them, load them yourself, for example from Fontsource: `npm install @fontsource-variable/instrument-sans @fontsource-variable/newsreader @fontsource-variable/jetbrains-mono`, then import each.
+- **Motion** turns off with reduced motion.
+- Besides ui-sdk's own tokens, the themes add a few: `--ui-surface` (cards and the message box), `--ui-accent-soft` (your messages), `--ui-font-reading` (replies), `--ui-success`, `--ui-info` and `--ui-warning`, `--ui-shadow-raised` and `--ui-blur`.
+
+Without a theme, each kind of `--ai-*` property falls back to one token:
+
+| Properties ending in | Read |
+| --- | --- |
+| `-muted` | `--ui-muted-foreground` |
+| `-border` | `--ui-border` (the composer's border, `--ui-input`) |
+| `-accent`, `-accent-text` | `--ui-primary`, `--ui-primary-foreground` |
+| `-hover`, `-soft`, `--ai-message-code-background` | `--ui-muted` |
+| `-background` of a card (approval, plan, tool call), `--ai-composer-background` | `--ui-surface`, then `--ui-muted` |
+| `--ai-message-bubble`, `--ai-sources-number-background` | `--ui-accent-soft`, then `--ui-muted` |
+| `-error`, `-denied`, `-rejected`, `-recording` | `--ui-destructive` |
+| `-allowed`, `-accepted`, `-done` | `--ui-success` |
+| `-waiting`, `-status`, `-info`, `-link` | `--ui-info` |
+| `-warning` | `--ui-warning` |
+| `--ai-thinking-color`, `--ai-tool-call-color`; their `-highlight` | `--ui-muted-foreground`; `--ui-foreground` |
 
 ## Words and languages
 

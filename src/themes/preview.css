@@ -1,0 +1,304 @@
+/* The preview page's own layout: a rail of choices beside a full-height chat, in the preset's tokens. */
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+[data-mode="light"] {
+  color-scheme: light;
+}
+[data-mode="dark"] {
+  color-scheme: dark;
+}
+[data-mode="system"] {
+  color-scheme: light dark;
+}
+
+body {
+  --_soft-border: color-mix(in oklab, var(--ui-border) 70%, transparent);
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-sans);
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height);
+}
+
+/* Only once the page is up, so opening on a dark preset doesn't fade in from light. */
+body.tp-ready {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease;
+}
+
+.tp {
+  display: grid;
+  grid-template-columns: 19rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.tp-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  padding: 2.5rem 1.75rem;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--_soft-border);
+  font-family: var(--ui-font-sans);
+}
+
+.tp-intro h1 {
+  margin: 0 0 0.75rem;
+  font-family: var(--ui-font-reading, var(--ui-font-sans));
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+[data-theme="terminal"] .tp-intro h1 {
+  font-size: 1.375rem;
+  letter-spacing: 0;
+}
+
+[data-theme="terminal"] .tp-intro h1::before {
+  content: "$ ";
+  color: var(--ui-primary);
+}
+
+.tp-intro p,
+.tp-hint {
+  margin: 0;
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+}
+
+.tp-hint {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.tp code {
+  font-family: var(--ui-font-mono);
+  font-size: 0.85em;
+}
+
+.tp-group h2 {
+  margin: 0 0 0.625rem;
+  color: var(--ui-muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* Segmented controls */
+.tp [data-slot="segmented-control"] {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: calc(var(--ui-radius) + 0.25rem);
+  background: var(--ui-muted);
+}
+
+.tp [data-slot="segmented-control"][data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+.tp [data-slot="segmented-control-indicator"] {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow-raised);
+  transition-property: top, left, width, height;
+  transition-duration: 0.35s;
+  transition-timing-function: linear(0, 0.36 9%, 0.86 22%, 1.04 34%, 1.06 42%, 1.01 62%, 1);
+
+  &[data-activation-direction="none"] {
+    transition: none;
+  }
+  &:not([data-visible]) {
+    visibility: hidden;
+  }
+}
+
+.tp [data-slot="segmented-control-item"] {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+  cursor: pointer;
+  transition: color 0.2s;
+  user-select: none;
+
+  &[data-checked] {
+    color: var(--ui-foreground);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 1px;
+  }
+}
+
+.tp-themes [data-slot="segmented-control-item"] {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  padding: 0.75rem;
+  text-align: start;
+}
+
+.tp-swatch {
+  grid-row: span 2;
+  display: grid;
+  grid-template-columns: repeat(3, 0.625rem);
+  align-self: center;
+}
+
+.tp-swatch i {
+  height: 1.75rem;
+  border: 1px solid rgb(127 127 127 / 0.25);
+}
+.tp-swatch i:first-child {
+  border-radius: 0.375rem 0 0 0.375rem;
+}
+.tp-swatch i:last-child {
+  border-radius: 0 0.375rem 0.375rem 0;
+}
+
+/* Each swatch shows its own preset in the current mode: background, text, accent. */
+[data-swatch="studio"] i:nth-child(1) { background: light-dark(#f4f4f0, #15161a); }
+[data-swatch="studio"] i:nth-child(2) { background: light-dark(#1b1c20, #ecedf1); }
+[data-swatch="studio"] i:nth-child(3) { background: light-dark(#3446d8, #96a3ff); }
+[data-swatch="terminal"] i:nth-child(1) { background: light-dark(#e9ecef, #0a0f17); }
+[data-swatch="terminal"] i:nth-child(2) { background: light-dark(#0d1624, #d6dfea); }
+[data-swatch="terminal"] i:nth-child(3) { background: light-dark(#965400, #f6b441); }
+[data-swatch="paper"] i:nth-child(1) { background: light-dark(#fcfcfa, #1a1917); }
+[data-swatch="paper"] i:nth-child(2) { background: light-dark(#22201c, #e9e5db); }
+[data-swatch="paper"] i:nth-child(3) { background: light-dark(#1f5a47, #8fcbb1); }
+
+.tp-name {
+  color: var(--ui-foreground);
+  font-weight: 600;
+}
+
+.tp-note {
+  color: var(--ui-muted-foreground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The replay button */
+.tp-replay button {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-foreground);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.15s;
+
+  &:hover {
+    background: var(--ui-muted);
+  }
+  &:active {
+    transform: scale(0.98);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ui-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* The stage: the chat, centred, the full height of the window. */
+.tp-stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.tp-chat {
+  width: 100%;
+  max-width: 46rem;
+  height: 100%;
+  padding-inline: 1.5rem;
+  box-sizing: border-box;
+}
+
+@media (width < 52rem) {
+  .tp {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .tp-rail {
+    gap: 1rem;
+    padding: 1rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--_soft-border);
+  }
+  .tp-rail {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .tp-intro p,
+  .tp-hint,
+  .tp-note,
+  .tp-swatch,
+  .tp-group h2,
+  .tp-replay {
+    display: none;
+  }
+  .tp-intro {
+    flex-basis: 100%;
+  }
+  .tp-group {
+    flex: 1 1 10rem;
+  }
+  .tp-intro h1 {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+  .tp [data-slot="segmented-control"][data-orientation="vertical"] {
+    flex-direction: row;
+  }
+  .tp-themes [data-slot="segmented-control-item"] {
+    display: block;
+    padding: 0.5rem;
+    text-align: center;
+  }
+  .tp-chat {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.tp-ready,
+  .tp [data-slot="segmented-control-indicator"] {
+    transition: none;
+  }
+}
+
+[data-theme="terminal"] .tp-rail {
+  font-size: 0.8125rem;
+}
+
+.tp-import {
+  display: block;
+  margin-top: 0.375rem;
+  overflow-wrap: anywhere;
+  color: var(--ui-foreground);
+}

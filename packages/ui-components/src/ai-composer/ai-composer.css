@@ -4,19 +4,19 @@
  */
 @layer ai-composer {
   ai-composer {
-    --_ai-composer-background: var(--ai-composer-background, Field);
-    --_ai-composer-color: var(--ai-composer-color, FieldText);
-    --_ai-composer-border: var(--ai-composer-border, 1px solid color-mix(in srgb, FieldText 55%, Field));
+    --_ai-composer-background: var(--ai-composer-background, var(--ui-surface, Field));
+    --_ai-composer-color: var(--ai-composer-color, var(--ui-foreground, FieldText));
+    --_ai-composer-border: var(--ai-composer-border, 1px solid var(--ui-input, color-mix(in srgb, FieldText 55%, Field)));
     --_ai-composer-radius: var(--ai-composer-radius, 1.25rem);
-    --_ai-composer-accent: var(--ai-composer-accent, FieldText);
-    --_ai-composer-accent-text: var(--ai-composer-accent-text, Field);
+    --_ai-composer-accent: var(--ai-composer-accent, var(--ui-primary, FieldText));
+    --_ai-composer-accent-text: var(--ai-composer-accent-text, var(--ui-primary-foreground, Field));
     --_ai-composer-font: var(--ai-composer-font, inherit);
     --_ai-composer-max-height: var(--ai-composer-max-height, 12rem);
-    --_ai-composer-muted: var(--ai-composer-muted, color-mix(in srgb, var(--_ai-composer-color) 68%, var(--_ai-composer-background)));
-    --_ai-composer-soft: var(--ai-composer-soft, color-mix(in srgb, var(--_ai-composer-color) 8%, var(--_ai-composer-background)));
-    --_ai-composer-hover: var(--ai-composer-hover, color-mix(in srgb, var(--_ai-composer-color) 10%, var(--_ai-composer-background)));
+    --_ai-composer-muted: var(--ai-composer-muted, var(--ui-muted-foreground, color-mix(in srgb, var(--_ai-composer-color) 68%, var(--_ai-composer-background))));
+    --_ai-composer-soft: var(--ai-composer-soft, var(--ui-muted, color-mix(in srgb, var(--_ai-composer-color) 8%, var(--_ai-composer-background))));
+    --_ai-composer-hover: var(--ai-composer-hover, var(--ui-muted, color-mix(in srgb, var(--_ai-composer-color) 10%, var(--_ai-composer-background))));
     /* Recording red, with text on it at 4.5:1 or more in light and dark. */
-    --_ai-composer-recording: var(--ai-composer-recording, light-dark(#c62828, #ff7a70));
+    --_ai-composer-recording: var(--ai-composer-recording, var(--ui-destructive, light-dark(#c62828, #ff7a70)));
     --_ai-composer-recording-text: var(--ai-composer-recording-text, light-dark(#fff, #1a0000));
     display: block;
     container-type: inline-size;

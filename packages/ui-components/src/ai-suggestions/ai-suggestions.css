@@ -3,9 +3,9 @@
  */
 @layer ai-suggestions {
   ai-suggestions {
-    --_ai-suggestions-border: var(--ai-suggestions-border, color-mix(in srgb, CanvasText 22%, Canvas));
-    --_ai-suggestions-hover: var(--ai-suggestions-hover, color-mix(in srgb, CanvasText 7%, Canvas));
-    --_ai-suggestions-muted: var(--ai-suggestions-muted, color-mix(in srgb, CanvasText 68%, Canvas));
+    --_ai-suggestions-border: var(--ai-suggestions-border, var(--ui-border, color-mix(in srgb, CanvasText 22%, Canvas)));
+    --_ai-suggestions-hover: var(--ai-suggestions-hover, var(--ui-muted, color-mix(in srgb, CanvasText 7%, Canvas)));
+    --_ai-suggestions-muted: var(--ai-suggestions-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     display: block;
   }
 

@@ -4,11 +4,11 @@
  */
 @layer ai-questions {
   ai-questions {
-    --_ai-questions-border: var(--ai-questions-border, color-mix(in srgb, CanvasText 22%, Canvas));
-    --_ai-questions-muted: var(--ai-questions-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-questions-accent: var(--ai-questions-accent, CanvasText);
+    --_ai-questions-border: var(--ai-questions-border, var(--ui-border, color-mix(in srgb, CanvasText 22%, Canvas)));
+    --_ai-questions-muted: var(--ai-questions-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-questions-accent: var(--ai-questions-accent, var(--ui-primary, CanvasText));
     --_ai-questions-radius: var(--ai-questions-radius, 0.75rem);
-    --_ai-questions-waiting: var(--ai-questions-waiting, light-dark(#2b5bc4, #8fb0ff));
+    --_ai-questions-waiting: var(--ai-questions-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
     display: block;
     box-sizing: border-box;
     width: 100%;

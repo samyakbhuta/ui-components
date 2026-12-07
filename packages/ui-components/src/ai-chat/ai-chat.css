@@ -4,7 +4,7 @@
 @layer ai-chat {
   ai-chat {
     --_ai-chat-gap: var(--ai-chat-gap, 0.75rem);
-    --_ai-chat-muted: var(--ai-chat-muted, color-mix(in srgb, CanvasText 68%, Canvas));
+    --_ai-chat-muted: var(--ai-chat-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     /* The conversation fills the height you give the chat; the composer stays at the bottom. */
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
