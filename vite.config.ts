@@ -24,6 +24,8 @@ export default defineConfig({
       input: {
         main: page("index.html"),
         showcase: page("showcase.html"),
+        // A preview of the theme presets, to pick one before it goes into the components.
+        themes: page("themes.html"),
         "chat-shell": page("experiments/chat-shell.html"),
         "ai-composer": page("experiments/ai-composer.html"),
         "search-field": page("experiments/search-field.html"),
