@@ -238,6 +238,8 @@ For JSX and templates, see [Types for JSX and templates](#types-for-jsx-and-temp
 
 Web Components are HTML elements, so every framework can render them. The differences are in how you pass lists and objects (as properties, not attributes) and how you listen for their events.
 
+To start from a working project, there's a starter for each, with `<ai-chat>` in one typed component: [`examples/react`](../examples/react), [`examples/vue`](../examples/vue) and [`examples/svelte`](../examples/svelte). `npx degit samyakbhuta/ui-components/examples/react my-chat` starts a project from one, or open it in StackBlitz from the [front page](https://uisdk-components.netlify.app/#frameworks-title).
+
 ### Types for JSX and templates
 
 The package types every tag for React, Vue and Svelte: each prop, the values it takes, and each event with its `detail`. Your editor completes them, and a typo or a wrong value fails the type check. Add one line, once, in any file your project type-checks:

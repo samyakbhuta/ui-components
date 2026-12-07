@@ -1,0 +1,22 @@
+{
+  "name": "ai-chat-svelte",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "svelte-check && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@samyakbhuta/ui-components": "^0.1.0-beta.5",
+    "@ui-sdk/core": "0.1.0-beta.18",
+    "@ui-sdk/web": "0.1.0-beta.18"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8"
+  }
+}
