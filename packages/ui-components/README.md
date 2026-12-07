@@ -4,6 +4,8 @@ Web Components for AI chat apps, built on [ui-sdk](https://www.npmjs.com/package
 
 **[Try them live](https://uisdk-components.netlify.app)**: a chat demo, and a live example of every component. The site also opens a starter project in StackBlitz.
 
+![A chat asks which colours the page should use, asks before changing them, and turns the page dark.](https://uisdk-components.netlify.app/front-page-chat.gif)
+
 | Element | What it is |
 | --- | --- |
 | `<ai-composer>` | The input box: a prompt and Send, plus opt-in attachments, voice, mode, model, thinking level, `/` commands, `@` references, history and saved drafts. |

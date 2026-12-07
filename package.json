@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "capture": "node scripts/capture.mjs",
     "test": "vitest",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p packages/ui-components/types-test",

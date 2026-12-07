@@ -173,3 +173,13 @@ test("a visitor's OpenRouter key makes the chat live, stays in the browser, and 
   await expect(page.getByText("This chat runs on recorded replies.")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("home:openrouter-key"))).toBeNull();
 });
+
+test("a shared link shows the front page's preview image, which the site serves", async ({ page, request }) => {
+  await page.goto("/");
+  const image = await page.locator('meta[property="og:image"]').getAttribute("content");
+  expect(image).toBe("https://uisdk-components.netlify.app/share.png");
+  await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+  const served = await request.get(new URL(image!).pathname);
+  expect(served.headers()["content-type"]).toBe("image/png");
+  expect((await served.body()).readUInt32BE(16)).toBe(1200); // the PNG's width
+});
