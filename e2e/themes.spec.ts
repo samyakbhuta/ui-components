@@ -9,7 +9,7 @@ for (const theme of themes) {
   for (const mode of modes) {
     test(`${theme} in ${mode} mode is readable`, async ({ page }) => {
       await page.goto(`/themes.html?theme=${theme}&mode=${mode}`);
-      await expect(page.locator("body")).toHaveAttribute("data-theme", theme);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(page.getByRole("button", { name: "Allow once" })).toBeVisible();
 
       const colours = await page.evaluate(() => {
@@ -34,8 +34,8 @@ test("the controls switch the preset and mode, and the address keeps them", asyn
   await page.goto("/themes.html");
   await page.getByRole("radio", { name: /Paper/ }).click();
   await page.getByRole("radio", { name: "Dark" }).click();
-  await expect(page.locator("body")).toHaveAttribute("data-theme", "paper");
-  await expect(page.locator("body")).toHaveAttribute("data-mode", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   await expect(page).toHaveURL(/theme=paper&mode=dark/);
 });
 

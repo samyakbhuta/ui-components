@@ -1,0 +1,31 @@
+@import "./base.css";
+
+/* Studio: the default. A calm stone base, ultramarine ink, a clean grotesque. */
+:root {
+  --ui-background: light-dark(#f4f4f0, #15161a);
+  --ui-surface: light-dark(#ffffff, #1e1f25);
+  --ui-foreground: light-dark(#1b1c20, #ecedf1);
+  --ui-muted: light-dark(#ebebe6, #25262d);
+  --ui-muted-foreground: light-dark(#5f6168, #9c9ea8);
+  --ui-border: light-dark(#dfdfd8, #30323a);
+  --ui-input: light-dark(#a9aaa3, #4c4e58);
+  --ui-primary: light-dark(#3446d8, #96a3ff);
+  --ui-primary-foreground: light-dark(#ffffff, #11153a);
+  --ui-accent-soft: light-dark(#e6e9fc, #272c4f);
+  --ui-destructive: light-dark(#c0302a, #ff8f86);
+  --ui-success: light-dark(#1d7a46, #7ed6a2);
+  --ui-info: light-dark(#3446d8, #96a3ff);
+  --ui-warning: light-dark(#8f5600, #f2b866);
+  --ui-ring: light-dark(#3446d8, #96a3ff);
+  --ui-radius: 0.875rem;
+  --ui-font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --ui-font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --ui-font-size: 0.9375rem;
+  --ui-line-height: 1.6;
+  --ui-shadow-raised:
+    0 0 0 1px light-dark(rgb(27 28 32 / 0.06), rgb(255 255 255 / 0.06)),
+    0 1px 2px light-dark(rgb(27 28 32 / 0.05), rgb(0 0 0 / 0.3)),
+    0 6px 16px -4px light-dark(rgb(27 28 32 / 0.08), rgb(0 0 0 / 0.35)),
+    0 24px 48px -16px light-dark(rgb(52 70 216 / 0.14), rgb(0 0 0 / 0.5));
+  --ui-blur: 18px;
+}

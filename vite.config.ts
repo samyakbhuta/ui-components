@@ -12,6 +12,7 @@ const page = (path: string) => resolve(import.meta.dirname, path);
  */
 export const packageAlias = [
   { find: /^@samyakbhuta\/ui-components$/, replacement: page("packages/ui-components/src/index.ts") },
+  { find: /^@samyakbhuta\/ui-components\/themes\/(.+)$/, replacement: page("packages/ui-components/themes/$1") },
   { find: /^@samyakbhuta\/ui-components\/(.+)$/, replacement: page("packages/ui-components/src/$1.ts") },
 ];
 

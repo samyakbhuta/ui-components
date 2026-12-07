@@ -3,19 +3,19 @@
  */
 @layer ai-approval {
   ai-approval {
-    --_ai-approval-border: var(--ai-approval-border, color-mix(in srgb, CanvasText 22%, Canvas));
-    --_ai-approval-muted: var(--ai-approval-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-approval-background: var(--ai-approval-background, color-mix(in srgb, CanvasText 5%, Canvas));
-    --_ai-approval-accent: var(--ai-approval-accent, CanvasText);
-    --_ai-approval-accent-text: var(--ai-approval-accent-text, Canvas);
+    --_ai-approval-border: var(--ai-approval-border, var(--ui-border, color-mix(in srgb, CanvasText 22%, Canvas)));
+    --_ai-approval-muted: var(--ai-approval-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-approval-background: var(--ai-approval-background, var(--ui-surface, var(--ui-muted, color-mix(in srgb, CanvasText 5%, Canvas))));
+    --_ai-approval-accent: var(--ai-approval-accent, var(--ui-primary, CanvasText));
+    --_ai-approval-accent-text: var(--ai-approval-accent-text, var(--ui-primary-foreground, Canvas));
     --_ai-approval-radius: var(--ai-approval-radius, 0.75rem);
     --_ai-approval-max-height: var(--ai-approval-max-height, 12rem);
-    --_ai-approval-waiting: var(--ai-approval-waiting, #2b5bc4);
-    --_ai-approval-waiting: var(--ai-approval-waiting, light-dark(#2b5bc4, #8fb0ff));
-    --_ai-approval-allowed: var(--ai-approval-allowed, #1f7a35);
-    --_ai-approval-allowed: var(--ai-approval-allowed, light-dark(#1f7a35, #7fd08f));
-    --_ai-approval-denied: var(--ai-approval-denied, #b3261e);
-    --_ai-approval-denied: var(--ai-approval-denied, light-dark(#b3261e, #ff8a80));
+    --_ai-approval-waiting: var(--ai-approval-waiting, var(--ui-info, #2b5bc4));
+    --_ai-approval-waiting: var(--ai-approval-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
+    --_ai-approval-allowed: var(--ai-approval-allowed, var(--ui-success, #1f7a35));
+    --_ai-approval-allowed: var(--ai-approval-allowed, var(--ui-success, light-dark(#1f7a35, #7fd08f)));
+    --_ai-approval-denied: var(--ai-approval-denied, var(--ui-destructive, #b3261e));
+    --_ai-approval-denied: var(--ai-approval-denied, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
     display: block;
     box-sizing: border-box;
     width: 100%;

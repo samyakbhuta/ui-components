@@ -4,12 +4,12 @@
 @layer ai-notice {
   ai-notice {
     /* Tone colours: 3:1 or more for the border and icon, 4.5:1 for text, in light and dark. */
-    --_ai-notice-warning: var(--ai-notice-warning, light-dark(#8a5300, #f0b35a));
-    --_ai-notice-error: var(--ai-notice-error, light-dark(#b3261e, #ff8a80));
-    --_ai-notice-info: var(--ai-notice-info, light-dark(#2b5bc4, #8fb0ff));
-    --_ai-notice-muted: var(--ai-notice-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-notice-accent: var(--ai-notice-accent, CanvasText);
-    --_ai-notice-accent-text: var(--ai-notice-accent-text, Canvas);
+    --_ai-notice-warning: var(--ai-notice-warning, var(--ui-warning, light-dark(#8a5300, #f0b35a)));
+    --_ai-notice-error: var(--ai-notice-error, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
+    --_ai-notice-info: var(--ai-notice-info, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
+    --_ai-notice-muted: var(--ai-notice-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-notice-accent: var(--ai-notice-accent, var(--ui-primary, CanvasText));
+    --_ai-notice-accent-text: var(--ai-notice-accent-text, var(--ui-primary-foreground, Canvas));
     --_ai-notice-radius: var(--ai-notice-radius, 0.75rem);
     --_notice-tone: var(--_ai-notice-warning);
     display: flex;

@@ -12,6 +12,7 @@
     "./dist/ai-*.js",
     "./dist/shared/*.js",
     "./dist/css/*.css",
+    "./dist/themes/*.css",
     "./src/**/*.ts"
   ],
   "customElements": "dist/custom-elements.json",
@@ -97,6 +98,7 @@
       "types": "./dist/highlight.d.ts",
       "default": "./dist/highlight.js"
     },
+    "./themes/*.css": "./dist/themes/*.css",
     "./*.css": "./dist/css/*.css",
     "./package.json": "./package.json",
     "./custom-elements.json": "./dist/custom-elements.json",

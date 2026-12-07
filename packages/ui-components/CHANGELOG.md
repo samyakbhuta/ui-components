@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Three themes, each a whole look for the chat in one stylesheet: `@samyakbhuta/ui-components/themes/studio.css`, `/themes/terminal.css` and `/themes/paper.css`. Each sets ui-sdk's `--ui-*` tokens, in light and dark, and styles the chat from them: a frosted message box floating over the conversation, soft depth, and motion that turns off with reduced motion. See them at `/themes.html` on the site.
+- Each component's colours now fall back to ui-sdk's `--ui-*` tokens, like `--ui-primary`, `--ui-border` and `--ui-muted-foreground`, before your browser's own colours. A component's `--ai-*` property still wins. So an app that sets ui-sdk's tokens, or loads its `web.css`, gets a chat that matches. This changes how the chat looks on a page that sets those tokens.
+
 - `<ai-chat>` is now built as a ui-sdk primitive, `chat`, exported beside the element and rendered with ui-sdk's `createParts`. Its state is the conversation as plain data, `messages` and `status`. Running the model moved into a runner with no DOM, `createChatRunner({ model })`, which the chat makes for itself from `model` as before. Breaking changes:
   - New `runner` property: give the chat a runner of your own, share one runner between chats, or set it to `null` and drive `messages` and `status` yourself.
   - New events, each `{ value, reason, source }` and not bubbling: `chatsend` (the prompt, cancelable), `chatanswer` (`{ index, answer }`, cancelable), `chatstop` and `chatretry` (the reply's index, cancelable). `chatchange` gains the reason `"answer"`, used when there's no runner.

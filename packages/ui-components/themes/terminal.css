@@ -1,0 +1,75 @@
+@import "./base.css";
+
+/* Terminal: one monospace face, hard edges, borders instead of shadows, an amber cursor. */
+:root {
+  --ui-background: light-dark(#e9ecef, #0a0f17);
+  --ui-surface: light-dark(#f7f9fa, #0f1622);
+  --ui-foreground: light-dark(#0d1624, #d6dfea);
+  --ui-muted: light-dark(#dde2e7, #151e2c);
+  --ui-muted-foreground: light-dark(#4f5a69, #7f8c9c);
+  --ui-border: light-dark(#bcc5cf, #243041);
+  --ui-input: light-dark(#7b8796, #3a485c);
+  --ui-primary: light-dark(#965400, #f6b441);
+  --ui-primary-foreground: light-dark(#ffffff, #1a1000);
+  --ui-accent-soft: light-dark(#f4e6cf, #211b10);
+  --ui-destructive: light-dark(#b3261e, #ff7b72);
+  --ui-success: light-dark(#18703a, #6fdc8c);
+  --ui-info: light-dark(#965400, #f6b441);
+  --ui-warning: light-dark(#965400, #f6b441);
+  --ui-ring: light-dark(#965400, #f6b441);
+  --ui-radius: 0.1875rem;
+  --ui-font-sans: "JetBrains Mono Variable", ui-monospace, monospace;
+  --ui-font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --ui-font-size: 0.875rem;
+  --ui-line-height: 1.65;
+  --ui-shadow-raised: 0 0 0 1px var(--ui-border);
+  --ui-blur: 0px;
+}
+
+/* ── Terminal's own details ────────────────────────────────────────────── */
+
+/* Your messages read as commands: no bubble, a prompt sign before them. */
+ai-message[from="user"] [data-part="body"] {
+  padding: 0 0 0 1.5ch;
+  border-radius: 0;
+  background: none;
+  position: relative;
+  font-weight: 600;
+}
+
+ai-message[from="user"] {
+  justify-items: start;
+  align-items: start;
+}
+
+ai-message[from="user"] [data-part="body"]::before {
+  content: "›";
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--ui-primary);
+}
+
+ai-composer [data-part="card"] {
+  backdrop-filter: none;
+  background: var(--ui-surface);
+}
+
+ai-composer textarea {
+  caret-color: var(--ui-primary);
+  caret-shape: block;
+}
+
+/* A block cursor while the reply streams, blinking like a shell's. */
+ai-message[data-streaming] [data-part="body"] > :last-child::after {
+  width: 0.6em;
+  height: 1.15em;
+  margin-inline-start: 0.15em;
+  vertical-align: text-bottom;
+  border-radius: 0;
+  box-shadow: none;
+  animation: ai-theme-blink 1s steps(1) infinite;
+}
+
+ai-composer [data-part="send-button"] {
+  border-radius: var(--ui-radius);
+}

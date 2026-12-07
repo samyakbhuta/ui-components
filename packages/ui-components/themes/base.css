@@ -1,0 +1,278 @@
+/*
+ * What every preset shares: the preset's tokens put to work, a frosted composer floating over the
+ * conversation, soft depth, and motion that answers what happens. Each preset imports this, then
+ * sets ui-sdk's --ui-* tokens. Styled from outside through data-part and data-slot, as any app
+ * could, so your own CSS still wins when it comes later.
+ *
+ * Besides ui-sdk's own tokens, the presets set a few it doesn't have yet:
+ *   --ui-surface         raised things: cards, the composer
+ *   --ui-accent-soft     a quiet tint of the primary, for your own messages
+ *   --ui-font-reading    the face replies are set in (defaults to --ui-font-sans)
+ *   --ui-success, --ui-info, --ui-warning   status colours
+ *   --ui-shadow-raised   the layered shadow under floating things
+ *   --ui-blur            how much the floating composer blurs what's behind it
+ *
+ * Colours use light-dark(), so they follow your page's color-scheme. The composer fades the
+ * conversation into --ui-background, so give your page that background.
+ */
+
+:root {
+  --ai-chat-gap: 0;
+  --ai-transcript-gap: 1.75rem;
+  --ai-message-max-width: 80%;
+  --ai-message-code-background: var(--ui-surface);
+  --ai-message-syntax-keyword: var(--ui-primary);
+  --ai-message-syntax-comment: var(--ui-muted-foreground);
+  --ai-composer-background: color-mix(in oklab, var(--ui-surface) 82%, transparent);
+  --ai-composer-border: 1px solid color-mix(in oklab, var(--ui-border) 70%, transparent);
+  --ai-composer-radius: calc(var(--ui-radius) * 1.5);
+  --ai-composer-font: var(--ui-font-sans);
+  --ai-thinking-highlight: var(--ui-primary);
+  --ai-thinking-band: 14%;
+  --ai-thinking-duration: 1.8s;
+  --ai-tool-call-highlight: var(--ui-primary);
+  --ai-approval-radius: var(--ui-radius);
+  --ai-question-radius: var(--ui-radius);
+  --ai-questions-radius: var(--ui-radius);
+  --ai-plan-radius: var(--ui-radius);
+  --ai-notice-radius: var(--ui-radius);
+}
+
+:where(ai-chat, ai-transcript, ai-composer, ai-message, ai-chat-list) {
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-sans);
+  font-size: var(--ui-font-size);
+  line-height: var(--ui-line-height);
+  accent-color: var(--ui-primary);
+}
+
+
+/* ── The floating composer ─────────────────────────────────────────────── */
+
+ai-chat {
+  /* The transcript and composer share one cell; the composer sits on top, at the bottom. */
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+}
+
+ai-chat > ai-transcript,
+ai-chat > ai-composer {
+  grid-area: 1 / 1;
+}
+
+ai-chat > ai-transcript {
+  /* Room to scroll the last message clear of the composer. */
+  padding-block: 2.5rem 11rem;
+  scroll-padding-block-end: 11rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}
+
+ai-chat > ai-composer {
+  align-self: end;
+  z-index: 1;
+  padding-block: 2.5rem 1.25rem;
+  /* The conversation fades out under the composer instead of being cut off. */
+  background: linear-gradient(to bottom, transparent, var(--ui-background) 55%);
+  pointer-events: none;
+}
+
+ai-chat > ai-composer > * {
+  pointer-events: auto;
+}
+
+ai-composer [data-part="card"] {
+  padding: 0.875rem 0.875rem 0.75rem;
+  box-shadow: var(--ui-shadow-raised);
+  backdrop-filter: blur(var(--ui-blur)) saturate(1.4);
+  transition:
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+ai-composer [data-part="card"]:has(textarea:focus-visible) {
+  outline: none;
+  border-color: color-mix(in oklab, var(--ui-primary) 55%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--ui-primary) 16%, transparent),
+    var(--ui-shadow-raised);
+}
+
+ai-composer textarea {
+  font-size: 1rem;
+  /* The box grows with what's typed. */
+  field-sizing: content;
+  transition: height 0.2s ease;
+}
+
+ai-composer [data-part="send-button"] {
+  transition:
+    transform 0.2s linear(0, 0.4 12%, 1.08 32%, 1.02 50%, 1),
+    background-color 0.2s;
+}
+
+ai-composer [data-part="send-button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.9);
+}
+
+/* ── Messages ──────────────────────────────────────────────────────────── */
+
+ai-message[from="user"] [data-part="body"] {
+  padding: 0.625rem 1rem;
+  border-radius: calc(var(--ui-radius) * 1.4) calc(var(--ui-radius) * 1.4) calc(var(--ui-radius) * 0.4) calc(var(--ui-radius) * 1.4);
+}
+
+ai-message[from="assistant"] [data-part="body"] {
+  font-family: var(--ui-font-reading, var(--ui-font-sans));
+}
+
+/* Actions stay quiet until the message is pointed at or focused. */
+ai-message > [data-part="actions"] {
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+ai-message:is(:hover, :focus-within) > [data-part="actions"] {
+  opacity: 1;
+}
+
+ai-message :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: calc(var(--ui-radius) * 0.4);
+  background: var(--ui-muted);
+  font-family: var(--ui-font-mono);
+  font-size: 0.84em;
+}
+
+ai-message pre code,
+ai-tool-call pre,
+ai-approval [data-part="input"] {
+  font-family: var(--ui-font-mono);
+}
+
+ai-message [data-part="code-block"] {
+  border-color: color-mix(in oklab, var(--ui-border) 70%, transparent);
+  border-radius: var(--ui-radius);
+  box-shadow: var(--ui-shadow-raised);
+}
+
+ai-message [data-part="code-header"] {
+  background: var(--ui-muted);
+  border-bottom-color: color-mix(in oklab, var(--ui-border) 70%, transparent);
+  font-family: var(--ui-font-mono);
+}
+
+ai-message [data-part="citation"] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-primary);
+  font-family: var(--ui-font-sans);
+}
+
+:is(ai-message, ai-sources) a {
+  color: var(--ui-primary);
+  text-decoration-color: color-mix(in oklab, var(--ui-primary) 35%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+/* ── Cards: approval, tools ─────────────────────────────────────────────── */
+
+ai-approval {
+  box-shadow: var(--ui-shadow-raised);
+}
+
+ai-approval:not([decided]) {
+  border-color: color-mix(in oklab, var(--ui-primary) 50%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, var(--ui-primary) 10%, transparent),
+    var(--ui-shadow-raised);
+}
+
+ai-approval [data-part="status-dot"] {
+  animation: ai-theme-breathe 2s ease-in-out infinite;
+}
+
+ai-approval [data-part="actions"] button {
+  border-radius: calc(var(--ui-radius) * 0.75);
+  transition:
+    transform 0.15s,
+    background-color 0.2s;
+}
+
+ai-approval [data-part="actions"] button:active {
+  transform: scale(0.97);
+}
+
+ai-approval [data-part="decision"] {
+  animation: ai-theme-settle 0.45s linear(0, 0.36 9%, 0.86 22%, 1.04 34%, 1.06 42%, 1.01 62%, 1) both;
+}
+
+/* Tool and thinking panels open with a gentle spring. */
+:is(ai-tool-call, ai-thinking) [data-slot="collapsible-panel"] {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition: height 0.4s linear(0, 0.36 9%, 0.86 22%, 1.04 34%, 1.06 42%, 1.01 62%, 1);
+
+  &:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+  }
+}
+
+ai-tool-call pre {
+  border-radius: calc(var(--ui-radius) * 0.6);
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+/* A new message rises into place. */
+ai-transcript > ai-message {
+  animation: ai-theme-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* While a reply streams, the caret is a soft dot in the accent that breathes, not a hard blink. */
+ai-message[data-streaming] [data-part="body"] > :last-child::after {
+  width: 0.55em;
+  height: 0.55em;
+  margin-inline-start: 0.3em;
+  vertical-align: 0.05em;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  box-shadow: 0 0 0 0.3em color-mix(in oklab, var(--ui-primary) 18%, transparent);
+  animation: ai-theme-breathe 1.2s ease-in-out infinite;
+}
+
+@keyframes ai-theme-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes ai-theme-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes ai-theme-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes ai-theme-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(ai-chat, ai-transcript, ai-composer, ai-message, ai-thinking, ai-tool-call, ai-approval),
+  :is(ai-chat, ai-transcript, ai-composer, ai-message, ai-thinking, ai-tool-call, ai-approval) *,
+  :is(ai-chat, ai-transcript, ai-composer, ai-message, ai-thinking, ai-tool-call, ai-approval) *::before,
+  :is(ai-chat, ai-transcript, ai-composer, ai-message, ai-thinking, ai-tool-call, ai-approval) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

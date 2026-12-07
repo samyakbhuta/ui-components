@@ -3,9 +3,9 @@
  */
 @layer ai-sources {
   ai-sources {
-    --_ai-sources-muted: var(--ai-sources-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-sources-border: var(--ai-sources-border, color-mix(in srgb, CanvasText 18%, Canvas));
-    --_ai-sources-number-background: var(--ai-sources-number-background, color-mix(in srgb, CanvasText 10%, Canvas));
+    --_ai-sources-muted: var(--ai-sources-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-sources-border: var(--ai-sources-border, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
+    --_ai-sources-number-background: var(--ai-sources-number-background, var(--ui-accent-soft, var(--ui-muted, color-mix(in srgb, CanvasText 10%, Canvas))));
     display: block;
     font-size: 0.875rem;
   }

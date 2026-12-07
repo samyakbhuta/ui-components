@@ -3,17 +3,17 @@
  */
 @layer ai-plan {
   ai-plan {
-    --_ai-plan-border: var(--ai-plan-border, color-mix(in srgb, CanvasText 22%, Canvas));
-    --_ai-plan-muted: var(--ai-plan-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_ai-plan-background: var(--ai-plan-background, color-mix(in srgb, CanvasText 5%, Canvas));
-    --_ai-plan-accent: var(--ai-plan-accent, CanvasText);
-    --_ai-plan-accent-text: var(--ai-plan-accent-text, Canvas);
-    --_ai-plan-link: var(--ai-plan-link, light-dark(#2b5bc4, #8fb0ff));
+    --_ai-plan-border: var(--ai-plan-border, var(--ui-border, color-mix(in srgb, CanvasText 22%, Canvas)));
+    --_ai-plan-muted: var(--ai-plan-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-plan-background: var(--ai-plan-background, var(--ui-surface, var(--ui-muted, color-mix(in srgb, CanvasText 5%, Canvas))));
+    --_ai-plan-accent: var(--ai-plan-accent, var(--ui-primary, CanvasText));
+    --_ai-plan-accent-text: var(--ai-plan-accent-text, var(--ui-primary-foreground, Canvas));
+    --_ai-plan-link: var(--ai-plan-link, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
     --_ai-plan-radius: var(--ai-plan-radius, 0.75rem);
     --_ai-plan-max-height: var(--ai-plan-max-height, 24rem);
-    --_ai-plan-waiting: var(--ai-plan-waiting, light-dark(#2b5bc4, #8fb0ff));
-    --_ai-plan-accepted: var(--ai-plan-accepted, light-dark(#1f7a35, #7fd08f));
-    --_ai-plan-rejected: var(--ai-plan-rejected, light-dark(#b3261e, #ff8a80));
+    --_ai-plan-waiting: var(--ai-plan-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
+    --_ai-plan-accepted: var(--ai-plan-accepted, var(--ui-success, light-dark(#1f7a35, #7fd08f)));
+    --_ai-plan-rejected: var(--ai-plan-rejected, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
     display: block;
     box-sizing: border-box;
     width: 100%;

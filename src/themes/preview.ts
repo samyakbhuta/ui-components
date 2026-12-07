@@ -1,5 +1,5 @@
 // The theme preview page: the real <ai-chat>, with a recorded conversation and a stand-in model,
-// restyled by a preset's --ui-* tokens. Nothing here changes the components themselves.
+// styled by one of the package's theme presets at a time, swapped in a <style> element.
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
@@ -8,14 +8,16 @@ import "@samyakbhuta/ui-components/ai-chat";
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/segmented-control";
 import type { ChatChunk, ChatMessage, ChatModel } from "@samyakbhuta/ui-components/ai-chat";
-import "./presets.css";
-import "./bridge.css";
-import "./polish.css";
+import studio from "@samyakbhuta/ui-components/themes/studio.css?inline";
+import terminal from "@samyakbhuta/ui-components/themes/terminal.css?inline";
+import paper from "@samyakbhuta/ui-components/themes/paper.css?inline";
 import "./preview.css";
 
 type Chat = HTMLElement & { model: ChatModel | null; messages: ChatMessage[]; composer: HTMLElement & { placeholder?: string } };
 
-const THEMES = ["studio", "terminal", "paper"] as const;
+const PRESETS: Record<string, string> = { studio, terminal, paper };
+const THEMES = Object.keys(PRESETS);
+const preset = document.head.appendChild(document.createElement("style"));
 const MODES = ["light", "dark", "system"] as const;
 
 const chat = document.querySelector<Chat>("ai-chat")!;
@@ -23,19 +25,23 @@ const themes = document.querySelector<HTMLElement & { value: string | null }>(".
 const modes = document.querySelector<HTMLElement & { value: string | null }>(".tp-modes")!;
 
 // ?theme=paper&mode=dark opens on that preset, so each one has a link of its own.
+// On <html>, where the preset's tokens are: builds that rewrite light-dark() resolve it there.
+const root = document.documentElement;
 const params = new URLSearchParams(location.search);
 function apply(theme: string | null, mode: string | null) {
-  if (theme && (THEMES as readonly string[]).includes(theme)) document.body.dataset.theme = theme;
-  if (mode && (MODES as readonly string[]).includes(mode)) document.body.dataset.mode = mode;
+  if (theme && THEMES.includes(theme)) root.dataset.theme = theme;
+  preset.textContent = PRESETS[root.dataset.theme!];
+  document.querySelector(".tp-import")!.textContent = `import "@samyakbhuta/ui-components/themes/${root.dataset.theme}.css"`;
+  if (mode && (MODES as readonly string[]).includes(mode)) root.dataset.mode = mode;
   const url = new URL(location.href);
-  url.searchParams.set("theme", document.body.dataset.theme!);
-  url.searchParams.set("mode", document.body.dataset.mode!);
+  url.searchParams.set("theme", root.dataset.theme!);
+  url.searchParams.set("mode", root.dataset.mode!);
   history.replaceState(null, "", url);
 }
 apply(params.get("theme"), params.get("mode"));
 requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("tp-ready")));
-themes.value = document.body.dataset.theme!;
-modes.value = document.body.dataset.mode!;
+themes.value = root.dataset.theme!;
+modes.value = root.dataset.mode!;
 themes.addEventListener("valuechange", (event) => apply(String((event as CustomEvent).detail.value), null));
 modes.addEventListener("valuechange", (event) => apply(null, String((event as CustomEvent).detail.value)));
 
