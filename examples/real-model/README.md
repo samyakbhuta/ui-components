@@ -18,4 +18,4 @@ Fill in `.env` with your key and which API to use, then:
 npm install && npm run dev
 ```
 
-[Connecting a real model](https://uisdk-components.netlify.app/guides/connecting-a-real-model.html) explains every file, and how to put it online.
+[Connecting a real model](https://uicomponents.samyak.net/guides/connecting-a-real-model.html) explains every file, and how to put it online.

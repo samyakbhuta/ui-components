@@ -2,7 +2,7 @@
 
 The [quick start](../quick-start)'s chat as a Svelte app, built with [`@samyakbhuta/ui-components`](https://www.npmjs.com/package/@samyakbhuta/ui-components). `<ai-chat>` runs the whole conversation: your messages, the replies streaming in, Stop, Retry and errors. Everything is in `src/App.svelte`:
 
-- `model`, a stand-in that streams your words back. Replace it with a call to your own model, as [Connecting a real model](https://uisdk-components.netlify.app/guides/connecting-a-real-model.html) shows; its server functions take a web `Request` and return a `Response`, so they work as they are in your framework's server routes. It can also yield thinking, tool calls, sources, questions and approvals: see [The model](https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/src/ai-chat/README.md#the-model).
+- `model`, a stand-in that streams your words back. Replace it with a call to your own model, as [Connecting a real model](https://uicomponents.samyak.net/guides/connecting-a-real-model.html) shows; its server functions take a web `Request` and return a `Response`, so they work as they are in your framework's server routes. It can also yield thinking, tool calls, sources, questions and approvals: see [The model](https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/src/ai-chat/README.md#the-model).
 - `suggestions`, prompts to start with while the chat is empty.
 - `messages` and the `chatchange` event, which keep the conversation in this browser between visits.
 
@@ -18,8 +18,8 @@ npx degit samyakbhuta/ui-components/examples/svelte my-chat
 cd my-chat && npm install && npm run dev
 ```
 
-Or try it in your browser, with nothing to install: **Open the Svelte starter in StackBlitz** on https://uisdk-components.netlify.app.
+Or try it in your browser, with nothing to install: **Open the Svelte starter in StackBlitz** on https://uicomponents.samyak.net.
 
-To make it your own, one step at a time, follow [the recipes](https://uisdk-components.netlify.app/guides/making-ai-chat-your-own.html). They're written as plain pages: in a component, set the same props on `<ai-chat>` and listen to the same events. The [framework guide](https://uisdk-components.netlify.app/guides/using-the-components.html#using-them-with-a-framework) covers the rest.
+To make it your own, one step at a time, follow [the recipes](https://uicomponents.samyak.net/guides/making-ai-chat-your-own.html). They're written as plain pages: in a component, set the same props on `<ai-chat>` and listen to the same events. The [framework guide](https://uicomponents.samyak.net/guides/using-the-components.html#using-them-with-a-framework) covers the rest.
 
-Every component, with live examples: https://uisdk-components.netlify.app
+Every component, with live examples: https://uicomponents.samyak.net

@@ -14,4 +14,4 @@ npx degit samyakbhuta/ui-components/examples/from-parts my-chat
 cd my-chat && npm install && npm run dev
 ```
 
-Each component's API, with live examples: https://uisdk-components.netlify.app
+Each component's API, with live examples: https://uicomponents.samyak.net

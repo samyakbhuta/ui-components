@@ -38,7 +38,7 @@ The models in these recipes are stand-ins, so you can try everything without an 
 
 People can attach files, speak instead of type, and choose a model. The stand-in model says what it was sent, so you can see the files and the model reach it.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/message-box.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/message-box.html
 
 ```html
 <!doctype html>
@@ -106,7 +106,7 @@ People can attach files, speak instead of type, and choose a model. The stand-in
 
 Before the first message, show a heading and a few prompts people can send with one press.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/welcome.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/welcome.html
 
 ```html
 <!doctype html>
@@ -168,7 +168,7 @@ Before the first message, show a heading and a few prompts people can send with 
 
 Change what the chat says, to match your app's voice. Here it's a bakery's helper.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/your-words.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/your-words.html
 
 ```html
 <!doctype html>
@@ -246,7 +246,7 @@ Change what the chat says, to match your app's voice. Here it's a bakery's helpe
 
 Give the chat your brand's colour, softer corners and more room, in light and dark mode.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/your-colours.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/your-colours.html
 
 ```html
 <!doctype html>
@@ -318,7 +318,7 @@ Give the chat your brand's colour, softer corners and more room, in light and da
 
 A reply can be more than text. A model can show it's thinking, show the tools it uses, cite its sources, and suggest what to ask next.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/richer-replies.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/richer-replies.html
 
 ```html
 <!doctype html>
@@ -400,7 +400,7 @@ A reply can be more than text. A model can show it's thinking, show the tools it
 
 A model can stop and ask a question, or ask permission before it does something. It waits for the person, then carries on with their answer.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/ask-and-wait.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/ask-and-wait.html
 
 ```html
 <!doctype html>
@@ -487,7 +487,7 @@ A model can stop and ask a question, or ask permission before it does something.
 
 Keep the conversation when the page reloads, with a button to start over.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/remember.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/remember.html
 
 ```html
 <!doctype html>
@@ -559,7 +559,7 @@ Keep the conversation when the page reloads, with a button to start over.
 
 Keep several chats, with a list to switch between them, start a new one, rename one or delete it. This one is longer, because your page decides where chats are kept.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/sidebar.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/sidebar.html
 
 ```html
 <!doctype html>
@@ -690,7 +690,7 @@ Keep several chats, with a list to switch between them, start a new one, rename 
 
 **Try it:** send a message, press **New chat** and send another, then switch between the two. Open the **…** menu on one to rename or delete it. Reload, and they're all still there.
 
-**Good to know:** to also offer **Export as Markdown** in the menu, add `export` to `actions` and handle `chatexport`. The [chat demo](https://uisdk-components.netlify.app/experiments/chat-shell.html) does, and keeps other details too, like which chats are waiting for an answer.
+**Good to know:** to also offer **Export as Markdown** in the menu, add `export` to `actions` and handle `chatexport`. The [chat demo](https://uicomponents.samyak.net/experiments/chat-shell.html) does, and keeps other details too, like which chats are waiting for an answer.
 
 **Going further:** [`<ai-chat-list>`](../packages/ui-components/src/ai-chat-list/README.md).
 
@@ -698,7 +698,7 @@ Keep several chats, with a list to switch between them, start a new one, rename 
 
 Some browsers have an AI agent built in. With [WebMCP](https://webmachinelearning.github.io/webmcp/), your page tells that agent what it can do, so it can type a message and press Send for the person, instead of guessing at buttons from a screenshot. Anything that needs the person, like **Allow once**, still asks them first.
 
-**See it running:** https://uisdk-components.netlify.app/recipes/ai-chat/browser-agents.html
+**See it running:** https://uicomponents.samyak.net/recipes/ai-chat/browser-agents.html
 
 ```html
 <!doctype html>

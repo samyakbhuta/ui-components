@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { guidePages } from "./scripts/guide-pages.mjs";
+import { siteHead } from "./scripts/site-head.mjs";
 
 const page = (path: string) => resolve(import.meta.dirname, path);
 
@@ -16,8 +17,8 @@ export const packageAlias = [
 
 export default defineConfig({
   resolve: { alias: packageAlias },
-  // The guides and component READMEs, as pages at /guides/…
-  plugins: [guidePages(import.meta.dirname)],
+  // The guides and component READMEs, as pages at /guides/…, and the icons every page shares.
+  plugins: [guidePages(import.meta.dirname), siteHead()],
   build: {
     rollupOptions: {
       input: {

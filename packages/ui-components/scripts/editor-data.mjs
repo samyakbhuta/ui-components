@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 const repo = "https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/src";
-const site = "https://uisdk-components.netlify.app";
+const site = "https://uicomponents.samyak.net";
 
 /** Markdown as editors show it: links become their text, since README links are relative. */
 const plain = (markdown) =>

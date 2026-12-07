@@ -8,7 +8,7 @@ const recipes = Object.fromEntries(
     ([path, page]) => [path.split("/").pop()!, page],
   ),
 );
-const site = "https://uisdk-components.netlify.app/recipes/ai-chat/";
+const site = "https://uicomponents.samyak.net/recipes/ai-chat/";
 const blocks = [...guide.matchAll(/```html\n([\s\S]*?)\n```/g)].map((match) => `${match[1]}\n`);
 const liveLinks = [...guide.matchAll(new RegExp(`${site.replace(/[.]/g, "\\.")}([\\w-]+\\.html)`, "g"))].map((match) => match[1]);
 

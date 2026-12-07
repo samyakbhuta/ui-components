@@ -2,9 +2,9 @@
 
 Web Components for AI chat apps, built on [ui-sdk](https://www.npmjs.com/package/@ui-sdk/web). They work in plain HTML and in React, Vue, Svelte and Angular.
 
-**[Try them live](https://uisdk-components.netlify.app)**: a chat demo, and a live example of every component. The site also opens a starter project in StackBlitz.
+**[Try them live](https://uicomponents.samyak.net)**: a chat demo, and a live example of every component. The site also opens a starter project in StackBlitz.
 
-![A chat asks which colours the page should use, asks before changing them, and turns the page dark.](https://uisdk-components.netlify.app/front-page-chat.gif)
+![A chat asks which colours the page should use, asks before changing them, and turns the page dark.](https://uicomponents.samyak.net/front-page-chat.gif)
 
 | Element | What it is |
 | --- | --- |

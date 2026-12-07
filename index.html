@@ -6,19 +6,54 @@
     <title>AI chat components</title>
     <meta
       name="description"
-      content="Web Components for AI chat apps, built on ui-sdk: a composer, safe Markdown messages, a streaming transcript, tool calls, sources, questions, approvals and more."
+      content="Web Components for AI chat apps, built on ui-sdk: a composer, safe Markdown, streaming replies, tool calls, sources, questions and approvals."
     />
-    <link rel="canonical" href="https://uisdk-components.netlify.app/" />
+    <link rel="canonical" href="https://uicomponents.samyak.net/" />
+    <!-- Icons, the web app manifest and the theme colour go in every page: see scripts/site-head.mjs. -->
     <!-- The preview when the page is shared. scripts/capture.mjs makes the image. -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://uisdk-components.netlify.app/" />
+    <meta property="og:site_name" content="AI chat components" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://uicomponents.samyak.net/" />
     <meta property="og:title" content="AI chat components" />
     <meta property="og:description" content="Web Components for AI chat apps, built on ui-sdk. Try a live chat on the page." />
-    <meta property="og:image" content="https://uisdk-components.netlify.app/share.png" />
+    <meta property="og:image" content="https://uicomponents.samyak.net/share.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="AI chat components: a chat asking which colours the page should use, with Dark, Light and Follow my device." />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AI chat components" />
+    <meta name="twitter:description" content="Web Components for AI chat apps, built on ui-sdk. Try a live chat on the page." />
+    <meta name="twitter:image" content="https://uicomponents.samyak.net/share.png" />
+    <meta name="twitter:image:alt" content="AI chat components: a chat asking which colours the page should use, with Dark, Light and Follow my device." />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://uicomponents.samyak.net/#website",
+            "url": "https://uicomponents.samyak.net/",
+            "name": "AI chat components",
+            "description": "Web Components for AI chat apps, built on ui-sdk.",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "@samyakbhuta/ui-components",
+            "description": "Web Components for AI chat apps, built on ui-sdk: a composer, safe Markdown, streaming replies, tool calls, sources, questions and approvals.",
+            "url": "https://uicomponents.samyak.net/",
+            "codeRepository": "https://github.com/samyakbhuta/ui-components",
+            "programmingLanguage": ["TypeScript", "HTML", "CSS"],
+            "runtimePlatform": "Web browser",
+            "license": "https://opensource.org/licenses/MIT",
+            "author": { "@type": "Person", "name": "Samyak Bhuta", "url": "https://github.com/samyakbhuta" },
+            "isPartOf": { "@id": "https://uicomponents.samyak.net/#website" }
+          }
+        ]
+      }
+    </script>
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/home.css" />
   </head>

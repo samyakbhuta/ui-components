@@ -128,7 +128,7 @@
     "url": "git+https://github.com/samyakbhuta/ui-components.git",
     "directory": "packages/ui-components"
   },
-  "homepage": "https://uisdk-components.netlify.app",
+  "homepage": "https://uicomponents.samyak.net",
   "bugs": {
     "url": "https://github.com/samyakbhuta/ui-components/issues"
   },
