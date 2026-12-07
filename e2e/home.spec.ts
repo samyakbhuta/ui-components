@@ -215,6 +215,7 @@ test("the front page describes itself for search engines", async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://uicomponents.samyak.net/");
   expect((await page.locator('meta[name="description"]').getAttribute("content"))!.length).toBeLessThanOrEqual(155);
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "AI chat components");
+  await expect(page.locator('meta[name="twitter:site"]')).toHaveAttribute("content", "@samyak_bhuta");
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
 });

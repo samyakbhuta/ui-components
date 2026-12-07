@@ -153,6 +153,7 @@ export function guidePage(entry, html, markdown, pages) {
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="AI chat components: a chat asking which colours the page should use, with Dark, Light and Follow my device." />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@samyak_bhuta" />
     <link rel="stylesheet" href="/src/styles/base.css" />
     <link rel="stylesheet" href="/src/styles/guide.css" />
   </head>
