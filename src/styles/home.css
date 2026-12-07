@@ -216,3 +216,156 @@ ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
   color: var(--home-muted);
   font-size: 0.875rem;
 }
+
+/* The chat at the top: recorded replies until a visitor adds their OpenRouter key. */
+.home-live h2 {
+  margin-top: 2rem;
+}
+
+.home-live-status {
+  margin: 0 0 0.75rem;
+  color: var(--home-muted);
+}
+
+.home-live-status [hidden] {
+  display: none;
+}
+
+.home-live-status[data-mode="live"] {
+  color: inherit;
+}
+
+.home-live-status[data-mode="live"]::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.5rem;
+  border-radius: 50%;
+  background: light-dark(#1a7f37, #3fb950);
+  vertical-align: 0.1em;
+}
+
+.home-chat {
+  box-sizing: border-box;
+  height: min(34rem, 75vh);
+  padding: 0.75rem;
+  border: 1px solid var(--home-border);
+  border-radius: 1.25rem;
+}
+
+.home-key,
+.home-key-saved {
+  margin-top: 1rem;
+}
+
+.home-key[hidden],
+.home-key-saved[hidden] {
+  display: none;
+}
+
+.home-key ui-field {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.home-key ui-field-label {
+  font-weight: 600;
+}
+
+.home-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.home-key ui-password-input {
+  display: flex;
+  flex: 1 1 14rem;
+  min-width: 0;
+  border: 1px solid var(--home-border);
+  border-radius: 0.75rem;
+}
+
+.home-key ui-password-input:focus-within {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
+}
+
+.home-key ui-password-input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  outline: none;
+}
+
+.home-key ui-field[data-invalid] ui-password-input {
+  border-color: light-dark(#cf222e, #f85149);
+}
+
+.home-key ui-password-input-toggle button,
+.home-key-row ui-button button,
+.home-key-saved ui-button button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--home-border);
+  border-radius: 1.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.home-key ui-password-input-toggle button {
+  border: 0;
+  border-radius: 0.75rem;
+  font-weight: 400;
+  color: var(--home-muted);
+}
+
+.home-key-row ui-button button {
+  border-color: CanvasText;
+  background: CanvasText;
+  color: Canvas;
+}
+
+.home-key-row [data-pending] button,
+.home-key-row button[data-pending] {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.home-key button:focus-visible,
+.home-key-saved button:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
+}
+
+.home-key ui-field-description {
+  color: var(--home-muted);
+  font-size: 0.9375rem;
+}
+
+.home-key ui-field-error {
+  color: light-dark(#cf222e, #ff7b72);
+  font-size: 0.9375rem;
+}
+
+.home-key-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.home-key-saved p {
+  margin: 0;
+}

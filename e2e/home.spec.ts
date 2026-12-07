@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
 
 // The front page asks jsDelivr for the newest version; answer for it, so tests don't need the network.
@@ -98,4 +99,77 @@ test("the VS Code setting for editor support copies", async ({ page, context }) 
   await page.getByRole("button", { name: "Copy VS Code setting" }).click();
   const copied = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
   expect(copied).toEqual({ "html.customData": ["./node_modules/@samyakbhuta/ui-components/dist/vscode.html-custom-data.json"] });
+});
+
+/** Answers for OpenRouter, so the live chat runs without the network or a real key. */
+async function fakeOpenRouter(page: Page, reply = "Hello from **a live model**.") {
+  const sent: any[] = [];
+  await page.route("https://openrouter.ai/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = request.url();
+    const cors = { "access-control-allow-origin": "*" };
+    if (url.endsWith("/key")) {
+      const ok = request.headers().authorization === "Bearer sk-or-good";
+      return route.fulfill({ status: ok ? 200 : 401, headers: cors, json: ok ? { data: { label: "test" } } : { error: { message: "No auth credentials found" } } });
+    }
+    if (url.endsWith("/models")) {
+      return route.fulfill({
+        headers: cors,
+        json: { data: [{ id: "acme/tiny:free", name: "Acme: Tiny (free)", context_length: 32000, supported_parameters: ["tools"] }] },
+      });
+    }
+    sent.push({ ...JSON.parse(request.postData()!), authorization: request.headers().authorization });
+    const chunk = (content: string, finish: string | null = null) =>
+      `data: ${JSON.stringify({ id: "1", object: "chat.completion.chunk", created: 1, model: "acme/tiny:free", choices: [{ index: 0, delta: { content }, finish_reason: finish }] })}\n\n`;
+    return route.fulfill({ headers: { ...cors, "content-type": "text/event-stream" }, body: `${chunk(reply.slice(0, 6))}${chunk(reply.slice(6), "stop")}data: [DONE]\n\n` });
+  });
+  return sent;
+}
+
+test("before a key, the chat at the top runs on recorded replies, with a question, an approval and a tool call", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  await expect(page.getByText("This chat runs on recorded replies.")).toBeVisible();
+  await chat.getByRole("button", { name: "Change this page's colours" }).click();
+  await chat.getByRole("radio", { name: "Dark" }).click();
+  await chat.getByRole("button", { name: "Send answer" }).click();
+  await chat.getByRole("button", { name: "Allow once" }).click();
+  await expect(chat.getByText("That was a question, an approval and a tool call")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
+});
+
+test("a visitor's OpenRouter key makes the chat live, stays in the browser, and Forget key removes it", async ({ page, pageErrors }) => {
+  const sent = await fakeOpenRouter(page);
+  await page.goto("/");
+  const key = page.getByLabel("OpenRouter key");
+
+  // A key OpenRouter refuses says so, under the box.
+  await key.fill("sk-or-wrong");
+  await page.getByRole("button", { name: "Go live" }).click();
+  await expect(page.getByText("OpenRouter didn't accept this key.")).toBeVisible();
+  // The browser logs the refused request itself; that's expected here.
+  expect(pageErrors.splice(0)).toEqual([expect.stringContaining("401")]);
+
+  await key.fill("sk-or-good");
+  await key.press("Enter");
+  await expect(page.getByText("Live with OpenRouter's free models.")).toBeVisible();
+  await expect(page.getByLabel("OpenRouter key")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("home:openrouter-key"))).toBe("sk-or-good");
+
+  const chat = page.locator(".home-live ai-chat");
+  await chat.getByRole("combobox", { name: "Model" }).click();
+  await page.getByRole("option", { name: /Acme: Tiny/ }).click();
+  await chat.getByRole("textbox", { name: "Prompt" }).fill("Hi");
+  await chat.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  await expect(chat.locator("ai-message strong")).toHaveText("a live model");
+  expect(sent).toEqual([expect.objectContaining({ model: "acme/tiny:free", stream: true, authorization: "Bearer sk-or-good" })]);
+
+  // It's still live after a reload, on the model chosen.
+  await page.reload();
+  await expect(page.getByText("Live with OpenRouter's free models.")).toBeVisible();
+  await expect(chat.getByRole("combobox", { name: "Model" })).toContainText("Acme: Tiny");
+
+  await page.getByRole("button", { name: "Forget key" }).click();
+  await expect(page.getByText("This chat runs on recorded replies.")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("home:openrouter-key"))).toBeNull();
 });

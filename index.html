@@ -28,6 +28,43 @@
         </nav>
       </header>
 
+      <section class="home-live" aria-labelledby="live-title">
+        <h2 id="live-title">Try it here</h2>
+        <p class="home-live-status" data-mode="demo">
+          <span class="home-live-demo">This chat runs on recorded replies. Add your OpenRouter key below to chat with a real model, free.</span>
+          <span class="home-live-on" hidden>Live with OpenRouter's free models. Pick one from Model in the message box.</span>
+        </p>
+        <ai-chat class="home-chat"></ai-chat>
+
+        <form class="home-key">
+          <ui-field class="home-key-field">
+            <ui-field-label>OpenRouter key</ui-field-label>
+            <div class="home-key-row">
+              <ui-password-input name="key" required>
+                <input placeholder="sk-or-…" autocomplete="off" spellcheck="false" />
+                <ui-password-input-toggle>
+                  <button type="button" aria-label="Show key">Show</button>
+                </ui-password-input-toggle>
+              </ui-password-input>
+              <ui-button class="home-key-go"><button type="submit">Go live</button></ui-button>
+            </div>
+            <ui-field-description>
+              No key? <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">Make one on OpenRouter</a>; free
+              models need no credit. Your key stays in this browser and goes only to OpenRouter. It isn't sent to this site.
+            </ui-field-description>
+            <ui-field-error match="valueMissing">Paste your OpenRouter key.</ui-field-error>
+          </ui-field>
+        </form>
+        <div class="home-key-saved" hidden>
+          <p>Your key is saved in this browser.</p>
+          <ui-button class="home-key-forget"><button type="button">Forget key</button></ui-button>
+        </div>
+        <p class="home-note">
+          The chat calls OpenRouter straight from the page, with no server. To keep a key on your own server instead, follow
+          <a href="/guides/connecting-a-real-model.html">Connecting a real model</a>.
+        </p>
+      </section>
+
       <section aria-labelledby="install-title">
         <h2 id="install-title">Install</h2>
         <p class="home-version" hidden>
