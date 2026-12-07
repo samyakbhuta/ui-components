@@ -7,6 +7,7 @@ import "@ui-sdk/web/tabs";
 import starterPage from "../examples/quick-start/index.html?raw";
 import starterPackage from "../examples/quick-start/package.json?raw";
 import starterReadme from "../examples/quick-start/README.md?raw";
+import { frameworkStarters } from "./starters.ts";
 import { addCopyButtons } from "./experiments/copy-code.ts";
 import { setUpHomeChat } from "./home-chat.ts";
 
@@ -29,34 +30,45 @@ tabs.addEventListener("valuechange", (event) => {
 addCopyButtons(document.querySelector(".home")!);
 
 /**
- * Opens the starter in StackBlitz by sending its files, the way StackBlitz's SDK does.
+ * Opens a starter in StackBlitz by sending its files, the way StackBlitz's SDK does.
  * StackBlitz's import from GitHub never finishes for this repository, so this skips it, and
  * also works on preview deploys, before the starter is on main.
  */
-function openInStackBlitz() {
+function openInStackBlitz(title: string, open: string, files: Record<string, string>) {
   const form = Object.assign(document.createElement("form"), {
     method: "POST",
-    action: "https://stackblitz.com/run?file=index.html",
+    action: `https://stackblitz.com/run?file=${encodeURIComponent(open)}`,
     target: "_blank",
     rel: "noopener",
     hidden: true,
   });
   const field = (name: string, value: string) =>
     form.append(Object.assign(document.createElement("input"), { type: "hidden", name, value }));
-  field("project[title]", "AI chat quick start");
+  field("project[title]", title);
   field("project[description]", "A working chat page with @samyakbhuta/ui-components");
   field("project[template]", "node");
-  const files = { "index.html": starterPage, "package.json": starterPackage, "README.md": starterReadme };
   for (const [path, contents] of Object.entries(files)) field(`project[files][${path}]`, contents);
   document.body.append(form);
   form.submit();
   form.remove();
 }
 
-// The button needs this script, so it shows once it's here.
+// The buttons need this script, so they show once it's here.
 const stackblitz = document.querySelector<HTMLElement>(".home-stackblitz")!;
-stackblitz.addEventListener("action", openInStackBlitz);
+stackblitz.addEventListener("action", () =>
+  openInStackBlitz("AI chat quick start", "index.html", {
+    "index.html": starterPage,
+    "package.json": starterPackage,
+    "README.md": starterReadme,
+  }),
+);
 stackblitz.hidden = false;
+
+for (const button of document.querySelectorAll<HTMLElement>(".home-framework-stackblitz")) {
+  const starter = frameworkStarters[button.dataset.starter!];
+  button.addEventListener("action", () => openInStackBlitz(starter.title, starter.open, starter.files));
+  button.hidden = false;
+}
 
 // The version `@beta` installs today, from jsDelivr's mirror of npm, which pages can read. The
 // site deploys from main, which can be ahead of npm, so it doesn't use its own package.json.

@@ -16,6 +16,8 @@ Or try it in your browser, with nothing to install: **Open in StackBlitz** on ht
 
 To make it your own, one step at a time, follow [the recipes](https://uisdk-components.netlify.app/guides/making-ai-chat-your-own.html): files and a model picker, a welcome, your own words and colours, richer replies, questions and approvals, saved chats and a sidebar.
 
+Using React, Vue or Svelte? Start from [`examples/react`](../react), [`examples/vue`](../vue) or [`examples/svelte`](../svelte): the same chat as a component, with every prop and event typed.
+
 To arrange the parts your own way, or run the conversation yourself, start from [`examples/from-parts`](../from-parts) instead.
 
 Every component, with live examples: https://uisdk-components.netlify.app

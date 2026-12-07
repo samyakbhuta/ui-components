@@ -5,6 +5,10 @@ import starterPackage from "../examples/quick-start/package.json";
 import starterPage from "../examples/quick-start/index.html?raw";
 import frontPage from "../index.html?raw";
 import componentsPackage from "../packages/ui-components/package.json";
+import { frameworkStarters } from "./starters.ts";
+
+const frameworks = { react: "React", vue: "Vue", svelte: "Svelte" } as const;
+const app = (key: string) => Object.entries(frameworkStarters[key].files).find(([path]) => /^src\/App\./.test(path))!;
 
 const unescape = (html: string) => html.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 const dedent = (text: string) => {
@@ -35,4 +39,36 @@ test("the starters depend on the ui-sdk version the package is built against", (
     expect(`^${dependencies["@ui-sdk/core"]}`).toBe(peerDependencies["@ui-sdk/core"]);
   }
   expect(partsPackage.dependencies).toEqual(starterPackage.dependencies);
+});
+
+test("the front page shows each framework starter's component, word for word, and how to start from it", () => {
+  for (const [key, name] of Object.entries(frameworks)) {
+    const [path, contents] = app(key);
+    expect(shown(`${name} starter`)).toBe(contents.trim());
+    expect(frontPage).toContain(`That's <code>${path}</code>.`);
+    expect(shown(`${name} starter command`)).toBe(`npx degit samyakbhuta/ui-components/examples/${key} my-chat`);
+    expect(frontPage).toContain(`data-starter="${key}"`);
+    expect(frameworkStarters[key].open).toBe(path);
+  }
+});
+
+test("each framework starter uses <ai-chat> with its framework's types, and runs the quick start's model", () => {
+  const model = starterPage.match(/\/\/ A stand-in for your model[\s\S]*?\n {6}\};/)![0].replace(/^ {6}/gm, "");
+  for (const key of Object.keys(frameworks)) {
+    const [, contents] = app(key);
+    expect(contents).toContain('import "@samyakbhuta/ui-components/ai-chat";');
+    expect(contents).toContain(`import type {} from "@samyakbhuta/ui-components/${key}";`);
+    expect(contents).toContain("<ai-chat");
+    const indent = key === "svelte" ? "  " : "";
+    const ownModel = model.replace("chat.model = async", "const model: ChatModel = async").replace(/^/gm, indent);
+    expect(contents).toContain(ownModel);
+  }
+});
+
+test("the framework starters install the quick start's versions, and type-check before they build", () => {
+  for (const key of Object.keys(frameworks)) {
+    const { dependencies, scripts } = JSON.parse(frameworkStarters[key].files["package.json"]);
+    for (const [name, version] of Object.entries(starterPackage.dependencies)) expect(dependencies[name]).toBe(version);
+    expect(scripts.build).toMatch(/^(tsc|vue-tsc|svelte-check) && vite build$/);
+  }
 });

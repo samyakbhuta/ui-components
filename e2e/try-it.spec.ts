@@ -66,3 +66,35 @@ test("Open in StackBlitz sends the starter's files to StackBlitz, in a new tab",
   // A new tab, which can't reach back into this page.
   expect(await tab.evaluate(() => window.opener)).toBeNull();
 });
+
+for (const [key, name, app] of [
+  ["react", "React", "src/App.tsx"],
+  ["vue", "Vue", "src/App.vue"],
+  ["svelte", "Svelte", "src/App.svelte"],
+] as const) {
+  test(`Open the ${name} starter in StackBlitz sends its files, opening ${app}`, async ({ page, context }) => {
+    const sent = new Promise<{ url: string; form: URLSearchParams }>((resolve) =>
+      context.route("https://stackblitz.com/**", async (route) => {
+        resolve({ url: route.request().url(), form: new URLSearchParams(route.request().postData() ?? "") });
+        await route.fulfill({ contentType: "text/html", body: "<title>StackBlitz</title>" });
+      }),
+    );
+    await page.goto("/");
+    const frameworks = page.locator(".home-framework-tabs");
+    await frameworks.getByRole("tab", { name }).click();
+    await expect(frameworks.getByRole("button", { name: `Copy ${name} starter command` })).toBeVisible();
+    const [tab] = await Promise.all([
+      context.waitForEvent("page"),
+      frameworks.getByRole("button", { name: `Open the ${name} starter in StackBlitz` }).click(),
+    ]);
+    const { url, form } = await sent;
+    expect(url).toBe(`https://stackblitz.com/run?file=${encodeURIComponent(app)}`);
+    expect(form.get("project[template]")).toBe("node");
+    expect(form.get(`project[files][${app}]`)).toContain(`import type {} from "@samyakbhuta/ui-components/${key}";`);
+    expect(form.get("project[files][index.html]")).toContain('<div id="app"></div>');
+    expect(JSON.parse(form.get("project[files][package.json]")!).dependencies).toHaveProperty("@samyakbhuta/ui-components");
+    for (const file of ["README.md", "tsconfig.json", "vite.config.ts"]) expect(form.get(`project[files][${file}]`)).toBeTruthy();
+    expect(form.get(`project[files][README.md]`)).toContain(`# AI chat in ${name}`);
+    expect(await tab.evaluate(() => window.opener)).toBeNull();
+  });
+}

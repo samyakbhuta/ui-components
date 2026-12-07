@@ -186,8 +186,127 @@
             <pre class="home-install" data-copy-label="parts starter command"><code>npx degit samyakbhuta/ui-components/examples/from-parts my-chat</code></pre>
           </ui-tabs-panel>
         </ui-tabs>
+        <h3 id="frameworks-title">React, Vue or Svelte</h3>
         <p>
-          Using React, Vue or Svelte? Add <code>import type {} from "@samyakbhuta/ui-components/react"</code> (or
+          The same chat as a component, with every prop and event typed, so your editor completes them and a wrong
+          value fails the type check. Each saves the chat in the browser through its <code>chatchange</code> event.
+        </p>
+        <ui-tabs class="home-tabs home-framework-tabs" default-value="react">
+          <ui-tabs-list aria-label="Framework">
+            <ui-tabs-tab value="react"><button type="button">React</button></ui-tabs-tab>
+            <ui-tabs-tab value="vue"><button type="button">Vue</button></ui-tabs-tab>
+            <ui-tabs-tab value="svelte"><button type="button">Svelte</button></ui-tabs-tab>
+          </ui-tabs-list>
+          <ui-tabs-panel value="react">
+            <pre class="home-code" data-copy-label="React starter"><code>// Registers &lt;ai-chat&gt;, so React sets its props as properties on first render.
+import "@samyakbhuta/ui-components/ai-chat";
+import type { ChatMessage, ChatModel } from "@samyakbhuta/ui-components/ai-chat";
+// Types every tag's props and events in JSX.
+import type {} from "@samyakbhuta/ui-components/react";
+
+// A stand-in for your model: it streams your words back.
+const model: ChatModel = async function* ({ prompt }) {
+  for (const word of `You said: ${prompt.text}`.split(" ")) {
+    await new Promise((resolve) =&gt; setTimeout(resolve, 80));
+    yield `${word} `;
+  }
+};
+
+// Prompts to start with, while the chat is empty.
+const suggestions = ["What can you do?", "Write a haiku about the sea"];
+
+// The conversation is plain data, so this browser keeps it between visits.
+const saved: ChatMessage[] = JSON.parse(localStorage.getItem("chat") ?? "[]");
+
+export default function App() {
+  return (
+    &lt;ai-chat
+      style={{ height: "80vh" }}
+      model={model}
+      messages={saved}
+      suggestions={suggestions}
+      onchatchange={(event) =&gt; localStorage.setItem("chat", JSON.stringify(event.detail.value))}
+    /&gt;
+  );
+}</code></pre>
+            <p>That's <code>src/App.tsx</code>. Start a project from it, then <code>npm install</code> and <code>npm run dev</code>:</p>
+            <pre class="home-install" data-copy-label="React starter command"><code>npx degit samyakbhuta/ui-components/examples/react my-chat</code></pre>
+            <ui-button class="home-framework-stackblitz" data-starter="react" hidden><button type="button">Open the React starter in StackBlitz</button></ui-button>
+          </ui-tabs-panel>
+          <ui-tabs-panel value="vue">
+            <pre class="home-code" data-copy-label="Vue starter"><code>&lt;script setup lang="ts"&gt;
+// Registers &lt;ai-chat&gt;, so Vue sets its props as properties on first render.
+import "@samyakbhuta/ui-components/ai-chat";
+import type { ChatMessage, ChatModel } from "@samyakbhuta/ui-components/ai-chat";
+// Types every tag's props and events in templates.
+import type {} from "@samyakbhuta/ui-components/vue";
+
+// A stand-in for your model: it streams your words back.
+const model: ChatModel = async function* ({ prompt }) {
+  for (const word of `You said: ${prompt.text}`.split(" ")) {
+    await new Promise((resolve) =&gt; setTimeout(resolve, 80));
+    yield `${word} `;
+  }
+};
+
+// Prompts to start with, while the chat is empty.
+const suggestions = ["What can you do?", "Write a haiku about the sea"];
+
+// The conversation is plain data, so this browser keeps it between visits.
+const saved: ChatMessage[] = JSON.parse(localStorage.getItem("chat") ?? "[]");
+const save = (messages: ChatMessage[]) =&gt; localStorage.setItem("chat", JSON.stringify(messages));
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;ai-chat
+    style="height: 80vh"
+    :model="model"
+    :messages="saved"
+    :suggestions="suggestions"
+    @chatchange="save($event.detail.value)"
+  /&gt;
+&lt;/template&gt;</code></pre>
+            <p>That's <code>src/App.vue</code>. Start a project from it, then <code>npm install</code> and <code>npm run dev</code>:</p>
+            <pre class="home-install" data-copy-label="Vue starter command"><code>npx degit samyakbhuta/ui-components/examples/vue my-chat</code></pre>
+            <ui-button class="home-framework-stackblitz" data-starter="vue" hidden><button type="button">Open the Vue starter in StackBlitz</button></ui-button>
+          </ui-tabs-panel>
+          <ui-tabs-panel value="svelte">
+            <pre class="home-code" data-copy-label="Svelte starter"><code>&lt;script lang="ts"&gt;
+  // Registers &lt;ai-chat&gt;, so Svelte sets its props as properties on first render.
+  import "@samyakbhuta/ui-components/ai-chat";
+  import type { ChatMessage, ChatModel } from "@samyakbhuta/ui-components/ai-chat";
+  // Types every tag's props and events in markup.
+  import type {} from "@samyakbhuta/ui-components/svelte";
+
+  // A stand-in for your model: it streams your words back.
+  const model: ChatModel = async function* ({ prompt }) {
+    for (const word of `You said: ${prompt.text}`.split(" ")) {
+      await new Promise((resolve) =&gt; setTimeout(resolve, 80));
+      yield `${word} `;
+    }
+  };
+
+  // Prompts to start with, while the chat is empty.
+  const suggestions = ["What can you do?", "Write a haiku about the sea"];
+
+  // The conversation is plain data, so this browser keeps it between visits.
+  const saved: ChatMessage[] = JSON.parse(localStorage.getItem("chat") ?? "[]");
+&lt;/script&gt;
+
+&lt;ai-chat
+  style="height: 80vh"
+  {model}
+  messages={saved}
+  {suggestions}
+  onchatchange={(event) =&gt; localStorage.setItem("chat", JSON.stringify(event.detail.value))}
+&gt;&lt;/ai-chat&gt;</code></pre>
+            <p>That's <code>src/App.svelte</code>. Start a project from it, then <code>npm install</code> and <code>npm run dev</code>:</p>
+            <pre class="home-install" data-copy-label="Svelte starter command"><code>npx degit samyakbhuta/ui-components/examples/svelte my-chat</code></pre>
+            <ui-button class="home-framework-stackblitz" data-starter="svelte" hidden><button type="button">Open the Svelte starter in StackBlitz</button></ui-button>
+          </ui-tabs-panel>
+        </ui-tabs>
+        <p>
+          In a project of your own, add <code>import type {} from "@samyakbhuta/ui-components/react"</code> (or
           <code>/vue</code>, <code>/svelte</code>) once, and every tag is typed. The
           <a href="/guides/using-the-components.html#using-them-with-a-framework">framework guide</a>
           has the details.
