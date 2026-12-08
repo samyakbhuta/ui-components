@@ -196,11 +196,12 @@ test.describe("on a touch screen", () => {
     const pill = quoteButton(page);
     await expect(pill).toHaveText("Quote selection");
     await expect(pill).toHaveAttribute("data-docked", "");
-    // At the bottom of the conversation, well away from the words and the menu above them.
-    const transcript = (await page.locator("ai-transcript").boundingBox())!;
+    // At the bottom of the conversation, just above the message box floating over it, well away
+    // from the words and the menu above them.
+    const composer = (await page.locator("ai-composer").boundingBox())!;
     const placed = (await pill.boundingBox())!;
-    expect(placed.y + placed.height).toBeLessThanOrEqual(transcript.y + transcript.height);
-    expect(placed.y + placed.height).toBeGreaterThan(transcript.y + transcript.height - 40);
+    expect(placed.y + placed.height).toBeLessThanOrEqual(composer.y);
+    expect(placed.y + placed.height).toBeGreaterThan(composer.y - 40);
     expect(placed.y).toBeGreaterThan(box.y + box.height + 40);
     await expect(page.locator("ai-transcript [data-part='jump']")).toBeHidden();
 

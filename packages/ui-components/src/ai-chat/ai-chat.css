@@ -5,6 +5,11 @@
   ai-chat {
     --_ai-chat-gap: var(--ai-chat-gap, 0.75rem);
     --_ai-chat-muted: var(--ai-chat-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    /* The column the messages and the composer keep to, and the least room on each side of it. The
+       conversation still scrolls the chat's full width, so its scrollbar sits at the chat's edge,
+       clear of the messages, even where the scrollbar is drawn over the content (macOS, phones). */
+    --_ai-chat-max-width: var(--ai-chat-max-width, 100%);
+    --_ai-chat-inset: var(--ai-chat-inset, 0.75rem);
     /* The conversation fills the height you give the chat; the composer stays at the bottom. */
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -12,14 +17,79 @@
     min-height: 0;
   }
 
+  /* The transcript reads --_ai-chat-max-width and --_ai-chat-inset, inherited from here. */
   ai-chat > ai-transcript {
     min-height: 0;
+  }
+
+  ai-chat > ai-composer {
+    box-sizing: border-box;
+    justify-self: center;
+    width: min(100% - 2 * var(--_ai-chat-inset), var(--_ai-chat-max-width));
   }
 
   ai-chat [data-part="stopped"] {
     margin: 0.25rem 0 0;
     color: var(--_ai-chat-muted);
     font-size: 0.8125rem;
+  }
+
+  /*
+   * floating: the message box sits over the bottom of the conversation, which scrolls on under it.
+   * The chat measures the box into --ai-chat-composer-height and pads the conversation by it, so
+   * the last message scrolls clear of it and Jump to latest, which keeps inside that padding, sits
+   * just above it. Messages show through around the box, and fade out under it into
+   * --ai-chat-background.
+   */
+  ai-chat[data-floating] {
+    --_ai-chat-background: var(--ai-chat-background, var(--ui-background, Canvas));
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  ai-chat[data-floating] > ai-transcript,
+  ai-chat[data-floating] > ai-composer {
+    grid-area: 1 / 1;
+  }
+
+  ai-chat[data-floating] > ai-transcript {
+    padding-block-end: calc(var(--ai-chat-composer-height, 7rem) + var(--_ai-chat-gap));
+    scroll-padding-block-end: calc(var(--ai-chat-composer-height, 7rem) + var(--_ai-chat-gap));
+  }
+
+  ai-chat[data-floating] > ai-composer {
+    position: relative;
+    z-index: 1;
+    align-self: end;
+    /* Clear of a phone's home bar, where the page draws under it (viewport-fit=cover). */
+    padding-block: 1.5rem max(var(--_ai-chat-gap), env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to bottom, transparent, var(--_ai-chat-background) 1.5rem);
+    /* The faded strip above the box doesn't take presses meant for the messages under it. */
+    pointer-events: none;
+  }
+
+  ai-chat[data-floating] > ai-composer > * {
+    pointer-events: auto;
+  }
+
+  /* A soft blur around the floating box: the conversation blurs as it passes under it, fading in
+     from nothing, so the box reads as floating over it. --ai-chat-blur sets how much, 0 for none. */
+  ai-chat[data-floating] > ai-composer {
+    isolation: isolate;
+  }
+
+  ai-chat[data-floating] > ai-composer::before {
+    content: "";
+    position: absolute;
+    inset: -2rem 0 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(var(--ai-chat-blur, 8px));
+    backdrop-filter: blur(var(--ai-chat-blur, 8px));
+    /* Faded in at the top and at the sides, so the blur has no edge. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    mask-composite: intersect;
   }
 
   /* The element's own display would otherwise beat the hidden attribute. */

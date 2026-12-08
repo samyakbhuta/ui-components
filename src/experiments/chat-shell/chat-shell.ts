@@ -473,6 +473,14 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   composer.references = references;
   root.querySelector("ai-suggestions")!.suggestions = suggestions;
 
+  // The message box floats over the conversation; its height keeps the last message clear of it.
+  if (typeof ResizeObserver !== "undefined") {
+    const shell = root.querySelector<HTMLElement>(".chat-shell")!;
+    const measure = new ResizeObserver(([entry]) => shell.style.setProperty("--composer-height", `${Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? composer.offsetHeight)}px`));
+    measure.observe(composer);
+    page.signal.addEventListener("abort", () => measure.disconnect());
+  }
+
   // On a phone the empty chat shows the first few starters, and "Show … more" brings back the rest,
   // so they don't fill the screen. The press moves focus to the first one it brought back.
   const empty = root.querySelector<HTMLElement>(".transcript-empty")!;

@@ -78,3 +78,21 @@ test("on a phone, the chat fits without sideways scrolling", async ({ page }) =>
   await idle(page);
   expect(await sidewaysOverflow(page)).toBe(0);
 });
+
+test("a floating message box keeps the last message and Jump to latest clear of it", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  await expect(chat).toHaveAttribute("data-floating", "");
+  const box = chat.locator("ai-composer");
+  await box.getByRole("textbox", { name: "Prompt" }).fill("Tell me about web components");
+  await box.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  await expect(chat.locator("ai-message")).toHaveCount(2);
+  await idle(page);
+  const transcript = chat.locator("ai-transcript");
+  await transcript.evaluate((element) => (element.scrollTop = element.scrollHeight));
+  const card = await box.locator("[data-part='card']").boundingBox();
+  const last = await chat.locator("ai-message").last().boundingBox();
+  expect(last!.y + last!.height).toBeLessThanOrEqual(card!.y);
+  // The conversation runs on under the box.
+  const area = await transcript.boundingBox();
+  expect(area!.y + area!.height).toBeGreaterThan(card!.y + card!.height - 1);
+});

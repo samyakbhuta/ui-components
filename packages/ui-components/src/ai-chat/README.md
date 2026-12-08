@@ -102,10 +102,27 @@ chat.model = async function* () {
 | Attribute | Default | What it does |
 | --- | --- | --- |
 | `actions` | `copy retry` | The actions each reply offers, from `copy`, `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
+| `floating` | off | The message box floats over the bottom of the conversation, which scrolls on under it and shows around the box, as in many phone chat apps. The chat measures the box, so the last message always scrolls clear of it. See [A floating message box](#a-floating-message-box). |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
 | `data-status` | set by the element | `idle`, `streaming` or `waiting`. Style it, don't set it. |
 | `locked` | set by the element | Present while a notice locks the message box. Style it, don't set it. |
+
+## A floating message box
+
+```html
+<ai-chat floating style="height: 100dvh"></ai-chat>
+```
+
+With `floating`, the box sits over the conversation instead of below it. Messages scroll on under it and fade out beneath it into `--ai-chat-background` (by default ui-sdk's `--ui-background`, else `Canvas`), so give that the colour behind your chat. Around the box the conversation blurs, fading in from nothing; `--ai-chat-blur` sets how much (`8px`, or `0px` for none). The chat measures the box into `--ai-chat-composer-height` as it grows with what's typed, and pads the conversation by it, so the last message and Jump to latest stay clear of the box. Below the box it keeps room for a phone's home bar, where your page draws under it with `viewport-fit=cover`.
+
+On a phone, add `interactive-widget=resizes-content` to your viewport tag, so a chat that's `100dvh` tall shrinks when the keyboard opens and the box stays above it:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+```
+
+The themes float the box for every chat, with or without the attribute.
 
 ## Properties
 
@@ -119,6 +136,7 @@ chat.model = async function* () {
 | `suggestions` | `Suggestion[]` | Starters, shown while the chat is empty, as for [`<ai-suggestions>`](../ai-suggestions/README.md). |
 | `alwaysAllowed` | `string[]` | Tools chosen with Always allow. |
 | `actions` | `string` | The same as the attribute. |
+| `floating` | `boolean` | The same as the attribute. |
 | `strings` | `Partial<ChatStrings>` | Words to replace; see below. |
 | `busy` | `boolean` (read-only) | `true` while a reply comes in. |
 | `waiting` | `boolean` (read-only) | `true` while a question, an approval or a plan waits. |
@@ -368,7 +386,7 @@ In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a f
 ## Styling
 
 The CSS sits in the `ai-chat` cascade layer.
-- **Custom properties:** `--ai-chat-gap`, the space between the conversation and the composer (`0.75rem`), and `--ai-chat-muted`.
+- **Custom properties:** `--ai-chat-gap`, the space between the conversation and the composer (`0.75rem`), and `--ai-chat-muted`. `--ai-chat-max-width` keeps the messages and the composer to a centred column (`100%`), and `--ai-chat-inset` is the least room on each side of it (`0.75rem`). The conversation still scrolls the chat's full width, so give the chat the whole pane and set a column width: the scrollbar then sits at the pane's edge, clear of the messages, even where it is drawn over the content (macOS, phones).
 - **Parts:** `[data-part="starters"]`, `follow-ups` and `stopped`.
 - `ai-chat[waiting]` styles a chat that's waiting on the person.
 

@@ -68,6 +68,8 @@ export type ChatOptions = {
   strings?: Partial<ChatStrings>;
   /** Tools already chosen with Always allow, handed to the runner. */
   alwaysAllowed?: string[];
+  /** The message box floats over the conversation, which scrolls on under it. */
+  floating?: boolean;
   /** The conversation changed and is worth saving. */
   onMessagesChange?: (value: ChatMessage[], details: ChangeDetails<ChatChangeReason>) => void;
   /** A prompt is about to be sent. `details.cancel()` keeps it from the runner. */
@@ -134,6 +136,7 @@ const shown = (options: ChatOptions) => ({
   suggestions: options.suggestions ?? [],
   actions: actionsOf(options.actions),
   strings: { ...defaultChatStrings, ...options.strings } as ChatStrings,
+  floating: Boolean(options.floating),
 });
 
 /**
@@ -153,6 +156,7 @@ export const chat = definePrimitive({
     actions: "string",
     strings: "value",
     alwaysAllowed: "value",
+    floating: "boolean",
     onMessagesChange: "callback",
     onSend: "callback",
     onAnswer: "callback",

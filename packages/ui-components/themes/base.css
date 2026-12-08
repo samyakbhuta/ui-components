@@ -49,6 +49,8 @@
 
 /* ── The floating composer ─────────────────────────────────────────────── */
 
+/* Every theme floats the message box, as <ai-chat floating> does, with more room around it. The
+   chat measures the box into --ai-chat-composer-height, so the last message scrolls clear of it. */
 ai-chat {
   /* The transcript and composer share one cell; the composer sits on top, at the bottom. */
   grid-template-rows: minmax(0, 1fr);
@@ -61,24 +63,57 @@ ai-chat > ai-composer {
 }
 
 ai-chat > ai-transcript {
-  /* Room to scroll the last message clear of the composer. */
-  padding-block: 2.5rem 11rem;
-  scroll-padding-block-end: 11rem;
+  padding-block: 2.5rem calc(var(--ai-chat-composer-height, 9rem) + 1rem);
+  scroll-padding-block-end: calc(var(--ai-chat-composer-height, 9rem) + 1rem);
+}
+
+/* A thin scrollbar in the preset's colours, wherever the chat scrolls: the conversation, the
+   chat list, the composer's popups, code blocks and wide tables. */
+ai-transcript,
+ai-chat-list,
+ai-composer [data-part="popup"],
+ai-composer textarea,
+:where(ai-message, ai-tool-call, ai-plan) pre,
+ai-message [data-part="table"],
+ai-plan [data-part="plan"],
+ai-approval [data-part="input"] {
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }
 
+
 ai-chat > ai-composer {
   align-self: end;
   z-index: 1;
-  padding-block: 2.5rem 1.25rem;
-  /* The conversation fades out under the composer instead of being cut off. */
-  background: linear-gradient(to bottom, transparent, var(--ui-background) 55%);
+  padding-block: 2rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  /* The conversation shows through around the frosted box, and fades out only at the very bottom. */
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--ui-background) 45%, transparent) 55%, var(--ui-background) 90%);
   pointer-events: none;
 }
 
 ai-chat > ai-composer > * {
   pointer-events: auto;
+}
+
+/* A blurred halo around the box, fading in from nothing, as <ai-chat floating> has. */
+ai-chat > ai-composer {
+  position: relative;
+  isolation: isolate;
+}
+
+ai-chat > ai-composer::before {
+  content: "";
+  position: absolute;
+  inset: -2rem 0 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--ai-chat-blur, 10px));
+  backdrop-filter: blur(var(--ai-chat-blur, 10px));
+  /* Faded in at the top and at the sides, so the blur has no edge. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-composite: intersect;
 }
 
 ai-composer [data-part="card"] {

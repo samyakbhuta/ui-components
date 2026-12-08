@@ -67,16 +67,24 @@
   }
 }
 
+/* The conversation scrolls the pane's full width, so its scrollbar sits at the pane's edge and not
+   over the messages; the header, the messages and the composer keep to one centred column. */
 .chat-shell {
+  --column: 46rem;
+  --inset: 1rem;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  /* The header, then the conversation with the message box floating over its bottom. */
+  grid-template-rows: auto minmax(0, 1fr);
   box-sizing: border-box;
   width: 100%;
-  max-width: 48rem;
   height: 100dvh;
   min-width: 0;
-  margin: 0 auto;
-  padding: 0 1rem;
+}
+
+.chat-shell > :not(.transcript) {
+  box-sizing: border-box;
+  justify-self: center;
+  width: min(100% - 2 * var(--inset), var(--column));
 }
 
 /* Header */
@@ -255,8 +263,18 @@
 
 /* Conversation: <ai-transcript> scrolls; the page gives it room and an empty state. */
 
+.transcript,
+.composer {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+/* Room to scroll the last message clear of the box: chat-shell.ts measures it into --composer-height. */
 .transcript {
-  padding: 1rem 0;
+  --ai-transcript-max-width: var(--column);
+  --ai-transcript-inset: var(--inset);
+  padding-block: 1rem calc(var(--composer-height, 8rem) + 1rem);
+  scroll-padding-block-end: calc(var(--composer-height, 8rem) + 1rem);
 }
 
 .transcript-empty {
@@ -337,7 +355,42 @@ kbd {
 /* Composer: the component brings its own styles; the page only places it. */
 
 .composer {
-  padding-bottom: 0.75rem;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  padding-block: 2rem 0.75rem;
+  /* The conversation shows through around the box, and fades out only at the very bottom. */
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--ui-background, Canvas) 45%, transparent) 55%,
+    var(--ui-background, Canvas) 90%
+  );
+  pointer-events: none;
+}
+
+.composer > * {
+  pointer-events: auto;
+}
+
+/* A blurred halo around the box, fading in from nothing, as <ai-chat floating> has. */
+.composer {
+  isolation: isolate;
+}
+
+.composer::before {
+  content: "";
+  position: absolute;
+  inset: -2rem 0 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  /* Faded in at the top and at the sides, so the blur has no edge. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-composite: intersect;
 }
 
 /* Asks the person before the browser's agent presses a control marked for them (webmcp.ts). */
@@ -401,4 +454,11 @@ kbd {
   background: CanvasText;
   color: Canvas;
   font-weight: 600;
+}
+
+/* The theme's thin scrollbar, as the conversation has, where a theme is picked. */
+.chat-sidebar,
+.drawer-sheet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
 }

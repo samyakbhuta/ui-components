@@ -887,3 +887,12 @@ test("with runner null, the chat shows the messages and status it's given, and r
   expect(chat.retry()).toBe(true);
   expect(retries).toEqual([1]);
 });
+
+test("floating marks the chat, so its stylesheet floats the box over the conversation, and can be turned off", async () => {
+  const { chat } = await mount("<ai-chat floating></ai-chat>");
+  expect(chat.floating).toBe(true);
+  expect(chat.hasAttribute("data-floating")).toBe(true);
+  chat.floating = false;
+  await settle();
+  expect(chat.hasAttribute("data-floating")).toBe(false);
+});

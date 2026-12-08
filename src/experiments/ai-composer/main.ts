@@ -803,7 +803,7 @@ notice.addEventListener("noticeaction", (event) => {
     title: "<ai-chat>",
     intro:
       "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
-    html: `<ai-chat class="sample-chat" style="height: 34rem">
+    html: `<ai-chat class="sample-chat" floating style="height: 34rem">
   <p slot="empty">Ask anything, or try a suggestion.</p>
 </ai-chat>`,
     script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Show me the usage limit"]
