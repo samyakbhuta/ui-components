@@ -1,16 +1,25 @@
 /*
  * <ai-transcript> styles, in the `ai-transcript` layer so unlayered page rules win.
  * The element is the scroll container: give it a height, or put it in a grid or flex row that does.
+ *
+ * Let it span the whole pane and set --ai-transcript-max-width: the messages keep to a centred
+ * column of that width, and the scrollbar sits at the pane's edge instead of over the messages.
+ * --ai-transcript-inset is the least room kept on each side, so a scrollbar drawn over the
+ * content (macOS, phones) never covers a message. Both work out from the width of the element's
+ * container, so the element should fill it.
  */
 @layer ai-transcript {
   ai-transcript {
     --_ai-transcript-gap: var(--ai-transcript-gap, 1.25rem);
     /* The jump button while something below waits on you: 4.5:1 or more on Canvas, in light and dark. */
     --_ai-transcript-waiting: var(--ai-transcript-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
+    --_ai-transcript-max-width: var(--ai-transcript-max-width, 100%);
+    --_ai-transcript-inset: var(--ai-transcript-inset, 0px);
     display: flex;
     flex-direction: column;
     gap: var(--_ai-transcript-gap);
     min-height: 0;
+    padding-inline: max(var(--_ai-transcript-inset), (100% - var(--_ai-transcript-max-width)) / 2);
     overflow-y: auto;
     overscroll-behavior: contain;
   }

@@ -231,12 +231,13 @@ body.tp-ready {
   justify-content: center;
 }
 
+/* The chat spans the stage, so the conversation's scrollbar sits at the window's edge; the
+   messages and the composer keep to a centred column. */
 .tp-chat {
+  --ai-chat-max-width: 43rem;
+  --ai-chat-inset: 1.5rem;
   width: 100%;
-  max-width: 46rem;
   height: 100%;
-  padding-inline: 1.5rem;
-  box-sizing: border-box;
 }
 
 @media (width < 52rem) {
@@ -281,7 +282,7 @@ body.tp-ready {
     text-align: center;
   }
   .tp-chat {
-    padding-inline: 0.75rem;
+    --ai-chat-inset: 0.75rem;
   }
 }
 

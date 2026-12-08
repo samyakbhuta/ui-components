@@ -64,6 +64,10 @@ ai-chat > ai-transcript {
   /* Room to scroll the last message clear of the composer. */
   padding-block: 2.5rem 11rem;
   scroll-padding-block-end: 11rem;
+}
+
+/* A thin scrollbar in the preset's colours, wherever the conversation scrolls. */
+ai-transcript {
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }

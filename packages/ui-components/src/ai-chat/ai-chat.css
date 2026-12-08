@@ -5,6 +5,11 @@
   ai-chat {
     --_ai-chat-gap: var(--ai-chat-gap, 0.75rem);
     --_ai-chat-muted: var(--ai-chat-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    /* The column the messages and the composer keep to, and the least room on each side of it. The
+       conversation still scrolls the chat's full width, so its scrollbar sits at the chat's edge,
+       clear of the messages, even where the scrollbar is drawn over the content (macOS, phones). */
+    --_ai-chat-max-width: var(--ai-chat-max-width, 100%);
+    --_ai-chat-inset: var(--ai-chat-inset, 0.75rem);
     /* The conversation fills the height you give the chat; the composer stays at the bottom. */
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -13,7 +18,15 @@
   }
 
   ai-chat > ai-transcript {
+    --ai-transcript-max-width: var(--_ai-chat-max-width);
+    --ai-transcript-inset: var(--_ai-chat-inset);
     min-height: 0;
+  }
+
+  ai-chat > ai-composer {
+    box-sizing: border-box;
+    justify-self: center;
+    width: min(100% - 2 * var(--_ai-chat-inset), var(--_ai-chat-max-width));
   }
 
   ai-chat [data-part="stopped"] {
