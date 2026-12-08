@@ -282,6 +282,40 @@
   justify-content: center;
 }
 
+.starters-more {
+  display: none;
+}
+
+/* On a phone, the first four starters, and a button for the rest (STARTERS_ON_PHONE in chat-shell.ts). */
+@media (max-width: 40rem) {
+  .transcript-empty:not([data-all-starters]) .starters [data-part="item"]:nth-child(n + 5) {
+    display: none;
+  }
+
+  .transcript-empty:not([data-all-starters]) .starters-more {
+    display: block;
+    margin-top: 0.75rem;
+  }
+
+  .starters-more button {
+    min-height: 2.25rem;
+    padding: 0.4rem 0.875rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+
+  .starters-more button:hover {
+    color: inherit;
+  }
+}
+
 .follow-ups {
   margin-top: 0.25rem;
 }
