@@ -292,7 +292,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-muted` | quotes, code labels, action icons, and the time and model |
 | `--ai-message-code-background` | code and table headers |
 | `--ai-message-border` | code blocks, tables, quotes and rules |
-| `--ai-message-max-width` | `85%`: how wide the text gets |
+| `--ai-message-max-width` | `85%`: how wide your own messages get. Replies use the whole width |
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 

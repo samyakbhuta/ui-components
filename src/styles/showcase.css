@@ -1,26 +1,84 @@
 .showcase {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1rem;
+  --showcase-muted: color-mix(in srgb, CanvasText 70%, Canvas);
+  --showcase-border: color-mix(in srgb, CanvasText 22%, Canvas);
+
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem 1rem 4rem;
+  line-height: 1.55;
+}
+
+.showcase h1 {
+  margin: 0.5rem 0;
+  font-size: clamp(2rem, 6vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.showcase-lead {
+  margin: 0;
+  color: var(--showcase-muted);
 }
 
 .experiments {
   display: grid;
   gap: 0.75rem;
+  margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* Each card is one link: the whole card takes the press. */
 .experiments li {
-  padding: 1rem;
-  border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
-  border-radius: 0.5rem;
+  position: relative;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--showcase-border);
+  border-radius: 0.75rem;
+  transition: border-color 0.15s;
+}
+
+.experiments li:hover {
+  border-color: CanvasText;
 }
 
 .experiments a {
   font-weight: 600;
+  text-decoration: none;
+}
+
+.experiments a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.experiments a:focus-visible {
+  outline: none;
+}
+
+.experiments li:has(a:focus-visible) {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
 }
 
 .experiments p {
-  margin: 0.5rem 0 0;
+  margin: 0.375rem 0 0;
+  color: var(--showcase-muted);
+  font-size: 0.9375rem;
+}
+
+.experiments :is(code, kbd) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiments li {
+    transition: none;
+  }
+}
+
+.showcase-back {
+  color: var(--showcase-muted);
+  font-size: 0.875rem;
 }

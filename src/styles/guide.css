@@ -102,6 +102,12 @@
 .guide-content {
   grid-area: content;
   min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A bare address is one long word: let it break, so it never pushes the page sideways on a phone. */
+.guide-content a {
+  overflow-wrap: anywhere;
 }
 
 .guide-content > :first-child {
@@ -224,6 +230,68 @@
 }
 .guide [data-token="variable"] {
   color: var(--guide-variable);
+}
+
+/* "On this page": only on a screen wide enough for a third column. */
+.guide-toc {
+  display: none;
+}
+
+@media (min-width: 80rem) {
+  .guide {
+    grid-template-columns: 15rem minmax(0, 1fr) 13rem;
+    grid-template-areas:
+      "header header header"
+      "nav content toc"
+      "nav footer toc";
+    max-width: 86rem;
+  }
+
+  .guide-toc {
+    grid-area: toc;
+    display: block;
+    align-self: start;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    font-size: 0.875rem;
+  }
+
+  .guide-toc-title {
+    margin: 0 0 0.5rem;
+    color: var(--guide-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .guide-toc ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-inline-start: 1px solid var(--guide-border);
+  }
+
+  .guide-toc a {
+    display: block;
+    margin-inline-start: -1px;
+    padding: 0.2rem 0 0.2rem 0.75rem;
+    border-inline-start: 2px solid transparent;
+    color: var(--guide-muted);
+    text-decoration: none;
+  }
+
+  .guide-toc a:hover {
+    color: inherit;
+  }
+
+  .guide-toc a[aria-current] {
+    border-inline-start-color: CanvasText;
+    color: inherit;
+    font-weight: 600;
+  }
 }
 
 /* On a phone: one column, with the list of guides above the page. */
