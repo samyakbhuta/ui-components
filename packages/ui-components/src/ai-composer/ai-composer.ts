@@ -284,15 +284,13 @@ function markup(state: ComposerState, id: string) {
         <ui-menu-content data-part="popup">
           ${choices
             .map(
-              (part, index) => `
-            ${index ? "<ui-menu-separator></ui-menu-separator>" : ""}
+              (part) => `
             <ui-menu-radio-group data-choice="${part}" default-value="${escape(choiceOf(state, part) ?? "")}">
               <ui-menu-group-label data-part="options-label">${escape(s[part])}</ui-menu-group-label>
               ${state.lists[part]
                 .map(
                   (option) => `
                 <ui-menu-radio-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
-                  <ui-menu-item-indicator data-part="options-check" aria-hidden="true">✓</ui-menu-item-indicator>
                   <span data-part="option-label">${escape(option.label)}</span>
                 </ui-menu-radio-item>`,
                 )

@@ -300,7 +300,7 @@ Input methods for Chinese, Japanese and Korean are left alone: Enter that confir
 ## Accessibility
 
 - The composer is a `group` named by `label`, and the prompt has the same name.
-- Where the composer is narrow, the Options menu is a ui-sdk Menu with a radio group for each choice; it stays open while you choose, and Escape closes it. On a small touch screen it opens as a sheet too.
+- Where the composer is narrow, the Options menu is a ui-sdk Menu with a radio group for each choice, shown as a row of chips with the chosen one filled in; it stays open while you choose, and Escape closes it. On a small touch screen it opens as a sheet too.
 - On a small touch screen, Model and Thinking open as a sheet from the bottom of the screen (ui-sdk's `presentation="auto"`), with rows at least 44px tall. A swipe down closes it. Elsewhere they open as a list beside the button.
 - Every button has a name from `strings`; the icons are hidden from screen readers.
 - Attach, Voice, Send and each quote's × show their name in a ui-sdk Tooltip on hover and on keyboard focus, which gives the button its name, so it isn't heard twice. Where the tooltip says something else, like why Send can't send yet or "Stop voice input" while listening, it describes the button instead, beside its name.

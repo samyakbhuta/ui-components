@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Where `<ai-composer>` is narrower than `42rem`, like on a phone, Mode, Model and Thinking fold into one **Options** button that shows what's chosen and opens a menu with a group for each (a sheet on small touch screens). The bar keeps to one row, so Send no longer ends up alone on a row of its own. New string `options` and icon `options`.
+- Where `<ai-composer>` is narrower than `42rem`, like on a phone, Mode, Model and Thinking fold into one **Options** button that shows what's chosen and opens a short menu with a row of chips for each (a sheet on small touch screens). The bar keeps to one row, so Send no longer ends up alone on a row of its own. New string `options` and icon `options`.
 - `<ai-chat-list>`: with a mouse, the options button sits over the end of the row, so other chats' titles use the whole row instead of stopping short for a button that's hidden.
 - The themes no longer dim a message's Copy, Retry and rating buttons to 35% until hover. They show in the muted text colour, readable at 4.5:1, which matters on touch screens that can't hover.
 - Three themes, each a whole look for the chat in one stylesheet: `@samyakbhuta/ui-components/themes/studio.css`, `/themes/terminal.css` and `/themes/paper.css`. Each sets ui-sdk's `--ui-*` tokens, in light and dark, and styles the chat from them: a frosted message box floating over the conversation, soft depth, and motion that turns off with reduced motion. See them at `/themes.html` on the site. A new guide, Creating your own theme, shows which tokens to set, a theme from scratch, light and dark, and how to start from a preset.
