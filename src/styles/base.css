@@ -9,3 +9,14 @@
 body {
   margin: 0;
 }
+
+/* Links in the site's own pages: the text's colour, with a soft underline that firms up on hover. */
+:where(.home, .guide, .showcase, .docs) a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+:where(.home, .guide, .showcase, .docs) a:hover {
+  text-decoration-color: currentColor;
+}
