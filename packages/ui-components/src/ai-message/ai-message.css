@@ -107,8 +107,9 @@
     transition: background 0.3s, outline-color 0.3s;
   }
 
+  /* Only your own words are a bubble short of the edge. A reply uses the whole width, so code fits. */
   ai-message [data-part="body"] {
-    max-width: var(--_ai-message-max-width);
+    max-width: 100%;
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -118,6 +119,7 @@
   }
 
   ai-message[from="user"] [data-part="body"] {
+    max-width: var(--_ai-message-max-width);
     padding: 0.5rem 0.875rem;
     border-radius: 1rem;
     background: var(--_ai-message-bubble);

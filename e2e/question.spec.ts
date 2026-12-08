@@ -147,6 +147,7 @@ test.describe("in the chat shell", () => {
 
   test("a question fits a phone screen", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
     await page.getByRole("button", { name: "Plan a weekend trip for me" }).click();
     await waitForReply(page);
     await expect(page.locator("ai-question")).toBeVisible();

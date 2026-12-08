@@ -81,6 +81,9 @@ const references: ComposerReferences = [
   },
 ];
 
+/** How many starters an empty chat shows on a phone, before "Show … more". */
+export const STARTERS_ON_PHONE = 4;
+
 export const suggestions = [
   "Show me what a reply can look like",
   "/explain @src/main.ts",
@@ -423,10 +426,10 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
                 </ui-drawer-close>
               </div>
               <div class="drawer-list"></div>
-              <a class="drawer-back" href="/showcase.html">← Showcase</a>
+              <a class="drawer-back" href="/">← Home</a>
             </ui-drawer-content>
           </ui-drawer>
-          <a class="back" href="/showcase.html">← Showcase</a>
+          <a class="back" href="/">← Home</a>
           <h1 class="chat-title">New chat</h1>
           <div class="header-actions">
             ${themePickerMarkup("header-theme", { compact: "header-tooltip" })}
@@ -442,6 +445,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
             <h2>What can I help with?</h2>
             <p>Type <kbd>/</kbd> for commands or <kbd>@</kbd> to reference a file. Drop or paste files to attach them, and press <kbd>↑</kbd> for earlier prompts.</p>
             <ai-suggestions class="starters" for="chat-composer"></ai-suggestions>
+            <ui-button class="starters-more"><button type="button">Show ${suggestions.length - STARTERS_ON_PHONE} more</button></ui-button>
           </div>
         </ai-transcript>
         <ai-composer id="chat-composer" class="composer" attachments voice history persist="chat-shell" paste-as-file max-length="8000"
@@ -476,6 +480,14 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     measure.observe(composer);
     page.signal.addEventListener("abort", () => measure.disconnect());
   }
+
+  // On a phone the empty chat shows the first few starters, and "Show … more" brings back the rest,
+  // so they don't fill the screen. The press moves focus to the first one it brought back.
+  const empty = root.querySelector<HTMLElement>(".transcript-empty")!;
+  root.querySelector(".starters-more")!.addEventListener("action", () => {
+    empty.dataset.allStarters = "";
+    root.querySelectorAll<HTMLButtonElement>(".starters [data-part='suggestion']")[STARTERS_ON_PHONE]?.focus();
+  });
 
   // On narrow screens the chat list lives in a drawer; on wide ones, in the sidebar.
   const narrow = window.matchMedia?.("(max-width: 52rem)");

@@ -20,7 +20,7 @@ test("the front page says what the package is, and leads to the chat demo and th
   await expect(page.getByRole("textbox", { name: "Prompt" })).toBeVisible();
 
   await page.goBack();
-  await page.getByRole("link", { name: "See every component" }).click();
+  await page.getByRole("link", { name: "All components" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "AI chat components" })).toBeVisible();
   await expect(page).toHaveURL(/\/experiments\/ai-composer\.html$/);
 });
