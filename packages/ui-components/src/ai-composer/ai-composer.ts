@@ -276,7 +276,6 @@ function markup(state: ComposerState, id: string) {
       <ui-menu data-part="options" presentation="auto" data-agent-hidden>
         <ui-menu-trigger>
           <button type="button" data-part="options-trigger" data-button="ghost">
-            <span data-part="options-icon" aria-hidden="true">${state.icons.options}</span>
             <span data-part="options-summary" aria-hidden="true"></span>
             <span data-part="chevron" aria-hidden="true">${state.icons.chevron}</span>
           </button>

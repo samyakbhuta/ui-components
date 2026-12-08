@@ -549,12 +549,7 @@
   ai-composer [data-part="options-trigger"] {
     min-width: 0;
     max-width: 100%;
-    padding-inline: 0.5rem 0.625rem;
-  }
-
-  ai-composer [data-part="options-icon"] {
-    display: inline-flex;
-    color: var(--_ai-composer-muted);
+    padding-inline: 0.5rem 0.375rem;
   }
 
   ai-composer [data-part="options-summary"] {

@@ -115,7 +115,7 @@ Every attribute can change at any time, and what people have typed, attached and
 | `commands` | `ComposerCommands` | `/` commands, as [Trigger Menu data](../../../../node_modules/@ui-sdk/web/docs/components/trigger-menu.md#triggers-as-data). Commands can ask for `arguments` and send at once with `after: "submit"`. |
 | `references` | `ComposerReferences` | `@` references: a list (strings, `{ value, label }` objects or groups), or a search function `(query, { signal }) => items`. |
 | `strings` | `Partial<ComposerStrings>` | Words to replace. See [Translation](#translation). |
-| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop`, `chevron` and `options` (the narrow composer's Options button). |
+| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop` and `chevron`. |
 | `speechRecognizer` | `SpeechRecognizer` | The speech engine. Defaults to the browser's own; see [Recipes](#use-a-cloud-speech-service). |
 | `value` | `string` | The prompt's text. Setting it fires nothing. |
 | `mode`, `model`, `thinking` | `string \| undefined` | The chosen values, or `undefined` while that control is off. Setting one shows it and fires nothing. |
