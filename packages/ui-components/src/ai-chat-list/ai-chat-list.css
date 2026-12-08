@@ -178,10 +178,31 @@
     color: CanvasText;
   }
 
-  /* With a mouse, the options button shows on the chat you point at, the open chat and the focused one. */
+  /* With a mouse, the options button shows on the chat you point at, the open chat and the focused
+     one. It sits over the end of the row, so other titles keep the full width until it shows. */
   @media (hover: hover) {
+    ai-chat-list [data-part="item"] {
+      position: relative;
+    }
+
+    ai-chat-list [data-part="item"] > [data-part="menu"] {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      display: flex;
+      align-items: center;
+    }
+
     ai-chat-list [data-part="item"]:not(:hover, :focus-within, [data-current]) [data-part="options"]:not([aria-expanded="true"]) {
       opacity: 0;
+    }
+
+    ai-chat-list [data-part="item"]:is(:hover, :focus-within, [data-current], :has([aria-expanded="true"])):has([data-part="menu"]) [data-part="chat"] {
+      padding-inline-end: 2.375rem;
+    }
+
+    ai-chat-list [data-part="item"]:has([data-part="menu"]) [data-part="rename"] {
+      margin-inline-end: 2.25rem;
     }
   }
 

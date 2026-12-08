@@ -126,16 +126,6 @@ ai-message[from="assistant"] [data-part="body"] {
   font-family: var(--ui-font-reading, var(--ui-font-sans));
 }
 
-/* Actions stay quiet until the message is pointed at or focused. */
-ai-message > [data-part="actions"] {
-  opacity: 0.35;
-  transition: opacity 0.2s;
-}
-
-ai-message:is(:hover, :focus-within) > [data-part="actions"] {
-  opacity: 1;
-}
-
 ai-message :not(pre) > code {
   padding: 0.1em 0.35em;
   border-radius: calc(var(--ui-radius) * 0.4);

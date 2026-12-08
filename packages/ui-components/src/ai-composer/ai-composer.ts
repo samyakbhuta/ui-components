@@ -1,5 +1,6 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/file-input";
+import "@ui-sdk/web/menu";
 import "@ui-sdk/web/segmented-control";
 import "@ui-sdk/web/select";
 import "@ui-sdk/web/textarea";
@@ -266,6 +267,43 @@ function markup(state: ComposerState, id: string) {
       </ui-segmented-control>`
     : "";
 
+  // Where the composer is narrow, Mode, Model and Thinking fold into one menu, so the bar keeps
+  // to one row. The CSS shows either the menu or the controls, never both.
+  const choices = (["mode", "model", "thinking"] as const).filter((part) => state.lists[part].length);
+  const options =
+    choices.length > 1
+      ? `
+      <ui-menu data-part="options" presentation="auto" data-agent-hidden>
+        <ui-menu-trigger>
+          <button type="button" data-part="options-trigger" data-button="ghost">
+            <span data-part="options-icon" aria-hidden="true">${state.icons.options}</span>
+            <span data-part="options-summary" aria-hidden="true"></span>
+            <span data-part="chevron" aria-hidden="true">${state.icons.chevron}</span>
+          </button>
+        </ui-menu-trigger>
+        <ui-menu-content data-part="popup">
+          ${choices
+            .map(
+              (part, index) => `
+            ${index ? "<ui-menu-separator></ui-menu-separator>" : ""}
+            <ui-menu-radio-group data-choice="${part}" default-value="${escape(choiceOf(state, part) ?? "")}">
+              <ui-menu-group-label data-part="options-label">${escape(s[part])}</ui-menu-group-label>
+              ${state.lists[part]
+                .map(
+                  (option) => `
+                <ui-menu-radio-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
+                  <ui-menu-item-indicator data-part="options-check" aria-hidden="true">✓</ui-menu-item-indicator>
+                  <span data-part="option-label">${escape(option.label)}</span>
+                </ui-menu-radio-item>`,
+                )
+                .join("")}
+            </ui-menu-radio-group>`,
+            )
+            .join("")}
+        </ui-menu-content>
+      </ui-menu>`
+      : "";
+
   const voice = state.voice !== "off" && (speechOf(state).supported || state.voice !== "hide");
   const card = `
     ${
@@ -310,6 +348,7 @@ function markup(state: ComposerState, id: string) {
       <div data-part="end">
         ${select("model", s.model)}
         ${select("thinking", s.thinking)}
+        ${options}
         ${
           voice
             ? tooltipMarkup(
@@ -450,6 +489,14 @@ function render(el: HTMLElement, instance: Instance) {
         if (value === null || value === undefined) return;
         const why = reason === "list-navigation" ? "list-navigation" : "item-press";
         if (!live().choose(part, value, { reason: why, source })) event.preventDefault();
+      });
+    }
+
+    for (const group of el.querySelectorAll<HTMLElement>("[data-part='options'] ui-menu-radio-group")) {
+      group.addEventListener("valuechange", (event) => {
+        const { value, source } = (event as CustomEvent<{ value: string | null; source?: ChangeSource }>).detail;
+        if (value === null || value === undefined) return;
+        if (!live().choose(group.dataset.choice as ComposerChoice, value, { reason: "item-press", source })) event.preventDefault();
       });
     }
 
@@ -658,6 +705,26 @@ function render(el: HTMLElement, instance: Instance) {
         box.api.setValue(value);
         if (locked) box.disabled = true;
       }
+    }
+
+    // The menu that holds them where the composer is narrow, with a summary of what's chosen.
+    const options = find(":scope [data-part='options']");
+    if (options) {
+      const labels: string[] = [];
+      for (const group of options.querySelectorAll<HTMLElement & { value: string | null }>("ui-menu-radio-group")) {
+        const part = group.dataset.choice as ComposerChoice;
+        const value = choiceOf(state, part) ?? null;
+        if (group.value !== value) group.value = value;
+        const label = state.lists[part].find((option) => option.value === value)?.label;
+        if (label) labels.push(label);
+      }
+      const trigger = options.querySelector<HTMLButtonElement>("[data-part='options-trigger']")!;
+      const summary = labels.join(" · ");
+      const shown = options.querySelector("[data-part='options-summary']")!;
+      if (shown.textContent !== summary) shown.textContent = summary;
+      const name = labels.length ? `${s.options}: ${labels.join(", ")}` : s.options;
+      if (trigger.getAttribute("aria-label") !== name) trigger.setAttribute("aria-label", name);
+      trigger.disabled = state.disabled;
     }
 
     // `/` commands and `@` references.

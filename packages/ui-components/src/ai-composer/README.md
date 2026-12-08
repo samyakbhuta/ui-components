@@ -115,7 +115,7 @@ Every attribute can change at any time, and what people have typed, attached and
 | `commands` | `ComposerCommands` | `/` commands, as [Trigger Menu data](../../../../node_modules/@ui-sdk/web/docs/components/trigger-menu.md#triggers-as-data). Commands can ask for `arguments` and send at once with `after: "submit"`. |
 | `references` | `ComposerReferences` | `@` references: a list (strings, `{ value, label }` objects or groups), or a search function `(query, { signal }) => items`. |
 | `strings` | `Partial<ComposerStrings>` | Words to replace. See [Translation](#translation). |
-| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop` and `chevron`. |
+| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop`, `chevron` and `options` (the narrow composer's Options button). |
 | `speechRecognizer` | `SpeechRecognizer` | The speech engine. Defaults to the browser's own; see [Recipes](#use-a-cloud-speech-service). |
 | `value` | `string` | The prompt's text. Setting it fires nothing. |
 | `mode`, `model`, `thinking` | `string \| undefined` | The chosen values, or `undefined` while that control is off. Setting one shows it and fires nothing. |
@@ -235,9 +235,9 @@ Set its custom properties on `ai-composer` itself, or once on an element around 
 }
 ```
 
-For anything else, target the parts by `data-part`: `card`, `attachments`, `attachment`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
+For anything else, target the parts by `data-part`: `card`, `attachments`, `attachment`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `options` (the menu that holds them when narrow), `options-trigger`, `options-summary`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
 
-The composer is a size container: below `34rem` wide it hides the hint and the "Model" prefix. It lays out right to left under `dir="rtl"`.
+The composer is a size container: below `34rem` wide it hides the hint and the "Model" prefix. Below `42rem`, when it offers two or more of Mode, Model and Thinking, they fold into one **Options** button that shows what's chosen ("Auto · Sonnet 5.5 · Medium") and opens a menu with a group for each, so the bar keeps to one row and Send stays beside the prompt. The button is named "Options: Auto, Sonnet 5.5, Medium". Choices made there fire the same `modechange`, `modelchange` and `thinkingchange`, and can be cancelled the same way. It lays out right to left under `dir="rtl"`.
 
 ## Translation
 
@@ -262,7 +262,8 @@ composer.strings = {
 | `send`, `stop` | `Send message`, `Stop` |
 | `sendDisabled` | `Type a prompt or attach a file to send`: Send's tooltip while there's nothing to send |
 | `attach`, `attachments` | `Attach files`, `Attachments` |
-| `mode`, `model`, `thinking` | `Mode`, `Model`, `Thinking` |
+| `mode`, `model`, `thinking` | `Mode`, `Model`, `Thinking`. They also head the groups in the narrow composer's Options menu. |
+| `options` | `Options`: the button that holds Mode, Model and Thinking where the composer is narrow |
 | `voice`, `voiceUnsupported`, `listening` | `Voice input`, `Voice input isn't supported in this browser`, `Listening…` |
 | `listeningPlaceholder` | `Listening… speak now`: the empty box while listening |
 | `stopVoice` | `Stop voice input`: the mic button's tooltip while listening |
@@ -299,6 +300,7 @@ Input methods for Chinese, Japanese and Korean are left alone: Enter that confir
 ## Accessibility
 
 - The composer is a `group` named by `label`, and the prompt has the same name.
+- Where the composer is narrow, the Options menu is a ui-sdk Menu with a radio group for each choice; it stays open while you choose, and Escape closes it. On a small touch screen it opens as a sheet too.
 - On a small touch screen, Model and Thinking open as a sheet from the bottom of the screen (ui-sdk's `presentation="auto"`), with rows at least 44px tall. A swipe down closes it. Elsewhere they open as a list beside the button.
 - Every button has a name from `strings`; the icons are hidden from screen readers.
 - Attach, Voice, Send and each quote's × show their name in a ui-sdk Tooltip on hover and on keyboard focus, which gives the button its name, so it isn't heard twice. Where the tooltip says something else, like why Send can't send yet or "Stop voice input" while listening, it describes the button instead, beside its name.

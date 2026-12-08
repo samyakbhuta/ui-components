@@ -82,6 +82,8 @@ export type ComposerStrings = {
   mode: string;
   model: string;
   thinking: string;
+  /** The one button that holds Mode, Model and Thinking where the composer is narrow. */
+  options: string;
   voice: string;
   voiceUnsupported: string;
   listening: string;
@@ -117,6 +119,7 @@ export const defaultStrings: ComposerStrings = {
   mode: "Mode",
   model: "Model",
   thinking: "Thinking",
+  options: "Options",
   voice: "Voice input",
   voiceUnsupported: "Voice input isn't supported in this browser",
   listening: "Listening…",
@@ -159,7 +162,7 @@ export const defaultStrings: ComposerStrings = {
 };
 
 /** SVG markup for each icon. Icons are decorative: buttons are named by `strings`. */
-export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string };
+export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string; options: string };
 
 const icon = (paths: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -170,6 +173,7 @@ export const defaultIcons: ComposerIcons = {
   send: icon('<path d="M12 19V5M5 12l7-7 7 7"/>'),
   stop: icon('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>'),
   chevron: icon('<path d="m6 9 6 6 6-6"/>'),
+  options: icon('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
 };
 
 export const defaultModes: ComposerOption[] = [

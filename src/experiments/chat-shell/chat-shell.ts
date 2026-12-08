@@ -429,7 +429,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           <a class="back" href="/showcase.html">← Showcase</a>
           <h1 class="chat-title">New chat</h1>
           <div class="header-actions">
-            ${themePickerMarkup("header-theme")}
+            ${themePickerMarkup("header-theme", { compact: "header-tooltip" })}
             ${tooltip(
               `<ui-button class="export-chat" disabled focusable-when-disabled><button type="button" class="header-button" aria-label="Export as Markdown">${icons.download}</button></ui-button>`,
               "Export as Markdown",

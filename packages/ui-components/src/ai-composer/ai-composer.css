@@ -537,6 +537,90 @@
     white-space: nowrap;
   }
 
+  /* Mode, Model and Thinking in one menu: only where the composer is narrow (below). */
+  ai-composer [data-part="options"] {
+    display: none;
+  }
+
+  ai-composer [data-part="options"] > ui-menu-trigger {
+    display: contents;
+  }
+
+  ai-composer [data-part="options-trigger"] {
+    min-width: 0;
+    max-width: 100%;
+    padding-inline: 0.5rem 0.625rem;
+  }
+
+  ai-composer [data-part="options-icon"] {
+    display: inline-flex;
+    color: var(--_ai-composer-muted);
+  }
+
+  ai-composer [data-part="options-summary"] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ai-composer [data-part="options-label"] {
+    display: block;
+    padding: 0.375rem 0.625rem 0.125rem;
+    color: var(--_ai-composer-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* The tick sits in the item's start padding, so every label lines up whether it shows or not. */
+  ai-composer [data-slot="menu-radio-item"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding-block: 0.375rem;
+    padding-inline: 1.875rem 0.625rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    cursor: default;
+  }
+
+  ai-composer [data-slot="menu-radio-item"][data-highlighted] {
+    background: color-mix(in srgb, CanvasText 12%, Canvas);
+  }
+
+  ai-composer [data-slot="menu-radio-item"][data-disabled] {
+    opacity: 0.5;
+  }
+
+  ai-composer [data-part="options-check"] {
+    position: absolute;
+    inset-inline-start: 0.625rem;
+  }
+
+  ai-composer [data-slot="menu-radio-item"][data-checked] [data-part="option-label"] {
+    font-weight: 600;
+  }
+
+  ai-composer [data-slot="menu-separator"] {
+    height: 1px;
+    margin: 0.25rem 0.5rem;
+    background: color-mix(in srgb, CanvasText 12%, Canvas);
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-slot="menu-radio-item"] {
+    min-height: 2.75rem;
+    padding-inline: 2.5rem 1rem;
+    font-size: 1rem;
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-part="options-check"] {
+    inset-inline-start: 1rem;
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-part="options-label"] {
+    padding-inline: 1rem;
+  }
+
   /* Narrow: drop the shortcut hint and the Model prefix to keep one row where possible. */
   @container (max-width: 34rem) {
     ai-composer [data-part="hint"] {
@@ -544,6 +628,32 @@
     }
 
     ai-composer [data-part="model"] [data-part="select-name"] {
+      display: none;
+    }
+  }
+
+  /* Narrower, like a phone or a small tablet: Mode, Model and Thinking fold into one menu, so Send stays on the row. */
+  @container (max-width: 42rem) {
+    ai-composer:has([data-part="options"]) [data-part="bar"] {
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    ai-composer:has([data-part="options"]) [data-part="end"] {
+      flex: 1;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    ai-composer [data-part="options"] {
+      display: flex;
+      flex: 0 1 auto;
+      min-width: 0;
+      margin-inline-end: auto;
+    }
+
+    ai-composer:has([data-part="options"]) :is([data-part="mode"], ui-select[data-part="model"], ui-select[data-part="thinking"]) {
       display: none;
     }
   }
