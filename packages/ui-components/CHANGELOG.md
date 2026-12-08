@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `<ai-message>`: a reply now uses the whole width of the conversation, so code blocks and tables aren't cut short on a phone. `--ai-message-max-width` only narrows your own messages now.
 - Where `<ai-composer>` is narrower than `42rem`, like on a phone, Mode, Model and Thinking fold into one **Options** button that shows what's chosen and opens a short menu with a row of chips for each (a sheet on small touch screens). The bar keeps to one row, so Send no longer ends up alone on a row of its own. New string `options`.
 - `<ai-chat-list>`: with a mouse, the options button sits over the end of the row, so other chats' titles use the whole row instead of stopping short for a button that's hidden.
 - The themes no longer dim a message's Copy, Retry and rating buttons to 35% until hover. They show in the muted text colour, readable at 4.5:1, which matters on touch screens that can't hover.
