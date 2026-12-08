@@ -106,6 +106,7 @@ test.describe("in the chat shell", () => {
 
   test("an approval fits a phone screen", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
     await page.getByRole("button", { name: "Clean up my project's build folder" }).click();
     await waitForReply(page);
     await expect(page.locator("ai-approval")).toBeVisible();

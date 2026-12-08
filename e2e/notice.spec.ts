@@ -152,6 +152,7 @@ test.describe("in the chat shell", () => {
 
   test("on a phone, the notice fits", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
+    await page.getByRole("button", { name: /^Show \d+ more$/ }).click();
     await page.getByRole("button", { name: "Show me the usage limit" }).click();
     await waitForReply(page);
     await expect(limit(page)).toBeVisible();

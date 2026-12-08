@@ -1,5 +1,6 @@
-/* ui-sdk adds a little CSS in this layer. Declared first, it ranks below any layers added later. */
-@layer ui-sdk;
+/* ui-sdk adds a little CSS in its layer, and the site's link style is in `site`. Declared first,
+   they rank below any layers added later, like each component's. */
+@layer site, ui-sdk;
 
 :root {
   color-scheme: light dark;
@@ -10,13 +11,16 @@ body {
   margin: 0;
 }
 
-/* Links in the site's own pages: the text's colour, with a soft underline that firms up on hover. */
-:where(.home, .guide, .showcase, .docs) a {
-  color: inherit;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 0.18em;
-}
+/* Links in the site's own pages: the text's colour, with a soft underline that firms up on hover.
+   In a layer declared before any component's, so a component's own link styles still win. */
+@layer site {
+  :where(.home, .guide, .showcase, .docs) a {
+    color: inherit;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.18em;
+  }
 
-:where(.home, .guide, .showcase, .docs) a:hover {
-  text-decoration-color: currentColor;
+  :where(.home, .guide, .showcase, .docs) a:hover {
+    text-decoration-color: currentColor;
+  }
 }

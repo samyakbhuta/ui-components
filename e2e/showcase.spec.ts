@@ -17,6 +17,8 @@ test("the showcase links to each experiment", async ({ page }) => {
 });
 
 test("the chat demo and the components page link back to the front page", async ({ page }) => {
+  // The front page asks jsDelivr for the newest version; answer for it, so the test needs no network.
+  await page.route("https://data.jsdelivr.com/**", (route) => route.fulfill({ json: { version: "0.1.0-beta.9" } }));
   for (const path of ["/experiments/chat-shell.html", "/experiments/ai-composer.html"]) {
     await page.goto(path);
     await page.getByRole("link", { name: "← Home" }).first().click();
