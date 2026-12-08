@@ -519,6 +519,33 @@ test("a saved chat shows its questions answered, and an open one can still be an
   expect(new ChatStore().list()[0].messages[1].question?.answer).toEqual({ skipped: true });
 });
 
+test("while another chat waits on you, Chats shows a dot and says how many, and the tab's title counts them", async () => {
+  const user = userEvent.setup();
+  const { root, composer, list, idle } = await renderShell();
+  composer.thinking = "off";
+  await settle();
+  const chats = root.querySelector<HTMLButtonElement>(".chats-button")!;
+  const dot = chats.querySelector<HTMLElement>(".attention-dot")!;
+  await user.click(screen.getByRole("button", { name: suggestions[5] }));
+  await idle();
+  // The open chat's own question is on screen, so it doesn't count.
+  expect(chats.getAttribute("aria-label")).toBe("Chats");
+  expect(dot.hidden).toBe(true);
+
+  await user.click(within(list).getByRole("button", { name: "New chat" }));
+  await settle();
+  expect(chats.getAttribute("aria-label")).toBe("Chats, 1 needs you");
+  expect(chats.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Chats, 1 needs you");
+  expect(dot.hidden).toBe(false);
+  expect(document.title).toBe("(1) New chat · AI chat");
+
+  // Back in that chat, it's on screen again.
+  await user.click(within(list).getByRole("link", { name: "Open Plan a weekend trip for me" }));
+  await waitFor(() => expect(chats.getAttribute("aria-label")).toBe("Chats"));
+  expect(dot.hidden).toBe(true);
+  expect(document.title).toBe("Plan a weekend trip for me · AI chat");
+});
+
 test("while a question waits, the box, the list and a background tab say so, and typing answers it", async () => {
   const user = userEvent.setup();
   const { composer, prompt, sent, replies, list, idle } = await renderShell();

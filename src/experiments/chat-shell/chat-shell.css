@@ -149,6 +149,32 @@
   height: 1.125rem;
 }
 
+/* On Chats, while another chat waits on an answer, an approval or a review: the list's status colour. */
+.chats-button {
+  position: relative;
+}
+
+.attention-dot {
+  position: absolute;
+  top: 0.3rem;
+  inset-inline-end: 0.3rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ui-info, light-dark(#2b5bc4, #8fb0ff));
+  box-shadow: 0 0 0 2px var(--ui-background, Canvas);
+}
+
+.attention-dot[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .attention-dot {
+    background: Highlight;
+  }
+}
+
 .header-tooltip {
   box-sizing: border-box;
   margin: 0;

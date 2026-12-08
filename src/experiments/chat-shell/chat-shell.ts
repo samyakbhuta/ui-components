@@ -413,7 +413,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       <div class="chat-shell">
         <header class="chat-header">
           <ui-drawer class="chats-drawer" side="start">
-            ${tooltip(`<ui-drawer-trigger><button type="button" class="header-button" aria-label="Chats">${icons.chats}</button></ui-drawer-trigger>`, "Chats")}
+            ${tooltip(`<ui-drawer-trigger><button type="button" class="header-button chats-button" aria-label="Chats">${icons.chats}<span class="attention-dot" hidden></span></button></ui-drawer-trigger>`, "Chats")}
             <ui-drawer-backdrop class="drawer-backdrop" hidden></ui-drawer-backdrop>
             <ui-drawer-content class="drawer-sheet" hidden>
               <div class="drawer-header">
@@ -458,6 +458,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   const drawer = root.querySelector("ui-drawer")!;
   const drawerList = root.querySelector<HTMLElement>(".drawer-list")!;
   const heading = root.querySelector<HTMLElement>(".chat-title")!;
+  const chatsButton = root.querySelector<HTMLButtonElement>(".chats-button")!;
   const exportButton = root.querySelector<HTMLElementTagNameMap["ui-button"]>(".export-chat")!;
   const transcript = root.querySelector("ai-transcript")!;
   const composer = root.querySelector("ai-composer")!;
@@ -538,8 +539,26 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           : "";
     if (send && confirm) send.dataset.agentConfirm = confirm;
     else if (send) delete send.dataset.agentConfirm;
-    document.title = `${waiting && document.hidden ? "Waiting for you · " : ""}${title} · AI chat`;
+    // Other chats waiting on the person: a count at the start of the tab's title, like an inbox.
+    const others = othersWaiting();
+    document.title = `${others ? `(${others}) ` : ""}${waiting && document.hidden ? "Waiting for you · " : ""}${title} · AI chat`;
     exportButton.disabled = current.messages.length === 0;
+    showAttention(others);
+  }
+
+  /** How many saved chats, other than the open one, wait on an answer, an approval or a review. */
+  const othersWaiting = () => store.list().filter((chat) => chat.id !== current.id && waitsOn(chat.messages)).length;
+
+  /** A dot on Chats while other chats wait on the person, where the list is out of sight in the drawer. */
+  function showAttention(others = othersWaiting()) {
+    chatsButton.querySelector<HTMLElement>(".attention-dot")!.hidden = others === 0;
+    const name = others === 0 ? "Chats" : `Chats, ${others} ${others === 1 ? "needs" : "need"} you`;
+    if (chatsButton.getAttribute("aria-label") !== name) {
+      chatsButton.setAttribute("aria-label", name);
+      // Its tooltip says the name, and gives it.
+      const tip = chatsButton.closest("ui-tooltip")?.querySelector(":scope > ui-tooltip-content");
+      if (tip) tip.textContent = name;
+    }
   }
 
   function refreshList() {
@@ -1331,6 +1350,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       });
     } else {
       refreshList();
+      showTitle();
     }
   });
   root.querySelector(".header-new-chat")!.addEventListener("action", () => void newChat());
