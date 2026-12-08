@@ -114,7 +114,7 @@ chat.model = async function* () {
 <ai-chat floating style="height: 100dvh"></ai-chat>
 ```
 
-With `floating`, the box sits over the conversation instead of below it. Messages scroll on under it and fade out beneath it into `--ai-chat-background` (by default ui-sdk's `--ui-background`, else `Canvas`), so give that the colour behind your chat. The chat measures the box into `--ai-chat-composer-height` as it grows with what's typed, and pads the conversation by it, so the last message and Jump to latest stay clear of the box. Below the box it keeps room for a phone's home bar, where your page draws under it with `viewport-fit=cover`.
+With `floating`, the box sits over the conversation instead of below it. Messages scroll on under it and fade out beneath it into `--ai-chat-background` (by default ui-sdk's `--ui-background`, else `Canvas`), so give that the colour behind your chat. Around the box the conversation blurs, fading in from nothing; `--ai-chat-blur` sets how much (`8px`, or `0px` for none). The chat measures the box into `--ai-chat-composer-height` as it grows with what's typed, and pads the conversation by it, so the last message and Jump to latest stay clear of the box. Below the box it keeps room for a phone's home bar, where your page draws under it with `viewport-fit=cover`.
 
 On a phone, add `interactive-widget=resizes-content` to your viewport tag, so a chat that's `100dvh` tall shrinks when the keyboard opens and the box stays above it:
 
