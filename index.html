@@ -75,7 +75,7 @@
         </p>
         <nav class="home-actions" aria-label="Try it">
           <a class="home-primary" href="/experiments/chat-shell.html">Try the chat demo</a>
-          <a href="/experiments/ai-composer.html">See every component</a>
+          <a href="/experiments/ai-composer.html">All components</a>
           <a href="/guides/using-the-components.html">Read the guide</a>
           <ui-button class="home-stackblitz" hidden><button type="button">Open in StackBlitz</button></ui-button>
         </nav>
@@ -99,7 +99,12 @@
           <span class="home-live-demo">This chat runs on recorded replies. Add your OpenRouter key below to chat with a real model, free.</span>
           <span class="home-live-on" hidden>Live with OpenRouter's free models. Pick one from Model in the message box.</span>
         </p>
-        <ai-chat class="home-chat"></ai-chat>
+        <ai-chat class="home-chat">
+          <div slot="empty" class="home-chat-empty">
+            <p class="home-chat-welcome">Ask it anything</p>
+            <p>Or start with a prompt below.</p>
+          </div>
+        </ai-chat>
 
         <form class="home-key">
           <ui-field class="home-key-field">

@@ -274,6 +274,23 @@ ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
   border-radius: 1.25rem;
 }
 
+/* What the empty chat says, so its card isn't a blank box before the first prompt. */
+.home-chat-empty {
+  text-align: center;
+}
+
+.home-chat-empty p {
+  margin: 0;
+  color: var(--ui-muted-foreground, var(--home-muted));
+}
+
+.home-chat-empty .home-chat-welcome {
+  margin-bottom: 0.25rem;
+  color: inherit;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
 .home-key,
 .home-key-saved {
   margin-top: 1rem;
@@ -388,4 +405,35 @@ ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
 
 .home-key-saved p {
   margin: 0;
+}
+
+/* On a phone: a shorter header, with the buttons two to a row, so the chat starts on the first screen. */
+@media (max-width: 40rem) {
+  .home {
+    padding-top: 1.5rem;
+  }
+
+  .home h1 {
+    margin-bottom: 0.5rem;
+  }
+
+  .home-lead {
+    font-size: 1rem;
+  }
+
+  .home-actions {
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  .home-actions a,
+  .home-actions button {
+    min-height: 2.5rem;
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .home-live-head {
+    margin-top: 1.5rem;
+  }
 }
