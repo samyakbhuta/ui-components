@@ -90,12 +90,18 @@ test("/ lists commands and @ lists references, and Enter picks from the list ins
   await expect(userMessages(page).first().locator(".message-meta")).toHaveText(/Command: \/explain · References: @package\.json/);
 });
 
+/** Chooses in the composer's Options menu, which holds Mode, Model and Thinking where the composer is narrow. */
+async function choose(page: import("@playwright/test").Page, ...items: string[]) {
+  await page.getByRole("button", { name: /^Options/ }).click();
+  for (const item of items) await page.getByRole("menuitemradio", { name: item }).click();
+  await page.keyboard.press("Escape");
+}
+
 test("Mode, Model and Thinking go with the prompt, and thinking off skips the indicator", async ({ page }) => {
-  await page.getByRole("radio", { name: "Plan" }).click();
-  await page.getByRole("combobox", { name: "Model" }).click();
-  await page.getByRole("option", { name: /Opus 5\.5/ }).click();
-  await page.getByRole("combobox", { name: "Thinking" }).click();
-  await page.getByRole("option", { name: "Off" }).click();
+  // At this width they fold into one menu, so the bar keeps to one row.
+  await expect(page.getByRole("combobox", { name: "Model" })).toBeHidden();
+  await choose(page, "Plan", "Opus 5.5", "Off");
+  await expect(page.getByRole("button", { name: /^Options/ })).toHaveAccessibleName("Options: Plan, Opus 5.5, Off");
   await ask(page, "Quick one");
   await expect(userMessages(page).last().locator(".message-meta")).toHaveText(/^Plan · Opus 5\.5 · Thinking: Off/);
   await expect(replies(page).last().locator("ai-thinking")).toHaveCount(0);
@@ -141,14 +147,13 @@ test("ArrowUp and ArrowDown walk through earlier prompts and back to the draft",
 });
 
 test("a draft and the choices survive a reload", async ({ page }) => {
-  await page.getByRole("combobox", { name: "Thinking" }).click();
-  await page.getByRole("option", { name: "Off" }).click();
+  await choose(page, "Off");
   await prompt(page).fill("a draft to keep");
   // The composer saves a moment after the last change.
   await page.waitForTimeout(400);
   await page.reload();
   await expect(prompt(page)).toHaveValue("a draft to keep");
-  await expect(page.getByRole("combobox", { name: "Thinking" })).toContainText("Off");
+  await expect(page.getByRole("button", { name: /^Options/ })).toHaveAccessibleName("Options: Auto, Sonnet 5.5, Off");
 });
 
 test("a suggestion sends, and Copy, Retry and Edit work on the messages", async ({ page }) => {
@@ -237,7 +242,7 @@ test("a long paste becomes an attachment, images show a thumbnail, and a counter
 test("Tab goes through the composer bar in order", async ({ page }) => {
   await prompt(page).focus();
   const order: string[] = [];
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 4; step++) {
     await page.keyboard.press("Tab");
     order.push(
       await page.evaluate(() => {
@@ -246,7 +251,7 @@ test("Tab goes through the composer bar in order", async ({ page }) => {
       }),
     );
   }
-  expect(order).toEqual(["Attach", "Auto", "Model", "Thinking", "Voice", "Send"]);
+  expect(order).toEqual(["Attach", "Options:", "Voice", "Send"]);
 });
 
 test("on a phone there's no sideways scrolling and the hint makes room", async ({ page }) => {
@@ -254,6 +259,12 @@ test("on a phone there's no sideways scrolling and the hint makes room", async (
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
   await expect(page.locator("[data-part='hint']")).toBeHidden();
   await expect(page.getByRole("textbox", { name: "Prompt" })).toBeVisible();
+  // The theme picker is a palette icon, so the chat's title keeps the room; it's still named Theme.
+  const theme = page.getByRole("combobox", { name: "Theme" });
+  expect((await theme.boundingBox())!.width).toBeLessThanOrEqual(40);
+  await theme.hover();
+  await expect(page.locator(".header-tooltip").filter({ hasText: "Theme" })).toBeVisible();
+  expect((await page.locator(".chat-title").boundingBox())!.width).toBeGreaterThan(150);
 });
 
 test.describe("without speech recognition", () => {

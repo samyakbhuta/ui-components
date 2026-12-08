@@ -71,3 +71,9 @@
     font-weight: 600;
   }
 }
+
+/* The palette icon shows only where a page makes the picker an icon alone. */
+.theme-picker-icon {
+  display: none;
+  flex: none;
+}

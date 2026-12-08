@@ -6,38 +6,53 @@ test.describe("on a phone", () => {
   // Small and touch first: ui-sdk shows a select with presentation="auto" as a sheet here.
   test.use({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
 
-  test("Model and Thinking open as a sheet with rows to tap, and a tap chooses", async ({ page }) => {
+  test("Mode, Model and Thinking fold into one Options menu, so the bar keeps to one row", async ({ page }) => {
     await page.goto("/experiments/chat-shell.html");
     const composer = page.locator("ai-composer");
-    for (const [name, part, option] of [
-      ["Model", "model", "Haiku 5.5"],
-      ["Thinking", "thinking", "High"],
-    ] as const) {
-      await composer.getByRole("combobox", { name }).tap();
-      const sheet = composer.locator(`ui-select[data-part='${part}'] [data-part='popup']`);
-      await expect(sheet).toHaveAttribute("data-presentation", "sheet");
-      await expect(sheet).toBeVisible();
-      // It slides up; measure it once it has stopped.
-      await expect
-        .poll(async () => {
-          const before = (await sheet.boundingBox())!.y;
-          await page.waitForTimeout(100);
-          return Math.abs((await sheet.boundingBox())!.y - before);
-        })
-        .toBeLessThan(0.5);
-      // Along the bottom of the screen, full width, with rows at least 44px tall.
-      const box = (await sheet.boundingBox())!;
-      expect(Math.round(box.x)).toBe(0);
-      expect(Math.round(box.width)).toBe(390);
-      expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(758);
-      const heights = await sheet.getByRole("option").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
-      expect(heights.length).toBeGreaterThan(2);
-      for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+    // One row: Send sits beside Attach, inside the card.
+    const bar = (await composer.locator("[data-part='bar']").boundingBox())!;
+    const card = (await composer.locator("[data-part='card']").boundingBox())!;
+    const attach = (await composer.getByRole("button", { name: "Attach files" }).boundingBox())!;
+    const send = (await composer.locator("[data-part='send-button']").boundingBox())!;
+    expect(bar.height).toBeLessThan(44);
+    expect(Math.abs(send.y - attach.y)).toBeLessThan(2);
+    expect(send.x + send.width).toBeLessThanOrEqual(card.x + card.width);
+    await expect(composer.getByRole("combobox", { name: "Model" })).toBeHidden();
+    await expect(composer.getByRole("radiogroup", { name: "Mode" })).toBeHidden();
 
-      await sheet.getByRole("option", { name: new RegExp(`^${option}`) }).tap();
-      await expect(sheet).toBeHidden();
-      await expect(composer.getByRole("combobox", { name })).toContainText(option);
-    }
+    const options = composer.getByRole("button", { name: /^Options/ });
+    await expect(options).toHaveAccessibleName("Options: Auto, Sonnet 5.5, Medium");
+    await expect(options).toContainText("Auto · Sonnet 5.5 · Medium");
+    await options.tap();
+    const sheet = composer.locator("[data-part='options'] [data-part='popup']");
+    await expect(sheet).toHaveAttribute("data-presentation", "sheet");
+    await expect(sheet).toBeVisible();
+    // It slides up; measure it once it has stopped.
+    await expect
+      .poll(async () => {
+        const before = (await sheet.boundingBox())!.y;
+        await page.waitForTimeout(100);
+        return Math.abs((await sheet.boundingBox())!.y - before);
+      })
+      .toBeLessThan(0.5);
+    // Along the bottom of the screen, full width, with rows at least 44px tall.
+    const box = (await sheet.boundingBox())!;
+    expect(Math.round(box.x)).toBe(0);
+    expect(Math.round(box.width)).toBe(390);
+    expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(758);
+    const heights = await sheet.getByRole("menuitemradio").evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(6);
+    for (const height of heights) expect(height).toBeGreaterThanOrEqual(44);
+
+    // A tap chooses, and the menu stays open for the next choice.
+    await sheet.getByRole("menuitemradio", { name: "Haiku 5.5" }).tap();
+    await expect(sheet.getByRole("menuitemradio", { name: "Haiku 5.5" })).toBeChecked();
+    await sheet.getByRole("menuitemradio", { name: "Plan" }).tap();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(options).toHaveAccessibleName("Options: Plan, Haiku 5.5, Medium");
+    // The controls the wider composer shows follow too.
+    await expect(composer.getByRole("combobox", { name: "Model", includeHidden: true })).toContainText("Haiku 5.5");
   });
 });
 

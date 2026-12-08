@@ -82,6 +82,8 @@ export type ComposerStrings = {
   mode: string;
   model: string;
   thinking: string;
+  /** The one button that holds Mode, Model and Thinking where the composer is narrow. */
+  options: string;
   voice: string;
   voiceUnsupported: string;
   listening: string;
@@ -117,6 +119,7 @@ export const defaultStrings: ComposerStrings = {
   mode: "Mode",
   model: "Model",
   thinking: "Thinking",
+  options: "Options",
   voice: "Voice input",
   voiceUnsupported: "Voice input isn't supported in this browser",
   listening: "Listening…",
