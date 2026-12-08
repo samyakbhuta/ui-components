@@ -13,8 +13,9 @@
     --_ai-transcript-gap: var(--ai-transcript-gap, 1.25rem);
     /* The jump button while something below waits on you: 4.5:1 or more on Canvas, in light and dark. */
     --_ai-transcript-waiting: var(--ai-transcript-waiting, var(--ui-info, light-dark(#2b5bc4, #8fb0ff)));
-    --_ai-transcript-max-width: var(--ai-transcript-max-width, 100%);
-    --_ai-transcript-inset: var(--ai-transcript-inset, 0px);
+    /* Inside <ai-chat>, its column and inset are the defaults. */
+    --_ai-transcript-max-width: var(--ai-transcript-max-width, var(--_ai-chat-max-width, 100%));
+    --_ai-transcript-inset: var(--ai-transcript-inset, var(--_ai-chat-inset, 0px));
     display: flex;
     flex-direction: column;
     gap: var(--_ai-transcript-gap);

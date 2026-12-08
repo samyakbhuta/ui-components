@@ -17,9 +17,8 @@
     min-height: 0;
   }
 
+  /* The transcript reads --_ai-chat-max-width and --_ai-chat-inset, inherited from here. */
   ai-chat > ai-transcript {
-    --ai-transcript-max-width: var(--_ai-chat-max-width);
-    --ai-transcript-inset: var(--_ai-chat-inset);
     min-height: 0;
   }
 
