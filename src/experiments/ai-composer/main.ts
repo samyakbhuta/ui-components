@@ -31,8 +31,13 @@ import {
   defaultThinkingLevels,
 } from "@samyakbhuta/ui-components/ai-composer";
 
+/** The headings the examples are listed under, in the order the page shows them. */
+const GROUPS = ["Start here", "Message box", "Replies", "Asking the person", "Whole chats"] as const;
+
 type Demo = {
   id: string;
+  /** Which heading of the page's list it goes under. */
+  group: (typeof GROUPS)[number];
   title: string;
   intro: string;
   html: string;
@@ -264,6 +269,7 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
 const demos: Demo[] = [
   {
     id: "playground",
+    group: "Start here",
     title: "Playground",
     intro: "Switch features on and off, change the look, and copy the code for what you've built.",
     html: "",
@@ -272,6 +278,7 @@ const demos: Demo[] = [
   },
   {
     id: "minimal",
+    group: "Start here",
     title: "Minimal",
     intro: "With no options, it's a prompt box and a Send button. Everything else is opt-in.",
     html: `<ai-composer></ai-composer>`,
@@ -281,6 +288,7 @@ const demos: Demo[] = [
   },
   {
     id: "everything",
+    group: "Start here",
     title: "Everything on",
     intro:
       "Attributes turn on attachments and voice; lists turn on Mode, Model, Thinking, / and @. The default-* attributes pick the starting choices.",
@@ -308,6 +316,7 @@ composer.references = [{ type: "group", label: "Files", items: ["README.md", "pa
   },
   {
     id: "attachments",
+    group: "Message box",
     title: "Attachment rules, without voice",
     intro: "Only images and PDFs, up to 3 files of 5 MB each. Try attaching something else: it's turned away with a message.",
     html: `<ai-composer attachments accept="image/*,.pdf" max-files="3" max-size="5000000"
@@ -316,6 +325,7 @@ composer.references = [{ type: "group", label: "Files", items: ["README.md", "pa
   },
   {
     id: "search",
+    group: "Message box",
     title: "@ search and options with descriptions",
     intro: "references can be a function that searches as people type. Options can carry a description, or be disabled.",
     html: `<ai-composer default-model="haiku"></ai-composer>`,
@@ -343,6 +353,7 @@ composer.models = [
   },
   {
     id: "streaming",
+    group: "Message box",
     title: "A streaming reply with Stop",
     intro:
       "Set busy while the answer streams: Send becomes Stop and fires promptstop. <ai-thinking> shows the model working, then stays as a summary.",
@@ -402,6 +413,7 @@ composer.models = [
   },
   {
     id: "extras",
+    group: "Message box",
     title: "History, drafts, long pastes and a counter",
     intro:
       "history: press ↑ on the first line for earlier prompts, and ↓ to come back. persist: the draft and choices survive a reload. paste-as-file: a paste of 500 characters or more becomes an attachment. max-length: a counter appears near the limit.",
@@ -413,6 +425,7 @@ composer.models = [
   },
   {
     id: "messages",
+    group: "Replies",
     title: "<ai-message>",
     intro:
       "One message. Assistant messages render Markdown safely and offer Copy and Retry; yours show as typed and offer Copy and Edit. Text streams in with appendText(). Point at a message, or focus its buttons, to see when it was sent and the model that wrote it.",
@@ -444,6 +457,7 @@ reply.addEventListener("messageaction", (event) => {
   },
   {
     id: "quotes",
+    group: "Replies",
     title: "Quoting",
     intro:
       "Select words in the reply, then press Quote: they go into the box, ready to ask about. Quote more than once to add several. Switch the box to Markdown to get > lines in the text instead of cards. The event shows below.",
@@ -469,6 +483,7 @@ composer.addEventListener("promptsubmit", (event) => {
   },
   {
     id: "message-states",
+    group: "Replies",
     title: "Attachments, errors, feedback and versions",
     intro:
       "A message can show the files sent with it (click an image to see it full size), a reply that failed part way, Good response and Bad response, and arrows to step between versions after Retry. Rate the reply or step through its versions: the event shows below.",
@@ -521,6 +536,7 @@ reply.addEventListener("messageversion", (event) => {
   },
   {
     id: "tools",
+    group: "Replies",
     title: "<ai-tool-call>",
     intro:
       "One step an agent takes. It spins while it runs, then stays as a summary that opens to show what went in and what came back. The last call fails. Press the button to run them again.",
@@ -576,6 +592,7 @@ call.api.done(results) // or call.api.fail("Timed out after 30s")`,
   },
   {
     id: "sources",
+    group: "Replies",
     title: "<ai-sources>",
     intro:
       "The sources a reply drew on. In a message, its [1] markers become links to them, with a preview on hover or focus. max shows the first few, and the rest open from Show more.",
@@ -614,6 +631,7 @@ reply.append(sources)`,
   },
   {
     id: "suggestions",
+    group: "Asking the person",
     title: "<ai-suggestions>",
     intro:
       "Prompts people can send with one press. The first set sends through the composer it names with for; the second, a stacked list of follow-ups, only fills the box to edit first.",
@@ -638,6 +656,7 @@ reply.append(sources)`,
   },
   {
     id: "question",
+    group: "Asking the person",
     title: "<ai-question>",
     intro:
       "A question the model asks, with choices. One choice uses radio buttons; multiple uses checkboxes, and max caps how many. other adds a last choice with a text box for an answer of one's own. Once sent, it shows the answer and the choices stay readable.",
@@ -671,6 +690,7 @@ question.answer = savedAnswer // shows a saved answer, like when a chat opens ag
   },
   {
     id: "questions",
+    group: "Asking the person",
     title: "<ai-questions>",
     intro:
       "Several questions at once, one at a time, with arrows to move between them. A single choice picked by tap or click moves on by itself; Continue does too. Send on the last one sends every answer together, and the card then sums them up.",
@@ -693,6 +713,7 @@ questions.addEventListener("answerschange", (event) => console.log(event.detail.
   },
   {
     id: "approval",
+    group: "Asking the person",
     title: "<ai-approval>",
     intro:
       "An agent asks permission before it acts. Allow once and Deny are always there; always adds Always allow, for apps that remember it, and reason adds a box to say what to do instead, sent with Deny. What the tool would get shows as text, never HTML.",
@@ -720,6 +741,7 @@ approval.decision = savedDecision // shows a saved decision, like when a chat op
   },
   {
     id: "plan",
+    group: "Asking the person",
     title: "<ai-plan>",
     intro:
       "An agent proposes a plan before it starts. Open plan shows it in place, as Markdown. People Accept it, Accept and switch mode, Reject it, or Revise it by saying what to change.",
@@ -744,6 +766,7 @@ plan.addEventListener("decisionchange", (event) => {
   },
   {
     id: "notice",
+    group: "Asking the person",
     title: "<ai-notice>",
     intro:
       "Something that stops the chat and needs action, like a usage limit. It says when it resets, counting down, and offers your buttons and links. Once the time comes, it says so and steps back. Press a button: the event shows below.",
@@ -776,6 +799,7 @@ notice.addEventListener("noticeaction", (event) => {
   },
   {
     id: "chat",
+    group: "Whole chats",
     title: "<ai-chat>",
     intro:
       "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
@@ -813,6 +837,7 @@ chat.addEventListener("noticeaction", (event) => {
   },
   {
     id: "syntax",
+    group: "Replies",
     title: "Syntax colouring",
     intro:
       "Code blocks are coloured by a small built-in highlighter that never parses code as HTML. Each colour passes 4.5:1 contrast in light and dark. Set highlighter to your own function, or to null for plain code.",
@@ -868,6 +893,7 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
   },
   {
     id: "transcript",
+    group: "Whole chats",
     title: "<ai-transcript>",
     intro:
       "The scrolling conversation. It follows a streaming reply while you're at the bottom, stays put if you scroll up to read, and offers Jump to latest. Screen readers hear each finished reply once.",
@@ -894,6 +920,7 @@ message.highlighter = (code, language) => myHighlighter(code, language) // your 
   },
   {
     id: "chat-list",
+    group: "Whole chats",
     title: "<ai-chat-list>",
     intro:
       "Saved chats for a sidebar: New chat, chats grouped by day, and Rename, Export and Delete in each chat's menu. Delete asks first. A chat's status shows under its title, like Needs your answer. The list shows the chats you give it; saving them is up to your page.",
@@ -926,6 +953,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "slots",
+    group: "Message box",
     title: "Your own buttons and footer",
     intro: 'Children with slot="start" or slot="end" go into the bar; slot="footer" replaces the hint line.',
     html: `<ai-composer>
@@ -937,6 +965,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "theme",
+    group: "Message box",
     title: "Theming",
     intro: "Custom properties change the colors, corners and size. The component's CSS sits in a cascade layer, so your rules always win.",
     html: `<ai-composer class="branded" rows="3"></ai-composer>`,
@@ -950,6 +979,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "localized",
+    group: "Message box",
     title: "Translated, and Ctrl+Enter to send",
     intro: "strings replaces every built-in word. submit-on=\"mod-enter\" suits long prompts: Enter adds a line.",
     html: `<ai-composer lang="fr" voice attachments submit-on="mod-enter"
@@ -982,6 +1012,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "rtl",
+    group: "Message box",
     title: "Right to left",
     intro: "Layouts follow dir, so the bar mirrors for Arabic, Hebrew and Persian.",
     html: `<ai-composer dir="rtl" lang="ar" label="الرسالة" placeholder="اسأل أي شيء…" attachments></ai-composer>`,
@@ -996,6 +1027,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "two",
+    group: "Message box",
     title: "Two on one page",
     intro: "Each composer has its own ids. label names the prompt and the group around it, so screen readers and agents can tell them apart.",
     html: `<ai-composer label="Prompt"></ai-composer>
@@ -1003,6 +1035,7 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
   },
   {
     id: "thinking",
+    group: "Replies",
     title: "<ai-thinking>",
     intro:
       "Shimmering text while the model works, an optional timer, and optional reasoning that opens from the summary. The last one shows what people who turn on Reduce motion see.",
@@ -1027,17 +1060,32 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
 const escape = (text: string) => text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]!);
 
 const main = document.querySelector<HTMLElement>("#app")!;
+// The examples, grouped, in the order of GROUPS; within a group, in the order they're written.
+const shown = GROUPS.flatMap((group) => demos.filter((demo) => demo.group === group));
+const examplesNav = GROUPS.map(
+  (group) => `<h2>${group}</h2>
+        <ul>${shown
+          .filter((demo) => demo.group === group)
+          .map((demo) => `<li><a href="#${demo.id}">${escape(demo.title)}</a></li>`)
+          .join("")}</ul>`,
+).join("");
 main.innerHTML = `
   <header class="docs-header">
-    <a class="back" href="/showcase.html">← Showcase</a>
+    <a class="back" href="/">← Home</a>
     <div class="docs-title">
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of <code>&lt;ai-composer&gt;</code>, <code>&lt;ai-message&gt;</code>, <code>&lt;ai-transcript&gt;</code>, <code>&lt;ai-thinking&gt;</code>, <code>&lt;ai-tool-call&gt;</code>, <code>&lt;ai-sources&gt;</code>, <code>&lt;ai-suggestions&gt;</code>, <code>&lt;ai-question&gt;</code>, <code>&lt;ai-approval&gt;</code>, <code>&lt;ai-chat&gt;</code> and <code>&lt;ai-chat-list&gt;</code>. Each has a README with its full API in <code>packages/ui-components/</code>.</p>
-    <nav aria-label="Examples"><ul>${demos.map((demo) => `<li><a href="#${demo.id}">${escape(demo.title)}</a></li>`).join("")}</ul></nav>
+    <p>Live examples of all fourteen components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
-  ${demos
+  <nav class="docs-nav" aria-label="Examples">
+    <details open>
+      <summary>Jump to an example</summary>
+      ${examplesNav}
+    </details>
+  </nav>
+  <div class="docs-examples">
+  ${shown
     .map(
       (demo) => `
     <section class="demo" id="${demo.id}" aria-labelledby="${demo.id}-title">
@@ -1057,7 +1105,35 @@ main.innerHTML = `
     </section>`,
     )
     .join("")}
+  </div>
 `;
+
+// On a narrow screen the list starts closed, so the page comes first, and closes again after a jump.
+// On a wide one it's a sidebar that marks the example in view.
+const nav = main.querySelector<HTMLElement>(".docs-nav")!;
+const list = nav.querySelector("details")!;
+const wide = matchMedia("(min-width: 72rem)");
+const fitList = () => (list.open = wide.matches);
+fitList();
+wide.addEventListener("change", fitList);
+nav.addEventListener("click", (event) => {
+  if ((event.target as Element).closest("a") && !wide.matches) list.open = false;
+});
+const links = new Map([...nav.querySelectorAll<HTMLAnchorElement>("a")].map((link) => [link.hash.slice(1), link]));
+const markInView = (id: string) => {
+  for (const [key, link] of links) {
+    if (key === id) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+};
+const inView = new IntersectionObserver(
+  (entries) => {
+    const top = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (top) markInView(top.target.id);
+  },
+  { rootMargin: "0px 0px -70% 0px" },
+);
+for (const section of main.querySelectorAll(".demo")) inView.observe(section);
 
 for (const demo of demos) {
   const section = document.getElementById(demo.id)!;

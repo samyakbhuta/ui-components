@@ -426,10 +426,10 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
                 </ui-drawer-close>
               </div>
               <div class="drawer-list"></div>
-              <a class="drawer-back" href="/showcase.html">← Showcase</a>
+              <a class="drawer-back" href="/">← Home</a>
             </ui-drawer-content>
           </ui-drawer>
-          <a class="back" href="/showcase.html">← Showcase</a>
+          <a class="back" href="/">← Home</a>
           <h1 class="chat-title">New chat</h1>
           <div class="header-actions">
             ${themePickerMarkup("header-theme", { compact: "header-tooltip" })}
