@@ -35,6 +35,26 @@ test("New chat empties the conversation, chats list newest first, and long title
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("with a mouse, other chats' titles use the whole row until their options button shows", async ({ page }) => {
+  await ask(page, "Write a haiku about web components");
+  await chatList(page).getByRole("button", { name: "New chat" }).click();
+  await ask(page, "A second chat with a very long title that will not fit in the sidebar at all, really");
+  await page.mouse.move(800, 400);
+  const other = chatList(page).locator("[data-part='item']:not([data-current])");
+  const room = () =>
+    other.evaluate((item) => {
+      const chat = item.querySelector("[data-part='chat']")!;
+      return item.getBoundingClientRect().width - parseFloat(getComputedStyle(chat).paddingInlineEnd);
+    });
+  const width = await other.evaluate((item) => item.getBoundingClientRect().width);
+  // At rest, only the usual padding: no room kept for the hidden button.
+  expect(await room()).toBeGreaterThan(width - 16);
+  // Pointed at, the title makes way for the button, which shows.
+  await other.hover();
+  await expect(other.getByRole("button", { name: /^Options for/ })).toHaveCSS("opacity", "1");
+  expect(await room()).toBeLessThan(width - 32);
+});
+
 test("a chat opens again from the list, and Back, Forward and reload work", async ({ page }) => {
   await ask(page, "Write a haiku about web components");
   await chatList(page).getByRole("button", { name: "New chat" }).click();

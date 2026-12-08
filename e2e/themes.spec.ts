@@ -20,11 +20,16 @@ for (const theme of themes) {
           muted: style(".tp-note").color,
           allow: style("ai-approval [data-part='allow'] button").backgroundColor,
           allowText: style("ai-approval [data-part='allow'] button").color,
+          action: style("ai-message[from='assistant'] [data-part='actions'] [data-button]").color,
+          actionsOpacity: style("ai-message[from='assistant'] [data-part='actions']").opacity,
         };
       });
       expect(contrastRatio(colours.text, colours.background)).toBeGreaterThanOrEqual(7);
       expect(contrastRatio(colours.muted, colours.background)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(colours.allowText, colours.allow)).toBeGreaterThanOrEqual(4.5);
+      // Copy, Retry and the ratings are readable at rest too, since a touch screen can't hover.
+      expect(colours.actionsOpacity).toBe("1");
+      expect(contrastRatio(colours.action, colours.background)).toBeGreaterThanOrEqual(4.5);
       expect((await syntaxContrast(page.locator("ai-chat"))).worst.ratio).toBeGreaterThanOrEqual(4.5);
     });
   }
@@ -87,4 +92,14 @@ test("?theme= opens a page in that theme", async ({ page }) => {
   await page.goto("/experiments/chat-shell.html?theme=paper");
   await expect(page.locator("html")).toHaveAttribute("data-site-theme", "paper");
   await expect(page.getByRole("combobox", { name: "Theme" })).toContainText("Paper");
+});
+
+test("the page opens in the device's colour scheme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/themes.html");
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "system");
+  await expect(page.getByRole("radio", { name: "Device" })).toBeChecked();
+  expect(await page.evaluate(() => getComputedStyle(document.body).colorScheme)).toContain("dark");
+  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(contrastRatio(background, "rgb(0, 0, 0)")).toBeLessThan(3);
 });

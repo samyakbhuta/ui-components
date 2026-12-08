@@ -33,6 +33,40 @@
   white-space: nowrap;
 }
 
+/* On a phone the picker is a palette icon, so the chat's title keeps the room. Its value stays
+   in the accessibility tree, and its tooltip names it. */
+@media (max-width: 40rem) {
+  .header-theme .theme-picker-trigger {
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .header-theme .theme-picker-trigger:hover {
+    background: var(--soft);
+  }
+
+  .header-theme .theme-picker-trigger::after {
+    display: none;
+  }
+
+  .header-theme .theme-picker-icon {
+    display: block;
+  }
+
+  .header-theme [data-slot="select-value"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 .chat-shell {
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -80,6 +114,7 @@
 
 .header-actions {
   display: flex;
+  align-items: center;
   gap: 0.25rem;
 }
 
