@@ -66,8 +66,16 @@ ai-chat > ai-transcript {
   scroll-padding-block-end: 11rem;
 }
 
-/* A thin scrollbar in the preset's colours, wherever the conversation scrolls. */
-ai-transcript {
+/* A thin scrollbar in the preset's colours, wherever the chat scrolls: the conversation, the
+   chat list, the composer's popups, code blocks and wide tables. */
+ai-transcript,
+ai-chat-list,
+ai-composer [data-part="popup"],
+ai-composer textarea,
+:where(ai-message, ai-tool-call, ai-plan) pre,
+ai-message [data-part="table"],
+ai-plan [data-part="plan"],
+ai-approval [data-part="input"] {
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }

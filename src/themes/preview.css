@@ -303,3 +303,9 @@ body.tp-ready {
   overflow-wrap: anywhere;
   color: var(--ui-foreground);
 }
+
+/* The theme's thin scrollbar, as the conversation has, where a theme is picked. */
+.tp-rail {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}

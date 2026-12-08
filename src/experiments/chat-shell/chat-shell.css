@@ -316,3 +316,10 @@ kbd {
   color: Canvas;
   font-weight: 600;
 }
+
+/* The theme's thin scrollbar, as the conversation has, where a theme is picked. */
+.chat-sidebar,
+.drawer-sheet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}
