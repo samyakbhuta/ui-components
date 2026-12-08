@@ -71,6 +71,27 @@
     pointer-events: auto;
   }
 
+  /* A soft blur around the floating box: the conversation blurs as it passes under it, fading in
+     from nothing, so the box reads as floating over it. --ai-chat-blur sets how much, 0 for none. */
+  ai-chat[data-floating] > ai-composer {
+    isolation: isolate;
+  }
+
+  ai-chat[data-floating] > ai-composer::before {
+    content: "";
+    position: absolute;
+    inset: -2rem 0 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(var(--ai-chat-blur, 8px));
+    backdrop-filter: blur(var(--ai-chat-blur, 8px));
+    /* Faded in at the top and at the sides, so the blur has no edge. */
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+    mask-composite: intersect;
+  }
+
   /* The element's own display would otherwise beat the hidden attribute. */
   ai-chat[hidden] {
     display: none !important;

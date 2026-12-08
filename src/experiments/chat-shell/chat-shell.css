@@ -329,14 +329,34 @@ kbd {
   background: linear-gradient(
     to bottom,
     transparent,
-    color-mix(in srgb, var(--ui-background, Canvas) 60%, transparent) 55%,
-    var(--ui-background, Canvas) 85%
+    color-mix(in srgb, var(--ui-background, Canvas) 45%, transparent) 55%,
+    var(--ui-background, Canvas) 90%
   );
   pointer-events: none;
 }
 
 .composer > * {
   pointer-events: auto;
+}
+
+/* A blurred halo around the box, fading in from nothing, as <ai-chat floating> has. */
+.composer {
+  isolation: isolate;
+}
+
+.composer::before {
+  content: "";
+  position: absolute;
+  inset: -2rem 0 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  /* Faded in at the top and at the sides, so the blur has no edge. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, transparent, #000 70%), linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 1rem), transparent);
+  mask-composite: intersect;
 }
 
 /* Asks the person before the browser's agent presses a control marked for them (webmcp.ts). */
