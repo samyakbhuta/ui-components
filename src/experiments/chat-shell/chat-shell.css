@@ -67,17 +67,24 @@
   }
 }
 
+/* The conversation scrolls the pane's full width, so its scrollbar sits at the pane's edge and not
+   over the messages; the header, the messages and the composer keep to one centred column. */
 .chat-shell {
+  --column: 46rem;
+  --inset: 1rem;
   display: grid;
   /* The header, then the conversation with the message box floating over its bottom. */
   grid-template-rows: auto minmax(0, 1fr);
   box-sizing: border-box;
   width: 100%;
-  max-width: 48rem;
   height: 100dvh;
   min-width: 0;
-  margin: 0 auto;
-  padding: 0 1rem;
+}
+
+.chat-shell > :not(.transcript) {
+  box-sizing: border-box;
+  justify-self: center;
+  width: min(100% - 2 * var(--inset), var(--column));
 }
 
 /* Header */
@@ -264,7 +271,9 @@
 
 /* Room to scroll the last message clear of the box: chat-shell.ts measures it into --composer-height. */
 .transcript {
-  padding: 1rem 0 calc(var(--composer-height, 8rem) + 1rem);
+  --ai-transcript-max-width: var(--column);
+  --ai-transcript-inset: var(--inset);
+  padding-block: 1rem calc(var(--composer-height, 8rem) + 1rem);
   scroll-padding-block-end: calc(var(--composer-height, 8rem) + 1rem);
 }
 
@@ -391,4 +400,11 @@ kbd {
   background: CanvasText;
   color: Canvas;
   font-weight: 600;
+}
+
+/* The theme's thin scrollbar, as the conversation has, where a theme is picked. */
+.chat-sidebar,
+.drawer-sheet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
 }

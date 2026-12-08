@@ -386,7 +386,7 @@ In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a f
 ## Styling
 
 The CSS sits in the `ai-chat` cascade layer.
-- **Custom properties:** `--ai-chat-gap`, the space between the conversation and the composer (`0.75rem`), and `--ai-chat-muted`.
+- **Custom properties:** `--ai-chat-gap`, the space between the conversation and the composer (`0.75rem`), and `--ai-chat-muted`. `--ai-chat-max-width` keeps the messages and the composer to a centred column (`100%`), and `--ai-chat-inset` is the least room on each side of it (`0.75rem`). The conversation still scrolls the chat's full width, so give the chat the whole pane and set a column width: the scrollbar then sits at the pane's edge, clear of the messages, even where it is drawn over the content (macOS, phones).
 - **Parts:** `[data-part="starters"]`, `follow-ups` and `stopped`.
 - `ai-chat[waiting]` styles a chat that's waiting on the person.
 
