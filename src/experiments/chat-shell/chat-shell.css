@@ -69,7 +69,8 @@
 
 .chat-shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  /* The header, then the conversation with the message box floating over its bottom. */
+  grid-template-rows: auto minmax(0, 1fr);
   box-sizing: border-box;
   width: 100%;
   max-width: 48rem;
@@ -255,8 +256,16 @@
 
 /* Conversation: <ai-transcript> scrolls; the page gives it room and an empty state. */
 
+.transcript,
+.composer {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+/* Room to scroll the last message clear of the box: chat-shell.ts measures it into --composer-height. */
 .transcript {
-  padding: 1rem 0;
+  padding: 1rem 0 calc(var(--composer-height, 8rem) + 1rem);
+  scroll-padding-block-end: calc(var(--composer-height, 8rem) + 1rem);
 }
 
 .transcript-empty {
@@ -303,7 +312,22 @@ kbd {
 /* Composer: the component brings its own styles; the page only places it. */
 
 .composer {
-  padding-bottom: 0.75rem;
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  padding-block: 2rem 0.75rem;
+  /* The conversation shows through around the box, and fades out only at the very bottom. */
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--ui-background, Canvas) 60%, transparent) 55%,
+    var(--ui-background, Canvas) 85%
+  );
+  pointer-events: none;
+}
+
+.composer > * {
+  pointer-events: auto;
 }
 
 /* Asks the person before the browser's agent presses a control marked for them (webmcp.ts). */

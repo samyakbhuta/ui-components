@@ -469,6 +469,14 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   composer.references = references;
   root.querySelector("ai-suggestions")!.suggestions = suggestions;
 
+  // The message box floats over the conversation; its height keeps the last message clear of it.
+  if (typeof ResizeObserver !== "undefined") {
+    const shell = root.querySelector<HTMLElement>(".chat-shell")!;
+    const measure = new ResizeObserver(([entry]) => shell.style.setProperty("--composer-height", `${Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? composer.offsetHeight)}px`));
+    measure.observe(composer);
+    page.signal.addEventListener("abort", () => measure.disconnect());
+  }
+
   // On narrow screens the chat list lives in a drawer; on wide ones, in the sidebar.
   const narrow = window.matchMedia?.("(max-width: 52rem)");
   const placeList = () => {

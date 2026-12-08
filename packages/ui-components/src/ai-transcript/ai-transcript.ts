@@ -228,8 +228,10 @@ function render(el: HTMLElement, instance: Instance) {
     const view = el.getBoundingClientRect();
     const button = quote.getBoundingClientRect();
     if (quote.hasAttribute("data-docked")) {
-      // Centred at the bottom edge of the conversation, however long it is.
-      return place(view.bottom - button.height - 12, view.left + (view.width - button.width) / 2);
+      // Centred at the bottom edge of the conversation, however long it is. Its scroll-padding at the
+      // bottom is what something floats over, like <ai-chat floating>'s message box: dock above that.
+      const covered = parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0;
+      return place(view.bottom - covered - button.height - 12, view.left + (view.width - button.width) / 2);
     }
     const range = words.range;
     // Some environments, like jsdom, can't measure a range; leave it where it is there.

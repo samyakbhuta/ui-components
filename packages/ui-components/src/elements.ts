@@ -291,6 +291,8 @@ export interface AiChatProps {
   /** The actions each reply offers, as words, like "copy retry feedback". */
   actions?: string | string[];
   strings?: Partial<ChatStrings>;
+  /** The message box floats over the conversation, which scrolls on under it. */
+  floating?: boolean;
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
 }

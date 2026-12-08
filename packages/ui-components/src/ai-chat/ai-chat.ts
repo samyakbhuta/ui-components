@@ -97,6 +97,8 @@ export interface AiChatElement extends HTMLElement {
   status: ChatStatus;
   /** Starters, shown while the chat is empty. */
   suggestions: Suggestion[] | undefined;
+  /** The message box floats over the conversation, which scrolls on under it. */
+  floating: boolean | undefined;
   /** Tools chosen with Always allow, which aren't asked about again. */
   alwaysAllowed: string[];
   /** The actions each reply offers, as for `<ai-message>`. Defaults to `copy retry`. */
@@ -528,10 +530,22 @@ function render(el: AiChatElement, instance: Instance) {
     shown.data = data;
   }
 
+  // How tall the message box is, as --ai-chat-composer-height, so a floating box never covers the
+  // last message or Jump to latest, however tall what's typed makes it.
+  const measure =
+    typeof ResizeObserver === "undefined"
+      ? null
+      : new ResizeObserver(([entry]) => {
+          const height = entry.borderBoxSize?.[0]?.blockSize ?? (entry.target as HTMLElement).offsetHeight;
+          el.style.setProperty("--ai-chat-composer-height", `${Math.ceil(height)}px`);
+        });
+  measure?.observe(composerOf());
+
   const sync = () => {
-    const { messages, status, strings, suggestions, actions } = memory.instance.get();
+    const { messages, status, strings, suggestions, actions, floating } = memory.instance.get();
     const transcript = transcriptOf();
     const composer = composerOf();
+    el.toggleAttribute("data-floating", floating);
 
     // Starters.
     const starters = transcript.querySelector<HTMLElementTagNameMap["ai-suggestions"]>(":scope > ai-suggestions[data-part='starters']");
@@ -623,7 +637,11 @@ function render(el: AiChatElement, instance: Instance) {
     el.toggleAttribute("locked", locking >= 0);
   };
   sync();
-  return memory.instance.subscribe(sync);
+  const unsubscribe = memory.instance.subscribe(sync);
+  return () => {
+    unsubscribe();
+    measure?.disconnect();
+  };
 }
 
 const parts = createParts(chat, {

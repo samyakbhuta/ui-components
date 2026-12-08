@@ -49,6 +49,8 @@
 
 /* ── The floating composer ─────────────────────────────────────────────── */
 
+/* Every theme floats the message box, as <ai-chat floating> does, with more room around it. The
+   chat measures the box into --ai-chat-composer-height, so the last message scrolls clear of it. */
 ai-chat {
   /* The transcript and composer share one cell; the composer sits on top, at the bottom. */
   grid-template-rows: minmax(0, 1fr);
@@ -61,19 +63,19 @@ ai-chat > ai-composer {
 }
 
 ai-chat > ai-transcript {
-  /* Room to scroll the last message clear of the composer. */
-  padding-block: 2.5rem 11rem;
-  scroll-padding-block-end: 11rem;
+  padding-block: 2.5rem calc(var(--ai-chat-composer-height, 9rem) + 1rem);
+  scroll-padding-block-end: calc(var(--ai-chat-composer-height, 9rem) + 1rem);
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }
 
+
 ai-chat > ai-composer {
   align-self: end;
   z-index: 1;
-  padding-block: 2.5rem 1.25rem;
-  /* The conversation fades out under the composer instead of being cut off. */
-  background: linear-gradient(to bottom, transparent, var(--ui-background) 55%);
+  padding-block: 2rem max(1.25rem, env(safe-area-inset-bottom, 0px));
+  /* The conversation shows through around the frosted box, and fades out only at the very bottom. */
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--ui-background) 60%, transparent) 55%, var(--ui-background) 85%);
   pointer-events: none;
 }
 
