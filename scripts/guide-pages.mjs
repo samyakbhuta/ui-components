@@ -24,12 +24,17 @@ const componentOrder = [
   "ai-plan",
   "ai-notice",
   "ai-chat-list",
+  "market-price",
+  "market-sparkline",
+  "market-range",
+  "market-holdings",
+  "market-order",
 ];
 
 /** Every page: where its Markdown is, where its page goes, and its name in the sidebar. */
 export function guideSources(root) {
   const folders = readdirSync(join(root, "packages/ui-components/src"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("ai-"))
+    .filter((entry) => entry.isDirectory() && /^(?:ai|market)-/.test(entry.name))
     .map((entry) => entry.name);
   const order = (name) => (componentOrder.includes(name) ? componentOrder.indexOf(name) : componentOrder.length);
   return [
@@ -37,9 +42,15 @@ export function guideSources(root) {
     { source: "docs/making-ai-chat-your-own.md", page: "guides/making-ai-chat-your-own.html", name: "Making <ai-chat> your own", group: "Guides" },
     { source: "docs/creating-a-theme.md", page: "guides/creating-a-theme.html", name: "Creating your own theme", group: "Guides" },
     { source: "docs/connecting-a-real-model.md", page: "guides/connecting-a-real-model.html", name: "Connecting a real model", group: "Guides" },
+    { source: "docs/market-components.md", page: "guides/market-components.html", name: "Building a portfolio page", group: "Guides" },
     ...folders
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
-      .map((name) => ({ source: `packages/ui-components/src/${name}/README.md`, page: `guides/components/${name}.html`, name: `<${name}>`, group: "Components" })),
+      .map((name) => ({
+        source: `packages/ui-components/src/${name}/README.md`,
+        page: `guides/components/${name}.html`,
+        name: `<${name}>`,
+        group: name.startsWith("market-") ? "Market components" : "Components",
+      })),
   ];
 }
 
@@ -123,7 +134,7 @@ export function description(markdown) {
 
 /** The whole page around the rendered Markdown. */
 export function guidePage(entry, html, markdown, pages) {
-  const navigation = ["Guides", "Components"]
+  const navigation = ["Guides", "Components", "Market components"]
     .map((group) => {
       const items = pages
         .filter((page) => page.group === group)

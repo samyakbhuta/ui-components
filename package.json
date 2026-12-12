@@ -11,7 +11,7 @@
     "test": "vitest",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p packages/ui-components/types-test",
-    "build:package": "vite build --config packages/ui-components/vite.config.ts && tsc -p packages/ui-components/tsconfig.build.json && custom-elements-manifest analyze --globs \"packages/ui-components/src/ai-*/ai-*.ts\" --exclude \"**/*.test.ts\" --outdir packages/ui-components/dist && node packages/ui-components/scripts/finish-build.mjs"
+    "build:package": "vite build --config packages/ui-components/vite.config.ts && tsc -p packages/ui-components/tsconfig.build.json && custom-elements-manifest analyze --globs \"packages/ui-components/src/ai-*/ai-*.ts\" \"packages/ui-components/src/market-*/market-*.ts\" --exclude \"**/*.test.ts\" --outdir packages/ui-components/dist && node packages/ui-components/scripts/finish-build.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

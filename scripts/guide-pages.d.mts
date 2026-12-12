@@ -1,5 +1,5 @@
 /** One page: its Markdown, where its page goes, its name in the sidebar and its group. See guide-pages.mjs. */
-export type GuideEntry = { source: string; page: string; name: string; group: "Guides" | "Components" };
+export type GuideEntry = { source: string; page: string; name: string; group: "Guides" | "Components" | "Market components" };
 export function guideSources(root: string): GuideEntry[];
 export function slug(text: string): string;
 export function resolveLink(href: string, source: string, pages: GuideEntry[]): string;

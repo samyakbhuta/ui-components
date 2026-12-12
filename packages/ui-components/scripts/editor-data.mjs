@@ -54,7 +54,7 @@ function namedUnions(src) {
 function elementTypes(src) {
   const text = readFileSync(join(src, "elements.ts"), "utf8");
   const tags = new Map();
-  for (const [, tag, props, events] of text.matchAll(/^ {2}"(ai-[\w-]+)": \{ element: \w+; props: (\w+); events: (\w+|\{\}) \};$/gm)) {
+  for (const [, tag, props, events] of text.matchAll(/^ {2}"((?:ai|market)-[\w-]+)": \{ element: \w+; props: (\w+); events: (\w+|\{\}) \};$/gm)) {
     const body = text.match(new RegExp(`export interface ${props} \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? "";
     const types = new Map([...body.matchAll(/^\s+"?([\w-]+)"?\?: ([^;]+);/gm)].map(([, name, type]) => [name, type.trim()]));
     tags.set(tag, { types, events });
@@ -65,7 +65,7 @@ function elementTypes(src) {
 /** Each events type's members (name → detail type), from the component sources. */
 function eventTypes(src) {
   const events = new Map();
-  for (const folder of readdirSync(src).filter((name) => name.startsWith("ai-"))) {
+  for (const folder of readdirSync(src).filter((name) => /^(?:ai|market)-/.test(name))) {
     let text;
     try {
       text = readFileSync(join(src, folder, `${folder}.ts`), "utf8");
@@ -106,11 +106,11 @@ const kebab = (name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCas
 export function attributesOf(exports) {
   return Object.fromEntries(
     Object.entries(exports)
-      .filter(([name]) => /^Ai\w+Element$/.test(name))
+      .filter(([name]) => /^(?:Ai|Market)\w+Element$/.test(name))
       .map(([name, element]) => {
         const tag = name.replace(/Element$/, "").replace(/[A-Z]/g, (letter, index) => `${index ? "-" : ""}${letter.toLowerCase()}`);
         if (element?.observedAttributes) return [tag, element.observedAttributes];
-        const schema = exports[camel(tag.slice(3))]?.options ?? {};
+        const schema = exports[camel(tag.replace(/^(?:ai|market)-/, ""))]?.options ?? {};
         const read = Object.entries(schema).filter(([, kind]) => ["string", "number", "boolean", "list"].includes(kind) || typeof kind === "function");
         return [tag, read.map(([option]) => kebab(option))];
       }),
@@ -128,7 +128,7 @@ export function buildEditorData({ root, attributes, version }) {
   const eventsByType = eventTypes(src);
   const home = readFileSync(join(root, "..", "..", "index.html"), "utf8");
   const examples = new Map(
-    [...home.matchAll(/href="(\/experiments\/ai-composer\.html#[\w-]+)"><code>&lt;(ai-[\w-]+)&gt;<\/code>/g)].map(([, href, tag]) => [tag, `${site}${href}`]),
+    [...home.matchAll(/href="(\/experiments\/(?:ai-composer|market)\.html#[\w-]+)"><code>&lt;((?:ai|market)-[\w-]+)&gt;<\/code>/g)].map(([, href, tag]) => [tag, `${site}${href}`]),
   );
 
   const elements = [...types.keys()].map((tag) => {

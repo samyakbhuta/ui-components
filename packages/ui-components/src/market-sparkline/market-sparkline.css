@@ -1,0 +1,53 @@
+/*
+ * <market-sparkline> styles, in the `market-sparkline` layer so unlayered page rules win.
+ */
+@layer market-sparkline {
+  market-sparkline {
+    display: inline-block;
+    /* The line needs 3:1 against the page, in light and dark. */
+    --_market-up: var(--market-up, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_market-sparkline-width: var(--market-sparkline-width, 8rem);
+    --_market-sparkline-height: var(--market-sparkline-height, 2.5rem);
+    --_market-sparkline-stroke: var(--market-sparkline-stroke, 1.5px);
+    --_tone: var(--_market-muted);
+    width: var(--_market-sparkline-width);
+    height: var(--_market-sparkline-height);
+    vertical-align: middle;
+  }
+
+  market-sparkline[trend="up"] {
+    --_tone: var(--_market-up);
+  }
+
+  market-sparkline[trend="down"] {
+    --_tone: var(--_market-down);
+  }
+
+  market-sparkline svg {
+    display: block;
+    overflow: visible;
+    width: 100%;
+    height: 100%;
+  }
+
+  market-sparkline [data-part="line"] {
+    fill: none;
+    stroke: var(--_tone);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: var(--_market-sparkline-stroke);
+  }
+
+  market-sparkline [data-part="area"] {
+    fill: color-mix(in srgb, var(--_tone) 12%, transparent);
+    stroke: none;
+  }
+
+  market-sparkline [data-part="baseline"] {
+    stroke: var(--_market-muted);
+    stroke-dasharray: 3 3;
+    stroke-width: 1px;
+  }
+}

@@ -40,6 +40,11 @@ import type { AiSuggestionsElement, Suggestion, SuggestionsEvents, SuggestionsSt
 import type { AiThinkingElement, ThinkingEvents, ThinkingStatus, ThinkingStrings } from "./ai-thinking/ai-thinking.ts";
 import type { AiToolCallElement, ToolCallEvents, ToolCallStatus, ToolCallStrings } from "./ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement, TranscriptEvents, TranscriptStrings } from "./ai-transcript/ai-transcript.ts";
+import type { MarketPriceElement, PriceStrings } from "./market-price/market-price.ts";
+import type { MarketSparklineElement, SparklineStrings } from "./market-sparkline/market-sparkline.ts";
+import type { MarketRangeElement, RangeStrings } from "./market-range/market-range.ts";
+import type { Holding, HoldingAction, HoldingSort, HoldingsEvents, HoldingsStrings, MarketHoldingsElement } from "./market-holdings/market-holdings.ts";
+import type { MarketOrderElement, OrderDraft, OrderEvents, OrderStrings } from "./market-order/market-order.ts";
 
 /** A number written as an attribute, which frameworks may pass as a string. */
 type NumberAttribute = number | `${number}`;
@@ -308,6 +313,98 @@ export interface AiChatListProps {
   debug?: boolean;
 }
 
+/** A number, or numeric text as an attribute gives it. */
+type NumericProp = number | string | null;
+
+
+export interface MarketPriceProps {
+  symbol?: string;
+  name?: string;
+  price?: NumericProp;
+  previousClose?: NumericProp;
+  strings?: Partial<PriceStrings>;
+  /** An ISO 4217 code, `INR` by default. Empty for plain numbers, like an index's points. */
+  currency?: string;
+  /** How numbers are written, `en-IN` by default, which groups in lakhs and crores. */
+  locale?: string;
+  /** Digits after the decimal point, 2 by default. */
+  decimals?: NumberAttribute;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface MarketSparklineProps {
+  /** A list of prices, or the attribute's text, like `"10, 12.5, 11"`. */
+  values?: number[] | string;
+  previousClose?: NumericProp;
+  label?: string;
+  strings?: Partial<SparklineStrings>;
+  /** An ISO 4217 code, `INR` by default. Empty for plain numbers, like an index's points. */
+  currency?: string;
+  /** How numbers are written, `en-IN` by default, which groups in lakhs and crores. */
+  locale?: string;
+  /** Digits after the decimal point, 2 by default. */
+  decimals?: NumberAttribute;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface MarketRangeProps {
+  low?: NumericProp;
+  high?: NumericProp;
+  value?: NumericProp;
+  label?: string;
+  strings?: Partial<RangeStrings>;
+  /** An ISO 4217 code, `INR` by default. Empty for plain numbers, like an index's points. */
+  currency?: string;
+  /** How numbers are written, `en-IN` by default, which groups in lakhs and crores. */
+  locale?: string;
+  /** Digits after the decimal point, 2 by default. */
+  decimals?: NumberAttribute;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface MarketHoldingsProps {
+  holdings?: Holding[];
+  actions?: HoldingAction[];
+  caption?: string;
+  /** An object, or the attribute's words, like `"pnl descending"`. */
+  sort?: HoldingSort | string;
+  /** The sort it starts with, read once. */
+  defaultSort?: HoldingSort | string;
+  strings?: Partial<HoldingsStrings>;
+  /** An ISO 4217 code, `INR` by default. Empty for plain numbers, like an index's points. */
+  currency?: string;
+  /** How numbers are written, `en-IN` by default, which groups in lakhs and crores. */
+  locale?: string;
+  /** Digits after the decimal point, 2 by default. */
+  decimals?: NumberAttribute;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface MarketOrderProps {
+  symbol?: string;
+  lastPrice?: NumericProp;
+  lotSize?: NumberAttribute;
+  tickSize?: NumberAttribute;
+  maxQuantity?: NumberAttribute | null;
+  disabled?: boolean;
+  value?: Partial<OrderDraft>;
+  /** The draft it starts with, read once. */
+  defaultValue?: Partial<OrderDraft>;
+  strings?: Partial<Omit<OrderStrings, "errors">> & { errors?: Partial<OrderStrings["errors"]> };
+  /** An ISO 4217 code, `INR` by default. Empty for plain numbers, like an index's points. */
+  currency?: string;
+  /** How numbers are written, `en-IN` by default, which groups in lakhs and crores. */
+  locale?: string;
+  /** Digits after the decimal point, 2 by default. */
+  decimals?: NumberAttribute;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 /** Each tag's element class, props and events. */
 export interface CustomElements {
   "ai-composer": { element: AiComposerElement; props: AiComposerProps; events: ComposerEvents };
@@ -324,6 +421,11 @@ export interface CustomElements {
   "ai-notice": { element: AiNoticeElement; props: AiNoticeProps; events: NoticeEvents };
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
+  "market-price": { element: MarketPriceElement; props: MarketPriceProps; events: {} };
+  "market-sparkline": { element: MarketSparklineElement; props: MarketSparklineProps; events: {} };
+  "market-range": { element: MarketRangeElement; props: MarketRangeProps; events: {} };
+  "market-holdings": { element: MarketHoldingsElement; props: MarketHoldingsProps; events: HoldingsEvents };
+  "market-order": { element: MarketOrderElement; props: MarketOrderProps; events: OrderEvents };
 }
 
 export type CustomElementTag = keyof CustomElements;
