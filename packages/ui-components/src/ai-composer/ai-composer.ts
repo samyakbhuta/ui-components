@@ -13,6 +13,7 @@ import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
+import { createDropArea, resolveDropTarget } from "./drop.ts";
 import styles from "./ai-composer.css?inline";
 import {
   choiceOf,
@@ -67,6 +68,7 @@ export type {
   ComposerVoiceReason,
   SpeechRecognizer,
 } from "./composer.ts";
+export type { DropTarget } from "./drop.ts";
 
 /** What each event carries in `event.detail`: what it's about as `value`, and why and how. */
 type Detail<Value, Reason> = { value: Value; reason: Reason; source: ChangeSource; event?: Event };
@@ -131,6 +133,8 @@ export interface AiComposerElement extends HTMLElement {
   speechRecognizer: SpeechRecognizer | undefined;
   /** The same as the attributes. Each reads back undefined when unset, like ui-sdk's options. */
   attachments: boolean;
+  /** Where files can be dropped: `"box"`, `"page"`, or a CSS selector for an area around the box. */
+  dropTarget: string | undefined;
   /** `true`, `"hide"`, or `false` for off. Reads back as the attribute's words. */
   get voice(): string | undefined;
   set voice(value: boolean | "hide" | string | null | undefined);
@@ -684,6 +688,17 @@ function render(el: HTMLElement, instance: Instance) {
   };
 
   /** Keeps every part in line with the state. */
+  const dropArea = createDropArea({
+    composer: el,
+    enabled: () => {
+      const { attachments, disabled } = memory.instance.get();
+      return attachments && !disabled;
+    },
+    label: () => memory.instance.get().strings.dropHere,
+    icon: () => memory.instance.get().icons.file,
+    drop: (files) => void live().addFiles(files),
+  });
+
   const sync = () => {
     const state = instance.get();
     const key = buildKeyOf(state);
@@ -694,6 +709,8 @@ function render(el: HTMLElement, instance: Instance) {
     const field = textarea();
     if (!field) return;
     const s = state.strings;
+    // A wider area than the box takes dropped files, with `drop-target`.
+    dropArea.set(state.attachments ? resolveDropTarget(el, state.dropTarget) : null);
     live().setSpeechLang(el.closest("[lang]")?.getAttribute("lang") ?? null);
 
     // Name the group after the prompt, unless the page named it itself.
@@ -843,6 +860,7 @@ function render(el: HTMLElement, instance: Instance) {
   return () => {
     unsubscribe();
     adopt.disconnect();
+    dropArea.destroy();
     disconnect();
   };
 }

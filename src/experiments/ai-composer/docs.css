@@ -154,6 +154,20 @@ body:has(> .docs) {
   border-radius: 0.75rem;
 }
 
+/* The drop-target example: an area around a composer, which can take dropped files. */
+.drop-area {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: 1.5rem 1rem 1rem;
+  border: 1px dashed var(--ui-border, color-mix(in srgb, CanvasText 30%, Canvas));
+  border-radius: 0.75rem;
+}
+
+.drop-area ai-composer {
+  justify-self: stretch;
+}
+
 .event-log {
   min-height: 1.25rem;
   margin: 0.5rem 0;
@@ -387,9 +401,10 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-/* Playground segmented control, outside a composer */
+/* Segmented controls outside a composer: the playground's, and the drop-target example's */
 
-.playground [data-slot="segmented-control"] {
+.playground [data-slot="segmented-control"],
+.drop-area > [data-slot="segmented-control"] {
   position: relative;
   display: inline-flex;
   isolation: isolate;
@@ -398,21 +413,25 @@ kbd {
   background: color-mix(in srgb, CanvasText 8%, Canvas);
 }
 
-.playground [data-slot="segmented-control-item"] {
+.playground [data-slot="segmented-control-item"],
+.drop-area > ui-segmented-control > [data-slot="segmented-control-item"] {
   padding: 0.25rem 0.75rem;
   border-radius: 999px;
   cursor: default;
 }
 
-.playground [data-slot="segmented-control-item"][data-checked] {
+.playground [data-slot="segmented-control-item"][data-checked],
+.drop-area > ui-segmented-control > [data-slot="segmented-control-item"][data-checked] {
   font-weight: 600;
 }
 
-.playground [data-slot="segmented-control-item"]:focus-visible {
+.playground [data-slot="segmented-control-item"]:focus-visible,
+.drop-area > ui-segmented-control > [data-slot="segmented-control-item"]:focus-visible {
   outline: auto;
 }
 
-.playground [data-slot="segmented-control-indicator"] {
+.playground [data-slot="segmented-control-indicator"],
+.drop-area > ui-segmented-control > [data-slot="segmented-control-indicator"] {
   position: absolute;
   z-index: -1;
   top: var(--segmented-control-indicator-top);

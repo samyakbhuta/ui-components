@@ -330,6 +330,31 @@ composer.references = [{ type: "group", label: "Files", items: ["README.md", "pa
 </ai-composer>`,
   },
   {
+    id: "drop-target",
+    group: "Message box",
+    title: "Where files can be dropped",
+    intro:
+      "drop-target picks where dropped files are taken: the box (the default), an area around it named by a CSS selector, or the whole page. Drag a file over the page: the area shows Drop files to attach. In <ai-chat>, drop-target=\"chat\" does the same for the whole chat.",
+    html: `<div class="drop-area">
+  <ui-segmented-control aria-label="Drop files on" default-value="box">
+    <ui-segmented-control-indicator></ui-segmented-control-indicator>
+    <ui-segmented-control-item value="box">The box</ui-segmented-control-item>
+    <ui-segmented-control-item value=".drop-area">This area</ui-segmented-control-item>
+    <ui-segmented-control-item value="page">The whole page</ui-segmented-control-item>
+  </ui-segmented-control>
+  <ai-composer attachments drop-target="box"></ai-composer>
+</div>`,
+    script: `control.addEventListener("valuechange", (event) => {
+  composer.dropTarget = event.detail.value // "box", ".drop-area" or "page"
+})`,
+    setup: (root) => {
+      const composer = root.querySelector<HTMLElementTagNameMap["ai-composer"]>("ai-composer")!;
+      root.querySelector("ui-segmented-control")!.addEventListener("valuechange", (event) => {
+        composer.dropTarget = String((event as CustomEvent<{ value: string }>).detail.value);
+      });
+    },
+  },
+  {
     id: "search",
     group: "Message box",
     title: "@ search and options with descriptions",
@@ -808,8 +833,8 @@ notice.addEventListener("noticeaction", (event) => {
     group: "Whole chats",
     title: "<ai-chat>",
     intro:
-      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with + (or drop or paste one) and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
-    html: `<ai-chat class="sample-chat" floating style="height: 34rem">
+      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with +, by pasting, or by dropping it anywhere on the chat (drop-target='chat'), and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
+    html: `<ai-chat class="sample-chat" floating drop-target="chat" style="height: 34rem">
   <p slot="empty">Ask anything, attach a file, or try a suggestion.</p>
   <ai-composer attachments accept="image/*,application/pdf,text/*,.md,.csv,.json" max-files="5" max-size="10000000"></ai-composer>
 </ai-chat>`,

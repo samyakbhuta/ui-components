@@ -57,6 +57,24 @@ Every extra is opt-in. To leave a feature out, don't add its attribute or data.
 <ai-composer attachments voice default-mode="auto" default-model="sonnet-5.5" default-thinking="medium"></ai-composer>
 ```
 
+### Where files can be dropped
+
+With `attachments`, files dropped on the box are attached, and the box's border turns dashed while they're dragged over it. On a big page that's a small target, so `drop-target` can widen it:
+
+| `drop-target` | Files can be dropped |
+| --- | --- |
+| `box` (the default) | on the box |
+| a CSS selector, like `.panel` | anywhere on that element: the nearest match around the composer, else the first on the page |
+| `page` | anywhere on the page |
+
+```html
+<section class="panel">
+  <ai-composer attachments drop-target=".panel"></ai-composer>
+</section>
+```
+
+While files are dragged over a wider area, **Drop files to attach** shows over it, in the top layer, so it covers the whole area, the box included, and the area and the composer get `data-drop-active`. Dropped files go through the same `accept`, `max-files` and `max-size` checks as the Attach button. A drop on the box itself is still the box's, and when areas sit inside each other, like a chat's inside a page's, the innermost takes the drop. Dropping is for a mouse or a pen; keyboard users attach with the Attach button, which is always there. [`<ai-chat>`](../ai-chat/README.md)'s `drop-target="chat"` makes the whole chat the area.
+
 ```ts
 import { defaultModes, defaultModels, defaultThinkingLevels } from "@samyakbhuta/ui-components/ai-composer";
 
@@ -88,6 +106,7 @@ The composer has the `listening` attribute meanwhile, for your own styles.
 | `accept` | any file | The files to accept, like an `<input type="file">`'s `accept`: `image/*,.pdf`. |
 | `max-files` | no limit | The most files attached at once. |
 | `max-size` | no limit | The largest file, in bytes. |
+| `drop-target` | `box` | Where files can be dropped: `box`, the box itself; `page`, anywhere on the page; or a CSS selector for an area around the box, like `.panel`, where its nearest match around the composer wins, else the first on the page. See [Where files can be dropped](#where-files-can-be-dropped). |
 | `voice` | off | Turns on voice input. `voice="hide"` leaves the button out where speech isn't supported, instead of greying it out. |
 | `voice-lang` | the nearest `lang`, then the browser's language | The language people speak in, like `fr-FR`. |
 | `listening` | set by the element | Present while voice input listens. Style it, don't set it. |
@@ -115,11 +134,12 @@ Every attribute can change at any time, and what people have typed, attached and
 | `commands` | `ComposerCommands` | `/` commands, as [Trigger Menu data](../../../../node_modules/@ui-sdk/web/docs/components/trigger-menu.md#triggers-as-data). Commands can ask for `arguments` and send at once with `after: "submit"`. |
 | `references` | `ComposerReferences` | `@` references: a list (strings, `{ value, label }` objects or groups), or a search function `(query, { signal }) => items`. |
 | `strings` | `Partial<ComposerStrings>` | Words to replace. See [Translation](#translation). |
-| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop`, `chevron`, `file` (on an attachment that isn't an image) and `remove` (an attachment's ×). |
+| `icons` | `Partial<ComposerIcons>` | SVG markup for `attach`, `voice`, `send`, `stop`, `chevron`, `file` (on an attachment that isn't an image, and over a `drop-target` area) and `remove` (an attachment's ×). |
 | `speechRecognizer` | `SpeechRecognizer` | The speech engine. Defaults to the browser's own; see [Recipes](#use-a-cloud-speech-service). |
 | `value` | `string` | The prompt's text. Setting it fires nothing. |
 | `mode`, `model`, `thinking` | `string \| undefined` | The chosen values, or `undefined` while that control is off. Setting one shows it and fires nothing. |
 | `attachments`, `busy`, `disabled`, `history` | `boolean` | The same as the attributes. |
+| `dropTarget` | `string` | The same as `drop-target`: `"box"`, `"page"` or a CSS selector. |
 | `voice` | `boolean \| "hide"` | The same as the attribute. `false` turns it off. Reads back as the attribute's words. |
 | `quoteStyle` | `"card" \| "markdown"` | The same as `quote-style`. |
 | `quotes` | `ComposerQuote[]` | The quote cards, in order, as `{ text, from?, id?, source?, at? }`. Set `value` first and then `quotes`, and quotes with `at` go back between the words. `source` says which card the words came from, like "Plan: Surprise party", and shows above them. Set it to restore them, or `[]` to clear them. |
@@ -227,6 +247,7 @@ Set its custom properties on `ai-composer` itself, or once on an element around 
 | `--ai-composer-recording` | red, `#c62828` in light and `#ff7a70` in dark: the mic button, the box's border and "Listening…" while voice input listens |
 | `--ai-composer-recording-text` | the Stop icon on it, at 4.5:1 or more |
 | `--ai-composer-attachment-size` | `3.5rem`: how tall each attachment is, and how wide an image's thumbnail |
+| `--ai-composer-drop-radius` | `1rem`: the corners of **Drop files to attach**, over a `drop-target` area |
 
 ```css
 .branded {
@@ -236,7 +257,7 @@ Set its custom properties on `ai-composer` itself, or once on an element around 
 }
 ```
 
-For anything else, target the parts by `data-part`: `card`, `attachments` (the row of files, which scrolls sideways), `attachment` (with `data-kind="image"` or `"file"`), `attachment-thumb`, `attachment-preview` (an image's `img`), `attachment-icon` and `attachment-type` (the file icon and its type, like PDF), `attachment-text`, `attachment-name`, `attachment-size`, `attachment-remove`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `options` (the menu that holds them when narrow), `options-trigger`, `options-summary`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
+For anything else, target the parts by `data-part`: `card`, `attachments` (the row of files, which scrolls sideways), `attachment` (with `data-kind="image"` or `"file"`), `attachment-thumb`, `attachment-preview` (an image's `img`), `attachment-icon` and `attachment-type` (the file icon and its type, like PDF), `attachment-text`, `attachment-name`, `attachment-size`, `attachment-remove`, `drop-overlay` (**Drop files to attach**, over a `drop-target` area, with `data-page` over the page), `drop-icon`, `drop-label`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `options` (the menu that holds them when narrow), `options-trigger`, `options-summary`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
 
 The composer is a size container: below `34rem` wide it hides the hint and the "Model" prefix. Below `42rem`, when it offers two or more of Mode, Model and Thinking, they fold into one **Options** button that shows what's chosen ("Auto · Sonnet 5.5 · Medium") and opens a menu with a group for each, so the bar keeps to one row and Send stays beside the prompt. The button is named "Options: Auto, Sonnet 5.5, Medium". Choices made there fire the same `modechange`, `modelchange` and `thinkingchange`, and can be cancelled the same way. It lays out right to left under `dir="rtl"`.
 
@@ -276,6 +297,7 @@ composer.strings = {
 | `pastedAsFile`, `pastedFileName` | `Long paste added as an attachment`, `Pasted text.txt` |
 | `fileSize(bytes)` | `11 B`, `56 KB`, `3.2 MB`: an attachment's size, under its name |
 | `removeFile(name)` | `Remove sunset.png`: an attachment's × button |
+| `dropHere` | `Drop files to attach`: shown over a `drop-target` area while files are dragged over it |
 | `counter(length, max)` | `3,500 / 4,000` |
 | `limitReached` | `Character limit reached` |
 | `quotes` | `Quoted`: the name of the list of quote cards |

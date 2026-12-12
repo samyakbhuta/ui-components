@@ -100,6 +100,8 @@ export type ComposerStrings = {
   fileSize: (bytes: number) => string;
   /** An attachment's remove button. */
   removeFile: (name: string) => string;
+  /** Shown over the drop area while files are dragged over it, with `drop-target`. */
+  dropHere: string;
   counter: (length: number, max: number) => string;
   limitReached: string;
   /** The list of quote cards. */
@@ -159,6 +161,7 @@ export const defaultStrings: ComposerStrings = {
   fileSize: (bytes) =>
     bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`,
   removeFile: (name) => `Remove ${name}`,
+  dropHere: "Drop files to attach",
   pastedFileName: "Pasted text.txt",
   counter: (length, max) => `${length.toLocaleString()} / ${max.toLocaleString()}`,
   limitReached: "Character limit reached",
@@ -320,6 +323,12 @@ export type ComposerOptions = {
   accept?: string;
   maxFiles?: number;
   maxSize?: number;
+  /**
+   * Where files can be dropped: `"box"` (the default), `"page"` for anywhere on the page, or a CSS
+   * selector for an area around the box, like `"ai-chat"`. Its nearest match around the composer
+   * wins, else the first on the page.
+   */
+  dropTarget?: string;
   /** Turns on voice input. "hide" leaves the button out where speech isn't supported. */
   voice?: string | boolean;
   voiceLang?: string;
@@ -397,6 +406,7 @@ const shown = (options: ComposerOptions) => {
     accept: words(options.accept),
     maxFiles: count(options.maxFiles),
     maxSize: count(options.maxSize),
+    dropTarget: words(options.dropTarget) || "box",
     voice: voiceOf(options.voice),
     voiceLang: words(options.voiceLang) ?? "",
     label: words(options.label) || strings.prompt,
@@ -497,6 +507,7 @@ export const composer = definePrimitive({
     accept: "string",
     maxFiles: "number",
     maxSize: "number",
+    dropTarget: "string",
     voice: "string",
     voiceLang: "string",
     label: "string",

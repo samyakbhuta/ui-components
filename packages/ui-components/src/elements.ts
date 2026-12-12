@@ -16,6 +16,7 @@ import type {
   ComposerQuote,
   ComposerReferences,
   ComposerStrings,
+  DropTarget,
   SpeechRecognizer,
 } from "./ai-composer/ai-composer.ts";
 import type {
@@ -65,6 +66,8 @@ export interface AiComposerProps {
   pasteAsFile?: boolean | number;
   maxFiles?: NumberAttribute;
   maxSize?: NumberAttribute;
+  /** Where files can be dropped: the box, the whole page, or a CSS selector for an area around the box. */
+  dropTarget?: DropTarget;
   voiceLang?: string;
   submitOn?: "enter" | "mod-enter";
   maxLength?: NumberAttribute;
@@ -293,6 +296,8 @@ export interface AiChatProps {
   strings?: Partial<ChatStrings>;
   /** The message box floats over the conversation, which scrolls on under it. */
   floating?: boolean;
+  /** Where files can be dropped, when the message box takes attachments: the box, the whole chat, or the whole page. */
+  dropTarget?: "box" | "chat" | "page";
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
 }

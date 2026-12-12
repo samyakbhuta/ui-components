@@ -255,6 +255,59 @@
     outline-offset: 1px;
   }
 
+  /* With drop-target, over the area that takes dropped files while they're dragged over it. It
+     sits in the top layer, as a popover, so it covers the whole chat or page, the box included. */
+
+  ai-composer [data-part="drop-overlay"] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 1rem;
+    border: 2px dashed var(--_ai-composer-accent);
+    border-radius: var(--ai-composer-drop-radius, 1rem);
+    background: color-mix(in srgb, var(--_ai-composer-background) 85%, transparent);
+    backdrop-filter: blur(3px);
+    color: var(--_ai-composer-color);
+    font: var(--_ai-composer-font);
+    font-size: 1rem;
+    font-weight: 600;
+    pointer-events: none;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  ai-composer [data-part="drop-overlay"]:popover-open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  ai-composer [data-part="drop-overlay"][data-page] {
+    inset: 0.75rem;
+    width: auto;
+    height: auto;
+  }
+
+  ai-composer [data-part="drop-icon"] svg {
+    width: 2rem;
+    height: 2rem;
+    stroke-width: 1.5;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ai-composer [data-part="drop-overlay"]:popover-open {
+      animation: ai-composer-drop-in 120ms ease-out;
+    }
+  }
+
+  @keyframes ai-composer-drop-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* Quotes: words from the conversation, above the text, a few lines each. */
 
   ai-composer [data-part="quotes"] {

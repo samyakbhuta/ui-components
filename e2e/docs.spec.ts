@@ -243,3 +243,64 @@ test("each example's code has a Copy button", async ({ page, context }) => {
   await section.getByRole("button", { name: "Copy code" }).first().click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<ai-approval");
 });
+
+/** Drags a file over `target` and drops it, as the browser would, with a real DataTransfer. */
+async function dropFile(target: import("@playwright/test").Locator, name: string, { drop = true } = {}) {
+  const dataTransfer = await target.page().evaluateHandle((name) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["hello"], name, { type: "text/plain" }));
+    return transfer;
+  }, name);
+  await target.dispatchEvent("dragenter", { dataTransfer });
+  await target.dispatchEvent("dragover", { dataTransfer });
+  if (drop) await target.dispatchEvent("drop", { dataTransfer });
+}
+
+type WithFiles = HTMLElement & { api: { getFiles(): File[] } };
+const attached = (composer: import("@playwright/test").Locator) => composer.evaluate((element) => (element as WithFiles).api.getFiles().map((file) => file.name));
+
+test("drop-target takes files on the box, an area around it, or the whole page, and an inner area wins @theme", async ({ page }) => {
+  const section = example(page, "drop-target");
+  const composer = section.locator("ai-composer");
+  const area = section.locator(".drop-area");
+
+  // The box, by default: a drop beside it isn't taken, and one on it is.
+  await dropFile(area.getByRole("radiogroup", { name: "Drop files on" }), "beside.txt");
+  await dropFile(composer.locator("[data-part='card']"), "box.txt");
+  await expect.poll(() => attached(composer)).toEqual(["box.txt"]);
+
+  // This area: dragging over it says to drop, and a drop anywhere on it is taken.
+  await area.getByRole("radio", { name: "This area" }).click();
+  await dropFile(area.getByRole("radiogroup", { name: "Drop files on" }), "area.txt", { drop: false });
+  const overlay = composer.locator("[data-part='drop-overlay']");
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveText("Drop files to attach");
+  await expect(area).toHaveAttribute("data-drop-active", "");
+  await area.getByRole("radiogroup", { name: "Drop files on" }).dispatchEvent("drop", {
+    dataTransfer: await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["hello"], "area.txt", { type: "text/plain" }));
+      return transfer;
+    }),
+  });
+  await expect(overlay).toBeHidden();
+  await expect.poll(() => attached(composer)).toEqual(["box.txt", "area.txt"]);
+  await dropFile(section.locator("h2"), "outside.txt");
+
+  // The whole page, but the chat's own area, inside it, takes what's dropped on the chat.
+  await area.getByRole("radio", { name: "The whole page" }).click();
+  await dropFile(example(page, "search").locator("h2"), "page.txt");
+  const chat = page.locator(".sample-chat");
+  await dropFile(chat.locator("ai-transcript"), "chat.txt", { drop: false });
+  await expect(chat).toHaveAttribute("data-drop-active", "");
+  await expect(page.locator("html")).not.toHaveAttribute("data-drop-active", "");
+  await chat.locator("ai-transcript").dispatchEvent("drop", {
+    dataTransfer: await page.evaluateHandle(() => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(["hello"], "chat.txt", { type: "text/plain" }));
+      return transfer;
+    }),
+  });
+  await expect.poll(() => attached(composer)).toEqual(["box.txt", "area.txt", "page.txt"]);
+  await expect.poll(() => attached(chat.locator("ai-composer"))).toEqual(["chat.txt"]);
+});

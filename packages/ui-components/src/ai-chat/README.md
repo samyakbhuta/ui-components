@@ -102,6 +102,7 @@ chat.model = async function* () {
 | Attribute | Default | What it does |
 | --- | --- | --- |
 | `actions` | `copy retry` | The actions each reply offers, from `copy`, `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
+| `drop-target` | unset | Where files can be dropped, when the message box takes attachments: `box`, `chat` (anywhere on the chat) or `page` (anywhere on the page). Unset leaves it to the message box's own `drop-target`. See [Attachments](#attachments). |
 | `floating` | off | The message box floats over the bottom of the conversation, which scrolls on under it and shows around the box, as in many phone chat apps. The chat measures the box, so the last message always scrolls clear of it. See [A floating message box](#a-floating-message-box). |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
@@ -137,6 +138,7 @@ The themes float the box for every chat, with or without the attribute.
 | `alwaysAllowed` | `string[]` | Tools chosen with Always allow. |
 | `actions` | `string` | The same as the attribute. |
 | `floating` | `boolean` | The same as the attribute. |
+| `dropTarget` | `"box" \| "chat" \| "page"` | The same as `drop-target`. |
 | `strings` | `Partial<ChatStrings>` | Words to replace; see below. |
 | `busy` | `boolean` (read-only) | `true` while a reply comes in. |
 | `waiting` | `boolean` (read-only) | `true` while a question, an approval or a plan waits. |
@@ -295,10 +297,10 @@ Attachments are kept as they were sent: `File` objects, which don't survive `JSO
 
 ## Attachments
 
-Turn on the composer's attachments, and people can attach files with **+**, by dropping them on the box, or by pasting them. They show in the box before sending, as thumbnails for images and cards with the type and size for other files, each with a × to remove it. Once sent, they show above the message, and an image opens full size when pressed.
+Turn on the composer's attachments, and people can attach files with **+**, by dropping them on the box, or by pasting them. They show in the box before sending, as thumbnails for images and cards with the type and size for other files, each with a × to remove it. `drop-target` picks where files can be dropped: on the box (`box`, the default), anywhere on the chat (`chat`), or anywhere on the page (`page`). While files are dragged over the chat or the page, **Drop files to attach** shows over it. Once sent, they show above the message, and an image opens full size when pressed.
 
 ```html
-<ai-chat>
+<ai-chat drop-target="chat">
   <ai-composer attachments accept="image/*,application/pdf,text/*" max-files="5" max-size="5000000"></ai-composer>
 </ai-chat>
 ```

@@ -250,3 +250,21 @@ test("the front page describes itself for search engines", async ({ page }) => {
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
 });
+
+test("files dropped anywhere on the front page's chat are attached", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  const dataTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["Milk"], "list.txt", { type: "text/plain" }));
+    return transfer;
+  });
+  const target = chat.locator(".home-chat-empty");
+  await target.dispatchEvent("dragenter", { dataTransfer });
+  await target.dispatchEvent("dragover", { dataTransfer });
+  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeVisible();
+  await target.dispatchEvent("drop", { dataTransfer });
+  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeHidden();
+  await expect(chat.locator("ai-composer [data-part='attachment']")).toHaveCount(1);
+  await expect(chat.locator("ai-composer [data-part='attachment']")).toContainText("list.txt");
+});
