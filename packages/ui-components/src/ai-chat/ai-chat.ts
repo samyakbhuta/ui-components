@@ -46,6 +46,8 @@ import styles from "./ai-chat.css?inline";
 export { chat, defaultChatStrings } from "./chat.ts";
 export type { ChatAnswerReason, ChatAnswerValue, ChatOptions, ChatPressReason, ChatSendReason } from "./chat.ts";
 export { createChatRunner } from "./runner.ts";
+export { attachmentKind, attachmentType, readAttachment, storeAttachment } from "./attachments.ts";
+export type { AttachmentData, AttachmentKind } from "./attachments.ts";
 export type { ChatRunnerOptions } from "./runner.ts";
 export type * from "./types.ts";
 

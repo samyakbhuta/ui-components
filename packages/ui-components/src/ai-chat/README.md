@@ -291,7 +291,56 @@ Each `ChatMessage` is `{ role, text, createdAt }`, plus what the reply held:
 - while a reply streams in, `streaming: true`, `thinking.done: false` and `running: true` on a tool still running. A finished conversation has none of them;
 - a `question` with its `answer`, a set of `questions` with its `answers`, an `approval` with its `decision`, or a `plan` with its `decision`.
 
-Attachments are kept as they were sent. `File` objects don't survive `JSON.stringify`, so store what you need, like each file's name, before saving.
+Attachments are kept as they were sent: `File` objects, which don't survive `JSON.stringify`. See [Attachments](#attachments) for saving them.
+
+## Attachments
+
+Turn on the composer's attachments, and people can attach files with **+**, by dropping them on the box, or by pasting them. They show in the box before sending, as thumbnails for images and cards with the type and size for other files, each with a × to remove it. Once sent, they show above the message, and an image opens full size when pressed.
+
+```html
+<ai-chat>
+  <ai-composer attachments accept="image/*,application/pdf,text/*" max-files="5" max-size="5000000"></ai-composer>
+</ai-chat>
+```
+
+The model gets them twice: as `prompt.files`, the `File` objects just sent, and in `messages`, as each message's `attachments`, so earlier files can go with each request. `readAttachment(attachment)` reads one for an API: it resolves to `{ name, type, size, data, url, text? }`, with the bytes as base64 in `data`, a `data:` address in `url`, and the contents in `text` for a text file. `attachmentKind(attachment)` says whether it's an `"image"` a model can see (PNG, JPEG, GIF or WebP), a `"pdf"`, `"text"` or another `"file"`.
+
+```ts
+import { attachmentKind, readAttachment } from "@samyakbhuta/ui-components/ai-chat";
+
+// Anthropic's content blocks for a message of yours: images and PDFs as themselves, text as text.
+async function content(message: ChatMessage) {
+  const blocks = [];
+  for (const attachment of message.attachments ?? []) {
+    const file = await readAttachment(attachment);
+    if (!file) continue; // saved by name only
+    const kind = attachmentKind(attachment);
+    if (kind === "image") blocks.push({ type: "image", source: { type: "base64", media_type: file.type, data: file.data } });
+    else if (kind === "pdf") blocks.push({ type: "document", source: { type: "base64", media_type: file.type, data: file.data } });
+    else if (file.text !== undefined) blocks.push({ type: "text", text: `<file name="${file.name}">\n${file.text}\n</file>` });
+  }
+  return [...blocks, { type: "text", text: message.text }];
+}
+```
+
+[Connecting a real model](https://github.com/samyakbhuta/ui-components/blob/main/docs/connecting-a-real-model.md#images-and-files) does the same for Anthropic's API and OpenAI-compatible ones.
+
+To save a chat with its files, turn each into plain data first with `storeAttachment(attachment, { maxSize })`: `{ name, type, size, url }`, with the file as a `data:` address when it's at most `maxSize` bytes (1 MB by default). A bigger file keeps its name, type and size, so it still shows in the message, without its contents. `readAttachment()` reads a stored one back from its `url`.
+
+```ts
+import { storeAttachment } from "@samyakbhuta/ui-components/ai-chat";
+
+chat.addEventListener("chatchange", async (event) => {
+  const messages = await Promise.all(
+    event.detail.value.map(async (message) =>
+      message.attachments ? { ...message, attachments: await Promise.all(message.attachments.map((file) => storeAttachment(file))) } : message,
+    ),
+  );
+  localStorage.setItem("chat", JSON.stringify(messages));
+});
+```
+
+`localStorage` holds about 5 MB per site, so keep `maxSize` small there, or store files in IndexedDB or on your server and save their addresses as `url`.
 
 ## Setting it up in markup
 

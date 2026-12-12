@@ -138,6 +138,37 @@ test("before a key, the chat at the top runs on recorded replies, with a questio
   expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
 });
 
+// A 1 × 1 PNG, which the browser can decode.
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("before a key, attached files show in the box, can be removed, go with the message, and the recorded reply reads them @theme", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  await chat.locator("ai-composer input[type='file']").setInputFiles([
+    { name: "dot.png", mimeType: "image/png", buffer: png },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Milk, eggs\nBread") },
+    { name: "old.txt", mimeType: "text/plain", buffer: Buffer.from("gone") },
+  ]);
+  const tray = chat.locator("ai-composer [data-part='attachments']");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(3);
+  await expect(tray.locator("[data-kind='image'] img")).toBeVisible();
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("TXT");
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("16 B");
+
+  await chat.getByRole("button", { name: "Remove old.txt" }).click();
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(2);
+
+  await chat.getByRole("textbox", { name: "Prompt" }).fill("What are these?");
+  await chat.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  const sent = chat.locator("ai-message[from='user']").last();
+  await expect(sent.getByRole("button", { name: /dot\.png/ })).toBeVisible();
+  await expect(sent).toContainText("notes.txt");
+  const reply = chat.locator("ai-message[from='assistant']").last();
+  await expect(reply).toContainText("dot.png: a 1 × 1 PNG image");
+  await expect(reply).toContainText("notes.txt: 2 lines and 3 words, starting “Milk, eggs”");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(0);
+});
+
 test("a visitor's OpenRouter key makes the chat live, stays in the browser, and Forget key removes it", async ({ page, pageErrors }) => {
   const sent = await fakeOpenRouter(page);
   await page.goto("/");

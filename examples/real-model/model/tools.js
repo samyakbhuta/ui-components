@@ -37,9 +37,50 @@ export async function errorText(response) {
   }
 }
 
-/** The conversation as text, from your first message: each message of yours and each reply, without failed replies. */
-export function textHistory(messages) {
-  const sent = messages.filter((message) => message.text && !message.error);
+/**
+ * The conversation to send, from your first message: each message of yours and each reply,
+ * without failed replies. A message of yours with attachments goes through `withFiles(text, files)`,
+ * which turns it into the API's content, from the files `readFile()` read.
+ */
+export async function history(messages, withFiles) {
+  const sent = messages.filter((message) => (message.text || message.attachments?.length) && !message.error);
   const first = sent.findIndex((message) => message.role === "user");
-  return sent.slice(Math.max(first, 0)).map((message) => ({ role: message.role, content: message.text }));
+  return Promise.all(
+    sent.slice(Math.max(first, 0)).map(async ({ role, text, attachments }) => {
+      if (role !== "user" || !attachments?.length) return { role, content: text };
+      const files = await Promise.all(attachments.map(readFile));
+      return { role, content: withFiles(text, files) };
+    }),
+  );
+}
+
+/** File types models read as text. */
+const textTypes = /^text\/|[/+](json|xml|yaml|javascript)$|\.(md|csv|txt|json|ya?ml|xml|html|css|js|ts)$/i;
+
+/**
+ * Reads an attachment: a `File` the message box sent, or a saved one with a `url`. It gives back
+ * `{ name, type, data }`, with the bytes as base64 in `data`, and `text` for a text file. One saved
+ * by name only has no `data`.
+ */
+export async function readFile(attachment) {
+  const { name } = attachment;
+  const blob = attachment instanceof Blob ? attachment : attachment.url ? await (await fetch(attachment.url)).blob() : null;
+  const type = attachment.type || blob?.type || "application/octet-stream";
+  if (!blob) return { name, type };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  const file = { name, type, data: btoa(binary) };
+  if (textTypes.test(type) || textTypes.test(name)) file.text = new TextDecoder().decode(bytes);
+  return file;
+}
+
+/** Images every API here can see. */
+export const isImage = (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type);
+
+/** A file the model can't see as an image or a document, as text: its contents, or a note that it was attached. */
+export function fileAsText(file) {
+  if (file.text !== undefined) return `<file name="${file.name}">\n${file.text}\n</file>`;
+  if (!file.data) return `(${file.name} was attached, but it wasn't kept.)`;
+  return `(${file.name} was attached, but this model can't read ${file.type} files.)`;
 }

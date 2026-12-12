@@ -723,6 +723,42 @@ test("image attachments show a thumbnail that is freed when removed", async () =
   }
 });
 
+test("each attachment shows its kind, type and size, and a named remove button with a tooltip", async () => {
+  const create = vi.fn(() => "blob:thumbnail");
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+  try {
+    const { composer } = await mount("<ai-composer attachments></ai-composer>");
+    composer.strings = { fileSize: (bytes) => `${bytes} octets`, removeFile: (name) => `Retirer ${name}` };
+    composer.api.addFiles([
+      new File(["png"], "chart.png", { type: "image/png" }),
+      new File(["%PDF".repeat(600)], "report.pdf", { type: "application/pdf" }),
+      new File(["{}"], "data", { type: "application/json" }),
+    ]);
+    await settle();
+    const items = [...composer.querySelectorAll<HTMLElement>("[data-part='attachment']")];
+    expect(items.map((item) => item.dataset.kind)).toEqual(["image", "file", "file"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-type']")!.textContent)).toEqual(["PNG", "PDF", "JSON"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-size']")!.textContent)).toEqual(["3 octets", "2400 octets", "2 octets"]);
+    const remove = items[1].querySelector("[data-part='attachment-remove']")!;
+    expect(remove.getAttribute("aria-label")).toBe("Retirer report.pdf");
+    expect(remove.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Retirer report.pdf");
+
+    (remove as HTMLButtonElement).click();
+    await settle();
+    expect(composer.api.getFiles().map((file) => file.name)).toEqual(["chart.png", "data"]);
+  } finally {
+    Object.assign(URL, { createObjectURL: undefined, revokeObjectURL: undefined });
+  }
+});
+
+test("the default size reads in B, KB and MB", async () => {
+  const { composer } = await mount("<ai-composer attachments></ai-composer>");
+  composer.api.addFiles([new File(["x".repeat(2048)], "a.txt"), new File(["x".repeat(3 * 1024 * 1024)], "b.txt"), new File(["x"], "c.txt")]);
+  await settle();
+  const sizes = [...composer.querySelectorAll("[data-part='attachment-size']")].map((size) => size.textContent);
+  expect(sizes).toEqual(["2 KB", "3.0 MB", "1 B"]);
+});
+
 test("a counter shows near max-length and says when the limit is reached", async () => {
   const user = userEvent.setup();
   const { composer, prompt } = await mount('<ai-composer max-length="10"></ai-composer>');

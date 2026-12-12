@@ -96,6 +96,10 @@ export type ComposerStrings = {
   fileRejected: (file: File, reason: string, limits: { maxFiles?: number; maxSize?: number }) => string;
   pastedAsFile: string;
   pastedFileName: string;
+  /** An attachment's size, under its name. */
+  fileSize: (bytes: number) => string;
+  /** An attachment's remove button. */
+  removeFile: (name: string) => string;
   counter: (length: number, max: number) => string;
   limitReached: string;
   /** The list of quote cards. */
@@ -152,6 +156,9 @@ export const defaultStrings: ComposerStrings = {
     return `${file.name} wasn't attached: ${why}.`;
   },
   pastedAsFile: "Long paste added as an attachment",
+  fileSize: (bytes) =>
+    bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`,
+  removeFile: (name) => `Remove ${name}`,
   pastedFileName: "Pasted text.txt",
   counter: (length, max) => `${length.toLocaleString()} / ${max.toLocaleString()}`,
   limitReached: "Character limit reached",
@@ -162,7 +169,7 @@ export const defaultStrings: ComposerStrings = {
 };
 
 /** SVG markup for each icon. Icons are decorative: buttons are named by `strings`. */
-export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string };
+export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string; file: string; remove: string };
 
 const icon = (paths: string) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
@@ -173,6 +180,8 @@ export const defaultIcons: ComposerIcons = {
   send: icon('<path d="M12 19V5M5 12l7-7 7 7"/>'),
   stop: icon('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>'),
   chevron: icon('<path d="m6 9 6 6 6-6"/>'),
+  file: icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>'),
+  remove: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
 };
 
 export const defaultModes: ComposerOption[] = [

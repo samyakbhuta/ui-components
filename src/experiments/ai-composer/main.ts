@@ -17,6 +17,7 @@ import "@samyakbhuta/ui-components/ai-plan";
 import "@samyakbhuta/ui-components/ai-notice";
 import type { NoticeAction } from "@samyakbhuta/ui-components/ai-notice";
 import "@samyakbhuta/ui-components/ai-chat";
+import { describeAttachments } from "../../attachment-demo.ts";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
 import "@samyakbhuta/ui-components/ai-transcript";
 import "@samyakbhuta/ui-components/ai-chat-list";
@@ -187,7 +188,12 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
       yield word;
     }
   };
-  const asked = [...messages].reverse().find((message) => message.role === "user")?.text ?? "";
+  const last = [...messages].reverse().find((message) => message.role === "user");
+  const asked = last?.text ?? "";
+  if (last?.attachments?.length) {
+    yield* stream(await describeAttachments(last.attachments));
+    return;
+  }
   if (/trip/i.test(asked)) {
     yield* stream("Happy to help. First, a question. ");
     const city = yield { type: "question", question: "Which city should the trip start in?", options: ["Paris", "Rome", "Lisbon"], other: true, skippable: true };
@@ -802,13 +808,15 @@ notice.addEventListener("noticeaction", (event) => {
     group: "Whole chats",
     title: "<ai-chat>",
     intro:
-      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
+      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with + (or drop or paste one) and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
     html: `<ai-chat class="sample-chat" floating style="height: 34rem">
-  <p slot="empty">Ask anything, or try a suggestion.</p>
+  <p slot="empty">Ask anything, attach a file, or try a suggestion.</p>
+  <ai-composer attachments accept="image/*,application/pdf,text/*,.md,.csv,.json" max-files="5" max-size="10000000"></ai-composer>
 </ai-chat>`,
     script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Show me the usage limit"]
-chat.model = async function* ({ messages, signal }) {
+chat.model = async function* ({ messages, prompt, signal }) {
   yield { type: "model", name: "Pretend 1.0" } // shown beside each reply's time
+  const file = await readAttachment(prompt.files[0]) // { name, type, size, data (base64), url, text? }
   yield { type: "thinking", text: "Looking it up." }
   yield { type: "tool", id: "1", name: "web_search", input: { query } }
   yield { type: "tool-result", id: "1", summary: "Searched the web" }
