@@ -896,3 +896,34 @@ test("floating marks the chat, so its stylesheet floats the box over the convers
   await settle();
   expect(chat.hasAttribute("data-floating")).toBe(false);
 });
+
+test("drop-target hands the composer where files can be dropped: the chat, the page or the box, and unset leaves its own", async () => {
+  const { chat } = await mount('<ai-chat><ai-composer attachments drop-target=".panel"></ai-composer></ai-chat>');
+  expect(chat.composer.dropTarget).toBe(".panel");
+  chat.setAttribute("drop-target", "chat");
+  await settle();
+  expect(chat.dropTarget).toBe("chat");
+  expect(chat.composer.dropTarget).toBe("ai-chat");
+
+  // Files dragged over the chat show the overlay over it, and dropped ones are attached.
+  const transcript = chat.querySelector("ai-transcript")!;
+  const drag = (type: string, files: File[] = []) => {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files } });
+    transcript.dispatchEvent(event);
+  };
+  drag("dragenter");
+  drag("dragover");
+  expect(chat.hasAttribute("data-drop-active")).toBe(true);
+  drag("drop", [new File(["a"], "a.txt")]);
+  await settle();
+  expect(chat.hasAttribute("data-drop-active")).toBe(false);
+  expect(chat.composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);
+
+  chat.dropTarget = "page";
+  await settle();
+  expect(chat.composer.dropTarget).toBe("page");
+  chat.dropTarget = undefined;
+  await settle();
+  expect(chat.composer.dropTarget).toBeUndefined();
+});

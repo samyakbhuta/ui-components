@@ -70,6 +70,8 @@ export type ChatOptions = {
   alwaysAllowed?: string[];
   /** The message box floats over the conversation, which scrolls on under it. */
   floating?: boolean;
+  /** Where files can be dropped, when the message box takes attachments: `"box"`, `"chat"` or `"page"`. Unset leaves it to the message box. */
+  dropTarget?: string;
   /** The conversation changed and is worth saving. */
   onMessagesChange?: (value: ChatMessage[], details: ChangeDetails<ChatChangeReason>) => void;
   /** A prompt is about to be sent. `details.cancel()` keeps it from the runner. */
@@ -137,6 +139,7 @@ const shown = (options: ChatOptions) => ({
   actions: actionsOf(options.actions),
   strings: { ...defaultChatStrings, ...options.strings } as ChatStrings,
   floating: Boolean(options.floating),
+  dropTarget: (["box", "chat", "page"] as const).find((target) => target === options.dropTarget),
 });
 
 /**
@@ -157,6 +160,7 @@ export const chat = definePrimitive({
     strings: "value",
     alwaysAllowed: "value",
     floating: "boolean",
+    dropTarget: "string",
     onMessagesChange: "callback",
     onSend: "callback",
     onAnswer: "callback",

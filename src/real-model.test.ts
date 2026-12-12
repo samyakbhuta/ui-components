@@ -29,10 +29,14 @@ const sse = (events: object[], named = true) =>
     { headers: { "content-type": "text/event-stream" } },
   );
 
+const realFetch = globalThis.fetch;
+
 beforeEach(() => {
   sent = [];
   answers = [];
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    // A saved attachment's data: address reads as it would in the browser.
+    if (String(input).startsWith("data:")) return realFetch(input, init);
     const request = new Request(new URL(input instanceof Request ? input.url : String(input), "http://localhost"), init);
     if (request.url === "http://localhost/api/chat") {
       // Like a browser's fetch, aborting stops the reading of the body too.
@@ -58,8 +62,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** Sends `text` and resolves once the conversation stops, to wait or to finish. */
-function send(runner: ChatRunner, text: string) {
+/** Sends `text`, with any `files`, and resolves once the conversation stops, to wait or to finish. */
+function send(runner: ChatRunner, text: string, files: File[] = []) {
   return new Promise<ChatRunnerState>((resolve) => {
     const stop = runner.subscribe((state, change) => {
       if (change.reason === "reply" || (change.reason === "waiting" && state.status === "waiting")) {
@@ -67,7 +71,7 @@ function send(runner: ChatRunner, text: string) {
         resolve(state);
       }
     });
-    runner.send({ text, files: [], references: [] });
+    runner.send({ text, files, references: [] });
   });
 }
 const settled = (runner: ChatRunner) =>
@@ -258,6 +262,66 @@ test("Stop aborts the request to the API", async () => {
   runner.stop();
   expect((await done).messages[1].stopped).toBe(true);
   expect(aborted?.aborted).toBe(true);
+});
+
+// A tiny PNG, a PDF, a CSV and a file no model reads, as the message box would send them.
+const png = new File([new Uint8Array([137, 80, 78, 71])], "chart.png", { type: "image/png" });
+const pdf = new File(["%PDF-1.4"], "report.pdf", { type: "application/pdf" });
+const csv = new File(["a,b\n1,2"], "data.csv", { type: "text/csv" });
+const zip = new File(["PK"], "site.zip", { type: "application/zip" });
+const attached = [png, pdf, csv, zip];
+const base64 = (text: string) => Buffer.from(text).toString("base64");
+
+test("Anthropic: images and PDFs go to the model as themselves, and other files as text", async () => {
+  handler = anthropicChat({ apiKey: "sk-test" });
+  answers = [() => sse(anthropicTextTurn("A chart.")), () => sse(anthropicTextTurn("Still a chart."))];
+  const runner = createChatRunner({ model: anthropicModel() });
+  const state = await send(runner, "What are these?", attached);
+  expect(state.messages[0].attachments).toEqual(attached);
+  const files = [
+    { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw==" } },
+    { type: "document", title: "report.pdf", source: { type: "base64", media_type: "application/pdf", data: base64("%PDF-1.4") } },
+    { type: "text", text: '<file name="data.csv">\na,b\n1,2\n</file>' },
+    { type: "text", text: "(site.zip was attached, but this model can't read application/zip files.)" },
+  ];
+  expect(sent[0].body.messages).toEqual([{ role: "user", content: [...files, { type: "text", text: "What are these?" }] }]);
+
+  // A saved chat keeps a file as a data: address, or by name only. A message of only files sends
+  // no empty text.
+  runner.setMessages([
+    { role: "user", text: "", attachments: [{ name: "chart.png", type: "image/png", url: "data:image/png;base64,iVBORw==" }, { name: "old.png" }] },
+    { role: "assistant", text: "A chart." },
+  ]);
+  runner.retry();
+  await settled(runner);
+  expect(sent[1].body.messages).toEqual([
+    {
+      role: "user",
+      content: [
+        { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw==" } },
+        { type: "text", text: "(old.png was attached, but it wasn't kept.)" },
+      ],
+    },
+  ]);
+});
+
+test("OpenAI-compatible: images go as image_url and PDFs as file, as data: addresses, and other files as text", async () => {
+  handler = openaiChat({ baseURL: "https://api.example.com/v1", model: "some-model" });
+  answers = [() => sse(openaiTextTurn, false)];
+  const runner = createChatRunner({ model: openaiModel() });
+  await send(runner, "What are these?", attached);
+  expect(sent[0].body.messages).toEqual([
+    {
+      role: "user",
+      content: [
+        { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw==" } },
+        { type: "file", file: { filename: "report.pdf", file_data: `data:application/pdf;base64,${base64("%PDF-1.4")}` } },
+        { type: "text", text: '<file name="data.csv">\na,b\n1,2\n</file>' },
+        { type: "text", text: "(site.zip was attached, but this model can't read application/zip files.)" },
+        { type: "text", text: "What are these?" },
+      ],
+    },
+  ]);
 });
 
 // The guide shows each of the starter's files in full.

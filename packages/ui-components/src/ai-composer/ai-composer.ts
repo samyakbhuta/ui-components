@@ -13,6 +13,7 @@ import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
+import { createDropArea, resolveDropTarget } from "./drop.ts";
 import styles from "./ai-composer.css?inline";
 import {
   choiceOf,
@@ -67,6 +68,7 @@ export type {
   ComposerVoiceReason,
   SpeechRecognizer,
 } from "./composer.ts";
+export type { DropTarget } from "./drop.ts";
 
 /** What each event carries in `event.detail`: what it's about as `value`, and why and how. */
 type Detail<Value, Reason> = { value: Value; reason: Reason; source: ChangeSource; event?: Event };
@@ -131,6 +133,8 @@ export interface AiComposerElement extends HTMLElement {
   speechRecognizer: SpeechRecognizer | undefined;
   /** The same as the attributes. Each reads back undefined when unset, like ui-sdk's options. */
   attachments: boolean;
+  /** Where files can be dropped: `"box"`, `"page"`, or a CSS selector for an area around the box. */
+  dropTarget: string | undefined;
   /** `true`, `"hide"`, or `false` for off. Reads back as the attribute's words. */
   get voice(): string | undefined;
   set voice(value: boolean | "hide" | string | null | undefined);
@@ -186,6 +190,12 @@ const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.ch
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
 
 let instances = 0;
+
+/** A short word for a file's type, shown on its card: its extension, like PDF or CSV. */
+const typeLabel = (file: File) => {
+  const extension = /\.([a-z0-9]{1,5})$/i.exec(file.name)?.[1];
+  return (extension ?? file.type.split("/")[1]?.split(/[+.;-]/)[0] ?? "").slice(0, 4).toUpperCase();
+};
 
 /** Elements asked to take focus before they've rendered. */
 const focusLater = new WeakSet<Element>();
@@ -307,13 +317,19 @@ function markup(state: ComposerState, id: string) {
       state.attachments
         ? `<ui-file-input-list data-part="attachments" aria-label="${escape(s.attachments)}">
             <template>
-              <ui-file-input-item data-part="attachment">
-                <img data-part="attachment-preview" alt="" hidden>
-                <span data-part="attachment-name" data-file="name"></span>
-                <span data-part="attachment-size" data-file="size"></span>
-                <ui-file-input-item-remove>
-                  <button type="button" data-part="attachment-remove">×</button>
-                </ui-file-input-item-remove>
+              <ui-file-input-item data-part="attachment" data-kind="file">
+                <span data-part="attachment-thumb" aria-hidden="true">
+                  <img data-part="attachment-preview" alt="" hidden>
+                  <span data-part="attachment-icon">${state.icons.file}</span>
+                  <span data-part="attachment-type"></span>
+                </span>
+                <span data-part="attachment-text">
+                  <span data-part="attachment-name" data-file="name"></span>
+                  <span data-part="attachment-size"></span>
+                </span>
+                ${tooltipMarkup(`<ui-file-input-item-remove>
+                  <button type="button" data-part="attachment-remove">${state.icons.remove}</button>
+                </ui-file-input-item-remove>`)}
               </ui-file-input-item>
             </template>
           </ui-file-input-list>`
@@ -419,11 +435,26 @@ function render(el: HTMLElement, instance: Instance) {
     } else region.append(child);
   };
 
+  /**
+   * Fills in each attachment as it's added: a thumbnail for an image, the type and size for any
+   * other file, and its remove button's name and tooltip.
+   */
   const showPreviews = () => {
+    const s = memory.instance.get().strings;
     for (const item of el.querySelectorAll<HTMLElement & { file?: File }>("[data-part='attachment']")) {
       const file = item.file;
+      if (!file) continue;
+      const size = item.querySelector<HTMLElement>("[data-part='attachment-size']");
+      if (size && !size.textContent) size.textContent = s.fileSize(file.size);
+      const type = item.querySelector<HTMLElement>("[data-part='attachment-type']");
+      if (type && !type.textContent) type.textContent = typeLabel(file);
+      const remove = item.querySelector<HTMLButtonElement>("[data-part='attachment-remove']");
+      if (remove && remove.getAttribute("aria-label") !== s.removeFile(file.name)) {
+        remove.setAttribute("aria-label", s.removeFile(file.name));
+        showTip(remove);
+      }
       const image = item.querySelector<HTMLImageElement>("[data-part='attachment-preview']");
-      if (!file || !image || image.getAttribute("src") || !file.type.startsWith("image/")) continue;
+      if (!image || image.getAttribute("src") || !file.type.startsWith("image/")) continue;
       if (typeof URL.createObjectURL !== "function") continue;
       let url = memory.previews.get(file);
       if (!url) {
@@ -432,6 +463,7 @@ function render(el: HTMLElement, instance: Instance) {
       }
       image.src = url;
       image.hidden = false;
+      item.dataset.kind = "image";
     }
   };
 
@@ -656,6 +688,17 @@ function render(el: HTMLElement, instance: Instance) {
   };
 
   /** Keeps every part in line with the state. */
+  const dropArea = createDropArea({
+    composer: el,
+    enabled: () => {
+      const { attachments, disabled } = memory.instance.get();
+      return attachments && !disabled;
+    },
+    label: () => memory.instance.get().strings.dropHere,
+    icon: () => memory.instance.get().icons.file,
+    drop: (files) => void live().addFiles(files),
+  });
+
   const sync = () => {
     const state = instance.get();
     const key = buildKeyOf(state);
@@ -666,6 +709,8 @@ function render(el: HTMLElement, instance: Instance) {
     const field = textarea();
     if (!field) return;
     const s = state.strings;
+    // A wider area than the box takes dropped files, with `drop-target`.
+    dropArea.set(state.attachments ? resolveDropTarget(el, state.dropTarget) : null);
     live().setSpeechLang(el.closest("[lang]")?.getAttribute("lang") ?? null);
 
     // Name the group after the prompt, unless the page named it itself.
@@ -815,6 +860,7 @@ function render(el: HTMLElement, instance: Instance) {
   return () => {
     unsubscribe();
     adopt.disconnect();
+    dropArea.destroy();
     disconnect();
   };
 }

@@ -147,3 +147,41 @@ test("without a key, the recorded demo asks a question, asks before it changes t
   const other = await send(runner, "Hello");
   expect(other.messages.at(-1)!.text).toMatch(/recorded reply/);
 });
+
+const attached = () => [
+  new File([new Uint8Array([137, 80, 78, 71])], "chart.png", { type: "image/png" }),
+  new File(["%PDF-1.4 /Type /Pages /Type /Page /Type /Page"], "report.pdf", { type: "application/pdf" }),
+  new File(["first line\nsecond line here"], "notes.md", { type: "" }),
+];
+
+test("sends attached images and PDFs as data: addresses, and text files as text", async () => {
+  const { sent, fetch } = fakeOpenRouter([() => sse([chunk({ role: "assistant", content: "A chart." }), chunk({}, "stop")])]);
+  const runner = createChatRunner({ model: openRouterModel({ key: () => "sk-or-test", model: () => ANY_FREE_MODEL, fetch }) });
+  await settle(runner, () => runner.send({ text: "What are these?", files: attached(), references: [] }));
+  expect(sent[0].body.messages).toEqual([
+    {
+      role: "user",
+      content: [
+        { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw==" } },
+        { type: "file", file: { filename: "report.pdf", file_data: `data:application/pdf;base64,${btoa("%PDF-1.4 /Type /Pages /Type /Page /Type /Page")}` } },
+        { type: "text", text: '<file name="notes.md">\nfirst line\nsecond line here\n</file>' },
+        { type: "text", text: "What are these?" },
+      ],
+    },
+  ]);
+});
+
+test("says when the chosen model can't read the attached files", async () => {
+  const response = Response.json({ error: { message: "No endpoints found that support image input" } }, { status: 404 });
+  expect(await errorText(response)).toMatch(/can't read the files you attached/);
+});
+
+test("without a key, the recorded demo reads the attached files", async () => {
+  const runner = createChatRunner({ model: demoModel(tools, 0) as ChatModel });
+  const state = await settle(runner, () => runner.send({ text: "", files: attached(), references: [] }));
+  const reply = state.messages[1].text;
+  expect(reply).toContain("I read the 3 files you attached");
+  expect(reply).toContain("**chart.png**: a PNG image, 4 B");
+  expect(reply).toContain("**report.pdf**: a PDF of 2 pages");
+  expect(reply).toContain("**notes.md**: 2 lines and 5 words, starting “first line”");
+});

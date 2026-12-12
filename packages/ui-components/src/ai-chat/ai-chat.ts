@@ -46,6 +46,8 @@ import styles from "./ai-chat.css?inline";
 export { chat, defaultChatStrings } from "./chat.ts";
 export type { ChatAnswerReason, ChatAnswerValue, ChatOptions, ChatPressReason, ChatSendReason } from "./chat.ts";
 export { createChatRunner } from "./runner.ts";
+export { attachmentKind, attachmentType, readAttachment, storeAttachment } from "./attachments.ts";
+export type { AttachmentData, AttachmentKind } from "./attachments.ts";
 export type { ChatRunnerOptions } from "./runner.ts";
 export type * from "./types.ts";
 
@@ -99,6 +101,8 @@ export interface AiChatElement extends HTMLElement {
   suggestions: Suggestion[] | undefined;
   /** The message box floats over the conversation, which scrolls on under it. */
   floating: boolean | undefined;
+  /** Where files can be dropped, when the message box takes attachments: `"box"`, `"chat"` or `"page"`. Unset leaves it to the message box. */
+  dropTarget: "box" | "chat" | "page" | undefined;
   /** Tools chosen with Always allow, which aren't asked about again. */
   alwaysAllowed: string[];
   /** The actions each reply offers, as for `<ai-message>`. Defaults to `copy retry`. */
@@ -203,6 +207,8 @@ function render(el: AiChatElement, instance: Instance) {
     placeholder: null as string | null,
     lock: null as { index: number; disabled: boolean; hint: string | null } | null,
     highlight: undefined as ReturnType<typeof setTimeout> | undefined,
+    /** The drop-target the chat last gave its composer. */
+    dropTarget: undefined as string | undefined,
   }));
   memory.instance = instance;
   const api = () => memory.instance.api;
@@ -542,10 +548,18 @@ function render(el: AiChatElement, instance: Instance) {
   measure?.observe(composerOf());
 
   const sync = () => {
-    const { messages, status, strings, suggestions, actions, floating } = memory.instance.get();
+    const { messages, status, strings, suggestions, actions, floating, dropTarget } = memory.instance.get();
     const transcript = transcriptOf();
     const composer = composerOf();
     el.toggleAttribute("data-floating", floating);
+
+    // Where files can be dropped: the composer takes them over this chat, as its nearest ai-chat.
+    // Unset leaves the composer's own drop-target alone.
+    const drop = dropTarget === "chat" ? "ai-chat" : dropTarget;
+    if (drop !== memory.dropTarget) {
+      if (drop || memory.dropTarget) composer.dropTarget = drop;
+      memory.dropTarget = drop;
+    }
 
     // Starters.
     const starters = transcript.querySelector<HTMLElementTagNameMap["ai-suggestions"]>(":scope > ai-suggestions[data-part='starters']");

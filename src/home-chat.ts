@@ -2,7 +2,9 @@
 // live chat with OpenRouter's free models, called straight from the browser. The key stays in
 // this browser's local storage and goes only to OpenRouter.
 import { ChatCompletionStream } from "openai/lib/ChatCompletionStream";
+import { attachmentKind, readAttachment } from "@samyakbhuta/ui-components/ai-chat";
 import type { ChatAnswer, ChatChunk, ChatMessage, ChatModel } from "@samyakbhuta/ui-components/ai-chat";
+import { describeAttachments } from "./attachment-demo.ts";
 import type { ComposerOption } from "@samyakbhuta/ui-components/ai-composer";
 
 export const OPENROUTER = "https://openrouter.ai/api/v1";
@@ -49,11 +51,30 @@ export async function* runTool(tools: Record<string, PageTool>, call: { id: stri
   }
 }
 
-/** The conversation as text, from the first message of yours, without failed replies. */
-export function textHistory(messages: ChatMessage[]) {
-  const sent = messages.filter((message) => message.text && !message.error);
+/**
+ * The conversation to send, from the first message of yours, without failed replies. A message of
+ * yours with files becomes content parts: images as `image_url` and PDFs as `file`, both as `data:`
+ * addresses, which OpenRouter passes to models that read them, and text files as their text.
+ */
+export async function history(messages: ChatMessage[]) {
+  const sent = messages.filter((message) => (message.text || message.attachments?.length) && !message.error);
   const first = sent.findIndex((message) => message.role === "user");
-  return sent.slice(Math.max(first, 0)).map((message) => ({ role: message.role, content: message.text! }));
+  return Promise.all(
+    sent.slice(Math.max(first, 0)).map(async ({ role, text, attachments }) => {
+      if (role !== "user" || !attachments?.length) return { role, content: text };
+      const parts: object[] = [];
+      for (const attachment of attachments) {
+        const file = await readAttachment(attachment);
+        const kind = attachmentKind(attachment);
+        if (file && kind === "image") parts.push({ type: "image_url", image_url: { url: file.url } });
+        else if (file && kind === "pdf") parts.push({ type: "file", file: { filename: file.name, file_data: file.url } });
+        else if (file?.text !== undefined) parts.push({ type: "text", text: `<file name="${file.name}">\n${file.text}\n</file>` });
+        else parts.push({ type: "text", text: `(${attachment.name} was attached, but can't be read here.)` });
+      }
+      if (text) parts.push({ type: "text", text });
+      return { role, content: parts };
+    }),
+  );
 }
 
 /** What went wrong, in words for the visitor, from an OpenRouter response that isn't OK. */
@@ -64,7 +85,9 @@ export async function errorText(response: Response) {
   const body = await response.text();
   try {
     const { error } = JSON.parse(body);
-    return String(error?.message ?? error ?? body);
+    const message = String(error?.message ?? error ?? body);
+    if (/image input|file input|modalit/i.test(message)) return "This model can't read the files you attached. Pick Any free model, or one that reads images and PDFs.";
+    return message;
   } catch {
     return body || `OpenRouter answered ${response.status}.`;
   }
@@ -111,13 +134,13 @@ export function openRouterModel({ key, model: pick, canUseTools = () => true, to
 
   return async function* ({ messages, prompt, signal }) {
     const model = pick(prompt.model);
-    const history: object[] = textHistory(messages);
+    const sent: object[] = await history(messages);
     const withTools = definitions.length && canUseTools(model) ? { tools: definitions } : {};
     for (let step = 0; step < maxSteps; step++) {
       const response = await send(`${OPENROUTER}/chat/completions`, {
         method: "POST",
         headers: { authorization: `Bearer ${key() ?? ""}`, "content-type": "application/json", "x-title": "AI chat components" },
-        body: JSON.stringify({ model, messages: history, stream: true, ...withTools }),
+        body: JSON.stringify({ model, messages: sent, stream: true, ...withTools }),
         signal,
       });
       if (!response.ok || !response.body) throw new Error(await errorText(response));
@@ -138,14 +161,14 @@ export function openRouterModel({ key, model: pick, canUseTools = () => true, to
       const calls = (message.tool_calls ?? []).filter((call) => call.type === "function");
       if (finish_reason !== "tool_calls" || !calls.length) return;
 
-      history.push({
+      sent.push({
         role: "assistant",
         content: message.content ?? "",
         tool_calls: calls.map(({ id, function: { name, arguments: input } }) => ({ id, type: "function", function: { name, arguments: input } })),
       });
       for (const call of calls) {
         const { output, error } = yield* runTool(tools, { id: call.id, name: call.function.name, input: parse(call.function.arguments) });
-        history.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(error ? { error } : (output ?? null)) });
+        sent.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(error ? { error } : (output ?? null)) });
       }
     }
     yield "\n\n(Stopped after too many steps.)";
@@ -218,6 +241,10 @@ export const DEMO_PROMPTS = { colours: "Change this page's colours", what: "What
 export function demoModel(tools: Record<string, PageTool>, ms = 35): ChatModel {
   return async function* ({ prompt, signal }) {
     yield { type: "model", name: "Recorded demo" };
+    if (prompt.files.length) {
+      yield* words(await describeAttachments(prompt.files), signal, ms);
+      return;
+    }
     if (/colou?r|theme|dark|light/i.test(prompt.text)) {
       yield { type: "thinking", text: "They want different colours. I'll ask which, then ask before I change anything." };
       await pause(ms * 10, signal);
@@ -249,6 +276,7 @@ export function demoModel(tools: Record<string, PageTool>, ms = 35): ChatModel {
         "- *Thinking*, tool calls, and sources",
         "- Questions and approvals, which wait for you",
         "- Stop while it streams, and Retry after",
+        "- Images and files you attach with **+**",
         "",
         "Try **Change this page's colours** to see a question and an approval.",
       ].join("\n"),

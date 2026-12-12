@@ -723,6 +723,121 @@ test("image attachments show a thumbnail that is freed when removed", async () =
   }
 });
 
+test("each attachment shows its kind, type and size, and a named remove button with a tooltip", async () => {
+  const create = vi.fn(() => "blob:thumbnail");
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+  try {
+    const { composer } = await mount("<ai-composer attachments></ai-composer>");
+    composer.strings = { fileSize: (bytes) => `${bytes} octets`, removeFile: (name) => `Retirer ${name}` };
+    composer.api.addFiles([
+      new File(["png"], "chart.png", { type: "image/png" }),
+      new File(["%PDF".repeat(600)], "report.pdf", { type: "application/pdf" }),
+      new File(["{}"], "data", { type: "application/json" }),
+    ]);
+    await settle();
+    const items = [...composer.querySelectorAll<HTMLElement>("[data-part='attachment']")];
+    expect(items.map((item) => item.dataset.kind)).toEqual(["image", "file", "file"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-type']")!.textContent)).toEqual(["PNG", "PDF", "JSON"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-size']")!.textContent)).toEqual(["3 octets", "2400 octets", "2 octets"]);
+    const remove = items[1].querySelector("[data-part='attachment-remove']")!;
+    expect(remove.getAttribute("aria-label")).toBe("Retirer report.pdf");
+    expect(remove.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Retirer report.pdf");
+
+    (remove as HTMLButtonElement).click();
+    await settle();
+    expect(composer.api.getFiles().map((file) => file.name)).toEqual(["chart.png", "data"]);
+  } finally {
+    Object.assign(URL, { createObjectURL: undefined, revokeObjectURL: undefined });
+  }
+});
+
+test("the default size reads in B, KB and MB", async () => {
+  const { composer } = await mount("<ai-composer attachments></ai-composer>");
+  composer.api.addFiles([new File(["x".repeat(2048)], "a.txt"), new File(["x".repeat(3 * 1024 * 1024)], "b.txt"), new File(["x"], "c.txt")]);
+  await settle();
+  const sizes = [...composer.querySelectorAll("[data-part='attachment-size']")].map((size) => size.textContent);
+  expect(sizes).toEqual(["2 KB", "3.0 MB", "1 B"]);
+});
+
+/** A drag event with files, as the browser sends one: jsdom has no DragEvent or DataTransfer. */
+function drag(target: EventTarget, type: string, files: File[] = []) {
+  const event = new Event(type, { bubbles: true, cancelable: true, composed: true });
+  Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files, dropEffect: "none" } });
+  target.dispatchEvent(event);
+  return event;
+}
+
+test("drop-target takes files dropped anywhere on an area, and says to drop while they're over it", async () => {
+  document.body.insertAdjacentHTML("beforeend", '<section class="panel"><p>Around the box</p></section>');
+  const panel = document.body.lastElementChild as HTMLElement;
+  panel.insertAdjacentHTML("beforeend", '<ai-composer attachments drop-target=".panel"></ai-composer>');
+  const composer = panel.querySelector("ai-composer")!;
+  await settle();
+  composer.strings = { dropHere: "Déposez ici" };
+  await settle();
+  const words = panel.querySelector("p")!;
+
+  drag(words, "dragenter");
+  expect(drag(words, "dragover").defaultPrevented).toBe(true);
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+  expect(composer.hasAttribute("data-drop-active")).toBe(true);
+  const overlay = composer.querySelector<HTMLElement>("[data-part='drop-overlay']")!;
+  expect(overlay.getAttribute("aria-hidden")).toBe("true");
+  expect(overlay.textContent).toBe("Déposez ici");
+
+  // Leaving the area takes the overlay away; dropping on it attaches the files.
+  drag(words, "dragleave");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  drag(words, "dragenter");
+  drag(words, "drop", [new File(["a"], "a.txt")]);
+  await settle();
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+
+  // A drop outside the area isn't taken.
+  drag(document.body, "drop", [new File(["b"], "b.txt")]);
+  // Nor while the composer is disabled.
+  composer.disabled = true;
+  await settle();
+  drag(words, "drop", [new File(["c"], "c.txt")]);
+  composer.disabled = false;
+  await settle();
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);
+  // A drop on the box itself stays with the box's own drop zone, which the browser tests cover.
+});
+
+test("drop-target page takes drops anywhere, an area inside it wins, and box or no attachments turn it off", async () => {
+  const { composer } = await mount('<ai-composer attachments drop-target="page"></ai-composer>');
+  document.body.insertAdjacentHTML("beforeend", '<div class="inner"><ai-composer attachments drop-target=".inner"></ai-composer></div>');
+  const inner = document.querySelector<HTMLElement>(".inner")!;
+  const innerComposer = inner.querySelector("ai-composer")!;
+  await settle();
+
+  drag(document.body, "drop", [new File(["a"], "page.txt")]);
+  drag(inner, "dragenter");
+  drag(inner, "dragover");
+  expect(inner.hasAttribute("data-drop-active")).toBe(true);
+  expect(document.documentElement.hasAttribute("data-drop-active")).toBe(false);
+  drag(inner, "drop", [new File(["b"], "inner.txt")]);
+  await settle();
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["page.txt"]);
+  expect(innerComposer.api.getFiles().map((file) => file.name)).toEqual(["inner.txt"]);
+
+  composer.dropTarget = "box";
+  await settle();
+  drag(document.body, "drop", [new File(["c"], "c.txt")]);
+  await settle();
+  expect(composer.api.getFiles().map((file) => file.name)).toEqual(["page.txt"]);
+  composer.dropTarget = "page";
+  composer.attachments = false;
+  await settle();
+  drag(document.body, "dragenter");
+  drag(document.body, "dragover");
+  expect(document.documentElement.hasAttribute("data-drop-active")).toBe(false);
+  expect(composer.querySelector("[data-part='drop-overlay']")).toBeNull();
+  inner.remove();
+});
+
 test("a counter shows near max-length and says when the limit is reached", async () => {
   const user = userEvent.setup();
   const { composer, prompt } = await mount('<ai-composer max-length="10"></ai-composer>');

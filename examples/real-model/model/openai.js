@@ -1,5 +1,5 @@
 import { ChatCompletionStream } from "openai/lib/ChatCompletionStream";
-import { errorText, runTool, textHistory } from "./tools.js";
+import { errorText, fileAsText, history as conversation, isImage, runTool } from "./tools.js";
 
 /**
  * A model for `<ai-chat>` that talks to `server/openai.js` at `url`. It turns the API's chunks
@@ -12,7 +12,7 @@ export function openaiModel({ url = "/api/chat", tools = {}, maxSteps = 10 } = {
   }));
 
   return async function* model({ messages, signal }) {
-    const history = textHistory(messages);
+    const history = await conversation(messages, withFiles);
     for (let step = 0; step < maxSteps; step++) {
       const response = await fetch(url, {
         method: "POST",
@@ -56,6 +56,20 @@ export function openaiModel({ url = "/api/chat", tools = {}, maxSteps = 10 } = {
     }
     yield "\n\n(Stopped after too many steps.)";
   };
+}
+
+/**
+ * A message of yours with files, as content parts: images as `image_url` and PDFs as `file`, both
+ * as `data:` addresses, and other files as text. Not every model or service takes images or PDFs.
+ */
+function withFiles(text, files) {
+  const parts = files.map((file) => {
+    const url = `data:${file.type};base64,${file.data}`;
+    if (file.data && isImage(file)) return { type: "image_url", image_url: { url } };
+    if (file.data && file.type === "application/pdf") return { type: "file", file: { filename: file.name, file_data: url } };
+    return { type: "text", text: fileAsText(file) };
+  });
+  return text ? [...parts, { type: "text", text }] : parts;
 }
 
 /** A tool call's arguments, which the API sends as a string of JSON. */

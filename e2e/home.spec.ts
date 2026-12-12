@@ -138,6 +138,37 @@ test("before a key, the chat at the top runs on recorded replies, with a questio
   expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
 });
 
+// A 1 × 1 PNG, which the browser can decode.
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("before a key, attached files show in the box, can be removed, go with the message, and the recorded reply reads them @theme", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  await chat.locator("ai-composer input[type='file']").setInputFiles([
+    { name: "dot.png", mimeType: "image/png", buffer: png },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Milk, eggs\nBread") },
+    { name: "old.txt", mimeType: "text/plain", buffer: Buffer.from("gone") },
+  ]);
+  const tray = chat.locator("ai-composer [data-part='attachments']");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(3);
+  await expect(tray.locator("[data-kind='image'] img")).toBeVisible();
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("TXT");
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("16 B");
+
+  await chat.getByRole("button", { name: "Remove old.txt" }).click();
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(2);
+
+  await chat.getByRole("textbox", { name: "Prompt" }).fill("What are these?");
+  await chat.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  const sent = chat.locator("ai-message[from='user']").last();
+  await expect(sent.getByRole("button", { name: /dot\.png/ })).toBeVisible();
+  await expect(sent).toContainText("notes.txt");
+  const reply = chat.locator("ai-message[from='assistant']").last();
+  await expect(reply).toContainText("dot.png: a 1 × 1 PNG image");
+  await expect(reply).toContainText("notes.txt: 2 lines and 3 words, starting “Milk, eggs”");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(0);
+});
+
 test("a visitor's OpenRouter key makes the chat live, stays in the browser, and Forget key removes it", async ({ page, pageErrors }) => {
   const sent = await fakeOpenRouter(page);
   await page.goto("/");
@@ -218,4 +249,22 @@ test("the front page describes itself for search engines", async ({ page }) => {
   await expect(page.locator('meta[name="twitter:site"]')).toHaveAttribute("content", "@samyak_bhuta");
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
+});
+
+test("files dropped anywhere on the front page's chat are attached", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  const dataTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(["Milk"], "list.txt", { type: "text/plain" }));
+    return transfer;
+  });
+  const target = chat.locator(".home-chat-empty");
+  await target.dispatchEvent("dragenter", { dataTransfer });
+  await target.dispatchEvent("dragover", { dataTransfer });
+  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeVisible();
+  await target.dispatchEvent("drop", { dataTransfer });
+  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeHidden();
+  await expect(chat.locator("ai-composer [data-part='attachment']")).toHaveCount(1);
+  await expect(chat.locator("ai-composer [data-part='attachment']")).toContainText("list.txt");
 });
