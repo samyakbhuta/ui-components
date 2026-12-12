@@ -67,6 +67,8 @@ Set `values` to a whole list again as prices come in; it redraws.
 
 The CSS sits in the `market-sparkline` cascade layer. It's 8rem by 2.5rem unless you size it.
 
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
+
 **Custom properties:**
 - `--market-up`, `--market-down`, `--market-muted`: the line's colours, shared by every market component; muted is also the dashed line
 - `--market-sparkline-width`, `--market-sparkline-height`

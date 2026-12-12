@@ -114,6 +114,8 @@ Like ui-sdk's change events, these don't bubble: listen on the element, or on an
 
 The CSS sits in the `market-holdings` cascade layer.
 
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
+
 **Custom properties:**
 - `--market-up`, `--market-down`, `--market-muted`: shared by every market component
 - `--market-holdings-border`: the border and row lines

@@ -81,6 +81,8 @@ It fires no events: it only shows what it's given.
 
 The CSS sits in the `market-price` cascade layer. Set its custom properties on `market-price`, or once on an element around it, like `:root`.
 
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
+
 **Custom properties:**
 - `--market-up`, `--market-down`: the colours of a rise and a fall, shared by every market component
 - `--market-muted`: the name, and an unchanged price

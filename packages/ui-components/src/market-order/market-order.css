@@ -3,13 +3,15 @@
  */
 @layer market-order {
   market-order {
-    /* Buy and sell colours: 4.5:1 for white text on them, and 3:1 against the page, in light and dark. */
-    --_market-order-buy: var(--market-order-buy, light-dark(#0a7a3d, #16833f));
-    --_market-order-sell: var(--market-order-sell, light-dark(#c0262d, #cc3139));
-    --_market-down: var(--market-down, light-dark(#c0262d, #ff8a8a));
-    --_market-muted: var(--market-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_market-order-border: var(--market-order-border, color-mix(in srgb, CanvasText 30%, Canvas));
-    --_market-order-accent: var(--market-order-accent, light-dark(#2b5bc4, #8fb0ff));
+    /* Buy and sell colours, with the text on them: 4.5:1 for that text, and 3:1 against the page, in light and dark.
+       Like ui-sdk's status tokens, the tones are dark in light mode and light in dark mode, so the text is the page colour. */
+    --_market-order-buy: var(--market-order-buy, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-order-sell: var(--market-order-sell, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-order-tone-text: var(--market-order-tone-text, var(--ui-background, Canvas));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_market-order-border: var(--market-order-border, var(--ui-input, color-mix(in srgb, CanvasText 30%, Canvas)));
+    --_market-order-accent: var(--market-order-accent, var(--ui-primary, light-dark(#2b5bc4, #8fb0ff)));
     --_market-order-radius: var(--market-order-radius, 0.75rem);
     --_tone: var(--_market-order-buy);
     box-sizing: border-box;
@@ -18,7 +20,7 @@
     border: 1px solid var(--_market-order-border);
     border-top: 3px solid var(--_tone);
     border-radius: var(--_market-order-radius);
-    color: CanvasText;
+    color: var(--ui-foreground, CanvasText);
     font-size: 0.9375rem;
   }
 
@@ -82,7 +84,7 @@
     width: var(--segmented-control-indicator-width);
     height: var(--segmented-control-indicator-height);
     border-radius: 0.375rem;
-    background: color-mix(in srgb, CanvasText 10%, Canvas);
+    background: var(--ui-muted, color-mix(in srgb, CanvasText 10%, Canvas));
     transition-duration: 150ms;
     transition-property: left, width;
   }
@@ -98,7 +100,7 @@
 
   /* Buy and Sell, checked, take their own colour. */
   market-order [data-part="side"] ui-segmented-control-item[data-checked] {
-    color: white;
+    color: var(--_market-order-tone-text);
   }
 
   market-order [data-part="side"] ui-segmented-control-indicator {
@@ -117,8 +119,8 @@
     padding: 0.4rem 0.6rem;
     border: 1px solid var(--_market-order-border);
     border-radius: 0.5rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     font: inherit;
     font-variant-numeric: tabular-nums;
   }
@@ -159,7 +161,7 @@
     border: 0;
     border-radius: 0.5rem;
     background: var(--_tone);
-    color: white;
+    color: var(--_market-order-tone-text);
     font: inherit;
     font-weight: 600;
     cursor: pointer;

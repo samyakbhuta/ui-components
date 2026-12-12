@@ -60,6 +60,8 @@ Set `value`, `low` and `high` again as the day goes on.
 
 The CSS sits in the `market-range` cascade layer.
 
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: the track uses `--ui-border`, the fill and labels `--ui-muted-foreground`, the marker `--ui-foreground`.
+
 **Custom properties:**
 - `--market-range-track`: the bar's background
 - `--market-range-fill`: the part of the bar up to the price

@@ -6,13 +6,13 @@
     display: inline-block;
     max-width: 100%;
     /* Up and down colours: 4.5:1 for text against the page, in light and dark. */
-    --_market-up: var(--market-up, light-dark(#0a7a3d, #4cd38a));
-    --_market-down: var(--market-down, light-dark(#c0262d, #ff8a8a));
-    --_market-muted: var(--market-muted, color-mix(in srgb, CanvasText 68%, Canvas));
+    --_market-up: var(--market-up, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     --_market-price-flash: var(--market-price-flash, 900ms);
     --_tone: var(--_market-muted);
     border-radius: 0.375rem;
-    color: CanvasText;
+    color: var(--ui-foreground, CanvasText);
     font-variant-numeric: tabular-nums;
     line-height: 1.3;
   }

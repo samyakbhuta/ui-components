@@ -108,10 +108,13 @@ The submit button carries `data-agent-confirm` with what it'll do, like "Places 
 
 The CSS sits in the `market-order` cascade layer.
 
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
+
 **Custom properties:**
-- `--market-order-buy`, `--market-order-sell`: the side's colour, on the top border, the checked side and the submit button
+- `--market-order-buy`, `--market-order-sell`: the side's colour, on the top border, the checked side and the submit button (by default `--ui-success` and `--ui-destructive`)
+- `--market-order-tone-text`: the text on that colour (by default `--ui-background`, else `Canvas`, since the tones are dark in light mode and light in dark mode)
 - `--market-down`, `--market-muted`: the error and the labels, shared by every market component
-- `--market-order-border`, `--market-order-accent` (focus rings), `--market-order-radius`
+- `--market-order-border` (by default `--ui-input`), `--market-order-accent` (focus rings), `--market-order-radius`
 
 **Parts:** `[data-part="fields"]`, `side-field`, `side`, `type-field`, `type`, `quantity-field`, `quantity`, `price-field`, `price`, each `…-label`, `footer`, `estimate`, `error` and `submit`. The element carries `data-slot="order"`; style by state with `market-order[side="sell"]`, `[type="limit"]` or `[invalid]`.
 

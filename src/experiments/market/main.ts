@@ -9,6 +9,7 @@ import "@samyakbhuta/ui-components/market-holdings";
 import type { Holding } from "@samyakbhuta/ui-components/market-holdings";
 import "@samyakbhuta/ui-components/market-order";
 import { addCopyButtons } from "../copy-code.ts";
+import { setUpThemePicker, themePickerMarkup } from "../../theme-picker.ts";
 
 // Sample data only: these prices are made up, and nothing here fetches a live feed.
 type Quote = { symbol: string; name: string; previousClose: number; prices: number[]; low: number; high: number };
@@ -162,7 +163,10 @@ main.innerHTML = `
     <a class="back" href="/">← Home</a>
     <div class="docs-title">
       <h1>Market components</h1>
-      <ui-toggle class="market-live" default-pressed><button type="button">Live prices</button></ui-toggle>
+      <div class="market-title-tools">
+        <ui-toggle class="market-live" default-pressed><button type="button">Live prices</button></ui-toggle>
+        ${themePickerMarkup()}
+      </div>
     </div>
     <p>Live examples of <code>&lt;market-price&gt;</code>, <code>&lt;market-sparkline&gt;</code>, <code>&lt;market-range&gt;</code>, <code>&lt;market-holdings&gt;</code> and <code>&lt;market-order&gt;</code>, for stocks, funds, ETFs and indices. Each has a <a href="/guides/components/market-price.html">README</a> with its full API. The prices are made up.</p>
   </header>
@@ -262,3 +266,4 @@ orders.addEventListener("ordersubmit", (event) => {
 });
 
 addCopyButtons(document, ".demo-code pre");
+setUpThemePicker();

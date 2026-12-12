@@ -4,15 +4,15 @@
 @layer market-holdings {
   market-holdings {
     /* Up and down colours: 4.5:1 for text against the page, in light and dark. */
-    --_market-up: var(--market-up, light-dark(#0a7a3d, #4cd38a));
-    --_market-down: var(--market-down, light-dark(#c0262d, #ff8a8a));
-    --_market-muted: var(--market-muted, color-mix(in srgb, CanvasText 68%, Canvas));
-    --_market-holdings-border: var(--market-holdings-border, color-mix(in srgb, CanvasText 16%, Canvas));
-    --_market-holdings-accent: var(--market-holdings-accent, light-dark(#2b5bc4, #8fb0ff));
+    --_market-up: var(--market-up, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_market-holdings-border: var(--market-holdings-border, var(--ui-border, color-mix(in srgb, CanvasText 16%, Canvas)));
+    --_market-holdings-accent: var(--market-holdings-accent, var(--ui-primary, light-dark(#2b5bc4, #8fb0ff)));
     --_market-holdings-radius: var(--market-holdings-radius, 0.75rem);
     /* In a grid or flex layout, the table scrolls inside its border rather than widening the page. */
     min-width: 0;
-    color: CanvasText;
+    color: var(--ui-foreground, CanvasText);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }
@@ -85,7 +85,7 @@
   }
 
   market-holdings th[aria-sort] {
-    color: CanvasText;
+    color: var(--ui-foreground, CanvasText);
   }
 
   market-holdings [data-part="arrow"] {
@@ -140,8 +140,8 @@
     padding: 0.25rem 0.625rem;
     border: 1px solid var(--_market-holdings-border);
     border-radius: 0.375rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-background, Canvas);
+    color: var(--ui-foreground, CanvasText);
     font: inherit;
     cursor: pointer;
   }

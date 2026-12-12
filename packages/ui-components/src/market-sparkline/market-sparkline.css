@@ -5,9 +5,9 @@
   market-sparkline {
     display: inline-block;
     /* The line needs 3:1 against the page, in light and dark. */
-    --_market-up: var(--market-up, light-dark(#0a7a3d, #4cd38a));
-    --_market-down: var(--market-down, light-dark(#c0262d, #ff8a8a));
-    --_market-muted: var(--market-muted, color-mix(in srgb, CanvasText 68%, Canvas));
+    --_market-up: var(--market-up, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     --_market-sparkline-width: var(--market-sparkline-width, 8rem);
     --_market-sparkline-height: var(--market-sparkline-height, 2.5rem);
     --_market-sparkline-stroke: var(--market-sparkline-stroke, 1.5px);

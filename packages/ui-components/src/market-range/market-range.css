@@ -4,13 +4,13 @@
 @layer market-range {
   market-range {
     /* The track and marker need 3:1 against the page, in light and dark. */
-    --_market-range-track: var(--market-range-track, color-mix(in srgb, CanvasText 18%, Canvas));
-    --_market-range-fill: var(--market-range-fill, color-mix(in srgb, CanvasText 40%, Canvas));
-    --_market-range-marker: var(--market-range-marker, CanvasText);
-    --_market-muted: var(--market-muted, color-mix(in srgb, CanvasText 68%, Canvas));
+    --_market-range-track: var(--market-range-track, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
+    --_market-range-fill: var(--market-range-fill, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 40%, Canvas)));
+    --_market-range-marker: var(--market-range-marker, var(--ui-foreground, CanvasText));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     min-width: 10rem;
     max-width: 24rem;
-    color: CanvasText;
+    color: var(--ui-foreground, CanvasText);
     font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
   }

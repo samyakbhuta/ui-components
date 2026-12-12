@@ -3,21 +3,29 @@ import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
 
 test.use({ viewport: { width: 1100, height: 900 } });
 
-/** The colour Canvas resolves to on the page, light or dark. */
-const canvas = (page: Page) =>
-  page.evaluate(() => {
-    const probe = document.body.appendChild(document.createElement("div"));
-    probe.style.background = "Canvas";
-    const colour = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return colour;
-  });
+/** The page's background: the theme's --ui-background, else the colour Canvas resolves to. */
+const pageBackground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+
+// The site's theme picker restyles the components through ui-sdk's tokens; each theme stays readable.
+const themes = ["default", "studio", "terminal", "paper"];
+
+/** Holds the sample feed still, so prices stop moving under the tests. */
+const pause = async (page: Page) => {
+  await page.getByRole("button", { name: "Live prices" }).click();
+  await expect(page.getByRole("button", { name: "Live prices" })).toHaveAttribute("aria-pressed", "false");
+};
+
+/** Opens the page in a theme from the site's picker; "default" is none. */
+const openIn = async (page: Page, theme: string) => {
+  await page.goto(`/experiments/market.html?theme=${theme}`);
+  if (theme === "default") await expect(page.locator("html")).not.toHaveAttribute("data-site-theme");
+  else await expect(page.locator("html")).toHaveAttribute("data-site-theme", theme);
+  await pause(page);
+};
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/experiments/market.html");
-  // The sample feed moves every two seconds; the tests hold it still.
-  await page.getByRole("button", { name: "Live prices" }).click();
-  await expect(page.getByRole("button", { name: "Live prices" })).toHaveAttribute("aria-pressed", "false");
+  await pause(page);
 });
 
 test("the ticker reads as text with the sign, and an index has no currency", async ({ page }) => {
@@ -31,26 +39,55 @@ test("the ticker reads as text with the sign, and an index has no currency", asy
   await expect(section.getByRole("group", { name: "Apple (AAPL)" })).toContainText("$229.87");
 });
 
-test("up, down and muted colours are readable, in light and dark @theme", async ({ page }) => {
-  const background = await canvas(page);
-  const colours = await page.evaluate(() => {
-    const colour = (selector: string) => getComputedStyle(document.querySelector(selector)!).color;
-    const stroke = (selector: string) => getComputedStyle(document.querySelector(selector)!).stroke;
+for (const theme of themes) {
+  test(`up, down and muted colours are readable in the ${theme} theme, in light and dark @theme`, async ({ page }) => {
+    await openIn(page, theme);
+    const background = await pageBackground(page);
+    const colours = await page.evaluate(() => {
+      const colour = (selector: string) => getComputedStyle(document.querySelector(selector)!).color;
+      const stroke = (selector: string) => getComputedStyle(document.querySelector(selector)!).stroke;
+      return {
+        up: colour("#market-price market-price[direction='up'] [data-part='change']"),
+        down: colour("#market-price market-price[direction='down'] [data-part='change']"),
+        name: colour("#market-price [data-part='name']"),
+        upLine: stroke("#market-sparkline market-sparkline[trend='up'] [data-part='line']"),
+        downLine: stroke("#market-sparkline market-sparkline[trend='down'] [data-part='line']"),
+        marker: getComputedStyle(document.querySelector("#market-range [data-part='marker']")!).backgroundColor,
+        pnlDown: colour("#market-holdings [data-column='pnl'][data-direction='down']"),
+        label: colour("#market-order ui-field-label"),
+      };
+    });
+    for (const [name, colour] of Object.entries(colours)) {
+      const needed = ["upLine", "downLine", "marker"].includes(name) ? 3 : 4.5;
+      expect(contrastRatio(colour, background), name).toBeGreaterThanOrEqual(needed);
+    }
+  });
+}
+
+test("a theme restyles the components through ui-sdk's tokens", async ({ page }) => {
+  await openIn(page, "terminal");
+  const styles = await page.evaluate(() => {
+    const probe = (value: string) => {
+      const element = document.body.appendChild(document.createElement("div"));
+      element.style.color = value;
+      const colour = getComputedStyle(element).color;
+      element.remove();
+      return colour;
+    };
+    const style = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
-      up: colour("#market-price market-price[direction='up'] [data-part='change']"),
-      down: colour("#market-price market-price[direction='down'] [data-part='change']"),
-      name: colour("#market-price [data-part='name']"),
-      upLine: stroke("#market-sparkline market-sparkline[trend='up'] [data-part='line']"),
-      downLine: stroke("#market-sparkline market-sparkline[trend='down'] [data-part='line']"),
-      marker: getComputedStyle(document.querySelector("#market-range [data-part='marker']")!).backgroundColor,
-      pnlDown: colour("#market-holdings [data-column='pnl'][data-direction='down']"),
-      label: colour("#market-order ui-field-label"),
+      up: style("#market-price market-price[direction='up'] [data-part='change']").color,
+      success: probe("var(--ui-success)"),
+      down: style("#market-holdings [data-column='pnl'][data-direction='down']").color,
+      destructive: probe("var(--ui-destructive)"),
+      radius: style("#market-order market-order").borderTopLeftRadius,
+      font: style("#market-holdings market-holdings").fontFamily,
     };
   });
-  for (const [name, colour] of Object.entries(colours)) {
-    const needed = ["upLine", "downLine", "marker"].includes(name) ? 3 : 4.5;
-    expect(contrastRatio(colour, background), name).toBeGreaterThanOrEqual(needed);
-  }
+  expect(styles.up).toBe(styles.success);
+  expect(styles.down).toBe(styles.destructive);
+  expect(styles.radius).toBe("3px");
+  expect(styles.font).toContain("JetBrains Mono");
 });
 
 test("the sparkline is an image whose name is its summary", async ({ page }) => {
@@ -107,25 +144,28 @@ test("the order ticket is filled in by keyboard, checks the lot size, and submit
   await expect(section.locator(".event-log")).toHaveText(/^ordersubmit .*"value":\{"symbol":"NIFTY DEC FUT","side":"sell","type":"market","quantity":150,"price":null\}/);
 });
 
-test("the order ticket's button and side colours are readable @theme", async ({ page }) => {
-  const ticket = page.locator("#market-order market-order").first();
-  for (const side of ["Buy", "Sell"]) {
-    await ticket.getByRole("radio", { name: side }).click();
-    const colours = await ticket.evaluate((element) => {
-      const button = getComputedStyle(element.querySelector("[data-part='submit'] button")!);
-      return {
-        text: button.color,
-        background: button.backgroundColor,
-        border: getComputedStyle(element).borderTopColor,
-        checked: getComputedStyle(element.querySelector("[data-part='side'] [data-checked]")!).color,
-        indicator: getComputedStyle(element.querySelector("[data-part='side'] ui-segmented-control-indicator")!).backgroundColor,
-      };
-    });
-    expect(contrastRatio(colours.checked, colours.indicator), `${side} checked`).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colours.text, colours.background), `${side} button`).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colours.border, await canvas(page)), `${side} border`).toBeGreaterThanOrEqual(3);
-  }
-});
+for (const theme of themes) {
+  test(`the order ticket's button and side colours are readable in the ${theme} theme @theme`, async ({ page }) => {
+    await openIn(page, theme);
+    const ticket = page.locator("#market-order market-order").first();
+    for (const side of ["Buy", "Sell"]) {
+      await ticket.getByRole("radio", { name: side }).click();
+      const colours = await ticket.evaluate((element) => {
+        const button = getComputedStyle(element.querySelector("[data-part='submit'] button")!);
+        return {
+          text: button.color,
+          background: button.backgroundColor,
+          border: getComputedStyle(element).borderTopColor,
+          checked: getComputedStyle(element.querySelector("[data-part='side'] [data-checked]")!).color,
+          indicator: getComputedStyle(element.querySelector("[data-part='side'] ui-segmented-control-indicator")!).backgroundColor,
+        };
+      });
+      expect(contrastRatio(colours.checked, colours.indicator), `${side} checked`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(colours.text, colours.background), `${side} button`).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(colours.border, await pageBackground(page)), `${side} border`).toBeGreaterThanOrEqual(3);
+    }
+  });
+}
 
 test("in the portfolio, Sell on a holding opens the ticket for it, capped at what's held", async ({ page }) => {
   const section = page.locator("#portfolio");
