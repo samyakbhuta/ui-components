@@ -160,11 +160,20 @@ const main = document.querySelector<HTMLElement>("#app")!;
 main.innerHTML = `
   <header class="docs-header">
     <a class="back" href="/">← Home</a>
-    <h1>Market components</h1>
-    <p>Live examples of <code>&lt;market-price&gt;</code>, <code>&lt;market-sparkline&gt;</code>, <code>&lt;market-range&gt;</code>, <code>&lt;market-holdings&gt;</code> and <code>&lt;market-order&gt;</code>, for stocks, funds, ETFs and indices. Each has a README with its full API. The prices are made up.</p>
-    <nav aria-label="Examples"><ul>${demos.map((demo) => `<li><a href="#${demo.id}">${escape(demo.title)}</a></li>`).join("")}</ul></nav>
-    <ui-toggle class="market-live" default-pressed><button type="button">Live prices</button></ui-toggle>
+    <div class="docs-title">
+      <h1>Market components</h1>
+      <ui-toggle class="market-live" default-pressed><button type="button">Live prices</button></ui-toggle>
+    </div>
+    <p>Live examples of <code>&lt;market-price&gt;</code>, <code>&lt;market-sparkline&gt;</code>, <code>&lt;market-range&gt;</code>, <code>&lt;market-holdings&gt;</code> and <code>&lt;market-order&gt;</code>, for stocks, funds, ETFs and indices. Each has a <a href="/guides/components/market-price.html">README</a> with its full API. The prices are made up.</p>
   </header>
+  <nav class="docs-nav" aria-label="Examples">
+    <details open>
+      <summary>Jump to an example</summary>
+      <h2>Market components</h2>
+      <ul>${demos.map((demo) => `<li><a href="#${demo.id}">${escape(demo.title)}</a></li>`).join("")}</ul>
+    </details>
+  </nav>
+  <div class="docs-examples">
   ${demos
     .map(
       (demo) => `
@@ -181,7 +190,19 @@ main.innerHTML = `
     </section>`,
     )
     .join("")}
+  </div>
 `;
+
+// As on the components page: a Jump to list that starts closed on a narrow screen, and a sidebar on a wide one.
+const nav = main.querySelector<HTMLElement>(".docs-nav")!;
+const list = nav.querySelector("details")!;
+const wide = matchMedia("(min-width: 72rem)");
+const fitList = () => (list.open = wide.matches);
+fitList();
+wide.addEventListener("change", fitList);
+nav.addEventListener("click", (event) => {
+  if ((event.target as Element).closest("a") && !wide.matches) list.open = false;
+});
 
 for (const demo of demos) {
   const section = document.getElementById(demo.id)!;

@@ -1,5 +1,4 @@
 .market-live button {
-  margin-top: 0.5rem;
   padding: 0.3rem 0.75rem;
   border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
   border-radius: 999px;
@@ -67,9 +66,5 @@
   .market-split {
     grid-template-columns: minmax(0, 1fr) 20rem;
     gap: 2rem;
-  }
-
-  main.docs:has(#portfolio) {
-    max-width: 64rem;
   }
 }
