@@ -23,6 +23,13 @@ Web Components for AI chat apps, built on [ui-sdk](https://www.npmjs.com/package
 | `<ai-chat>` | A whole chat in one tag. Give it a model that streams a reply, and it runs the conversation, with Stop, Retry, thinking, tool calls, sources, questions and approvals. |
 | `<ai-chat-list>` | The list of saved chats for a sidebar, with Rename, Export and Delete. |
 
+Beyond chat, the first data components:
+
+| Element | What it is |
+| --- | --- |
+| `<uc-data-table>` | Rows of data with sortable columns, a search box, pages and row selection, built from ui-sdk's Pagination and Checkbox. Cells are always text. |
+| `<uc-form>` | A whole form from a list of fields, each a ui-sdk Field around ui-sdk's own control, with the browser's checks shown under each field and errors from your server. |
+
 ## Install
 
 The package expects ui-sdk beside it, so every component shares one copy. Install the `beta` tag, which always points at the newest beta; `latest` can lag behind it for a while.
@@ -36,7 +43,7 @@ npm install @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.18 @ui-sdk/co
 Importing a component registers its tag and adds its styles to the page; there's no CSS to set up. Import everything, or only what you use:
 
 ```ts
-import "@samyakbhuta/ui-components"; // all fourteen
+import "@samyakbhuta/ui-components"; // all sixteen
 import "@samyakbhuta/ui-components/ai-composer"; // or one at a time
 ```
 

@@ -24,12 +24,14 @@ const componentOrder = [
   "ai-plan",
   "ai-notice",
   "ai-chat-list",
+  "uc-data-table",
+  "uc-form",
 ];
 
 /** Every page: where its Markdown is, where its page goes, and its name in the sidebar. */
 export function guideSources(root) {
   const folders = readdirSync(join(root, "packages/ui-components/src"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("ai-"))
+    .filter((entry) => entry.isDirectory() && /^(?:ai|uc)-/.test(entry.name))
     .map((entry) => entry.name);
   const order = (name) => (componentOrder.includes(name) ? componentOrder.indexOf(name) : componentOrder.length);
   return [
@@ -39,7 +41,7 @@ export function guideSources(root) {
     { source: "docs/connecting-a-real-model.md", page: "guides/connecting-a-real-model.html", name: "Connecting a real model", group: "Guides" },
     ...folders
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
-      .map((name) => ({ source: `packages/ui-components/src/${name}/README.md`, page: `guides/components/${name}.html`, name: `<${name}>`, group: "Components" })),
+      .map((name) => ({ source: `packages/ui-components/src/${name}/README.md`, page: `guides/components/${name}.html`, name: `<${name}>`, group: name.startsWith("uc-") ? "Data and forms" : "Components" })),
   ];
 }
 
@@ -123,7 +125,7 @@ export function description(markdown) {
 
 /** The whole page around the rendered Markdown. */
 export function guidePage(entry, html, markdown, pages) {
-  const navigation = ["Guides", "Components"]
+  const navigation = ["Guides", "Components", "Data and forms"]
     .map((group) => {
       const items = pages
         .filter((page) => page.group === group)

@@ -1,0 +1,334 @@
+/*
+ * <uc-form> styles, in the `uc-form` layer so unlayered page rules win.
+ */
+@layer uc-form {
+  uc-form {
+    --_uc-form-border: var(--uc-form-border, var(--ui-input, color-mix(in srgb, CanvasText 30%, Canvas)));
+    --_uc-form-muted: var(--uc-form-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_uc-form-hover: var(--uc-form-hover, var(--ui-muted, color-mix(in srgb, CanvasText 6%, Canvas)));
+    --_uc-form-accent: var(--uc-form-accent, var(--ui-primary, CanvasText));
+    --_uc-form-accent-text: var(--uc-form-accent-text, var(--ui-primary-foreground, Canvas));
+    --_uc-form-error: var(--uc-form-error, var(--ui-destructive, light-dark(#b42318, #ff8f86)));
+    --_uc-form-field-background: var(--uc-form-field-background, var(--ui-background, Canvas));
+    --_uc-form-radius: var(--uc-form-radius, 0.5rem);
+    display: block;
+    container-type: inline-size;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.9375rem;
+  }
+
+  uc-form [hidden] {
+    display: none !important;
+  }
+
+  uc-form form {
+    display: grid;
+    gap: 1.25rem;
+    margin: 0;
+  }
+
+  uc-form [data-part="fields"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* Where there's room, two half fields sit side by side. */
+  @container (min-width: 32rem) {
+    uc-form [data-part="fields"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    uc-form [data-part="field"] {
+      grid-column: 1 / -1;
+    }
+
+    uc-form [data-part="field"][data-span="half"] {
+      grid-column: auto;
+    }
+  }
+
+  uc-form [data-part="field"] {
+    display: grid;
+    gap: 0.375rem;
+    align-content: start;
+    min-width: 0;
+  }
+
+  uc-form [data-part="label"] {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  uc-form [data-part="field"][data-required] [data-part="label"]::after {
+    content: " *";
+    color: var(--_uc-form-muted);
+  }
+
+  uc-form [data-part="description"] {
+    color: var(--_uc-form-muted);
+    font-size: 0.8125rem;
+  }
+
+  uc-form :is([data-part="error"], [data-part="custom-error"]) {
+    color: var(--_uc-form-error);
+    font-size: 0.8125rem;
+  }
+
+  /* Text boxes and the select's trigger share one look. */
+  uc-form :is(ui-input, ui-textarea) {
+    display: block;
+  }
+
+  uc-form :is(input, textarea),
+  uc-form [data-part="select-trigger"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--_uc-form-border);
+    border-radius: var(--_uc-form-radius);
+    background: var(--_uc-form-field-background);
+    color: inherit;
+    font: inherit;
+  }
+
+  uc-form textarea {
+    resize: vertical;
+  }
+
+  uc-form :is(input, textarea)::placeholder {
+    color: var(--_uc-form-muted);
+  }
+
+  uc-form :is(input, textarea):read-only {
+    background: var(--_uc-form-hover);
+  }
+
+  uc-form [data-part="field"][data-invalid] :is(input, textarea, [data-part="select-trigger"]) {
+    border-color: var(--_uc-form-error);
+  }
+
+  uc-form :is(input, textarea, button):focus-visible,
+  uc-form :is(ui-checkbox, ui-switch, ui-radio):focus-visible {
+    outline: 2px solid var(--_uc-form-accent);
+    outline-offset: 2px;
+  }
+
+  uc-form [data-part="select-trigger"] {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  uc-form ui-select-value[data-placeholder] {
+    color: var(--_uc-form-muted);
+  }
+
+  uc-form [data-part="chevron"] {
+    display: inline-grid;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--_uc-form-muted);
+  }
+
+  uc-form [data-part="chevron"] svg,
+  uc-form ui-checkbox-indicator svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  uc-form [data-part="popup"] {
+    box-sizing: border-box;
+    min-width: var(--anchor-width, 12rem);
+    max-height: min(18rem, var(--available-height, 18rem));
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid var(--_uc-form-border);
+    border-radius: var(--_uc-form-radius);
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
+    box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 16%, transparent);
+  }
+
+  uc-form [data-part="popup"][data-presentation="sheet"] {
+    min-width: 0;
+    max-height: 70dvh;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
+  }
+
+  uc-form ui-select-item {
+    display: block;
+    padding: 0.5rem 0.625rem;
+    border-radius: calc(var(--_uc-form-radius) - 0.125rem);
+    cursor: default;
+  }
+
+  uc-form ui-select-item[data-highlighted] {
+    background: var(--_uc-form-hover);
+  }
+
+  uc-form ui-select-item[data-selected] {
+    font-weight: 600;
+  }
+
+  uc-form ui-select-item[data-disabled] {
+    opacity: 0.5;
+  }
+
+  /* Radios, a checkbox and a switch. */
+  uc-form ui-radio-group {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  uc-form [data-part="choice"],
+  uc-form [data-part="inline"] {
+    display: flex;
+    gap: 0.625rem;
+    align-items: center;
+  }
+
+  uc-form [data-part="inline"] [data-part="label"] {
+    cursor: pointer;
+  }
+
+  uc-form :is(ui-radio, ui-checkbox) {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    border: 2px solid var(--_uc-form-border);
+    background: var(--_uc-form-field-background);
+    color: var(--_uc-form-accent-text);
+    cursor: pointer;
+  }
+
+  uc-form ui-radio {
+    border-radius: 50%;
+  }
+
+  uc-form ui-checkbox {
+    border-radius: 0.3rem;
+  }
+
+  uc-form :is(ui-radio, ui-checkbox)[data-checked] {
+    border-color: var(--_uc-form-accent);
+  }
+
+  uc-form ui-checkbox[data-checked] {
+    background: var(--_uc-form-accent);
+  }
+
+  uc-form ui-radio-indicator {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--_uc-form-accent);
+  }
+
+  uc-form ui-checkbox-indicator {
+    display: grid;
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  uc-form ui-switch {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 2.25rem;
+    height: 1.25rem;
+    box-sizing: border-box;
+    border: 2px solid var(--_uc-form-border);
+    border-radius: 1rem;
+    background: var(--_uc-form-border);
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+
+  uc-form ui-switch[data-checked] {
+    border-color: var(--_uc-form-accent);
+    background: var(--_uc-form-accent);
+  }
+
+  uc-form ui-switch-thumb {
+    position: absolute;
+    top: 0;
+    inset-inline-start: 0;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--_uc-form-field-background);
+    transition: translate 0.15s;
+  }
+
+  uc-form ui-switch[data-checked] ui-switch-thumb {
+    translate: 1rem 0;
+  }
+
+  uc-form:dir(rtl) ui-switch[data-checked] ui-switch-thumb {
+    translate: -1rem 0;
+  }
+
+  uc-form :is(ui-radio, ui-checkbox, ui-switch)[data-disabled],
+  uc-form [data-part="field"][data-disabled] {
+    opacity: 0.6;
+  }
+
+  /* Save, Reset and Cancel. */
+  uc-form [data-part="actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  uc-form [data-part="actions"] button {
+    min-height: 2.5rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--_uc-form-border);
+    border-radius: var(--_uc-form-radius);
+    background: var(--_uc-form-field-background);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  uc-form [data-part="actions"] button:hover {
+    background: var(--_uc-form-hover);
+  }
+
+  uc-form [data-part="submit"] button {
+    border-color: var(--_uc-form-accent);
+    background: var(--_uc-form-accent);
+    color: var(--_uc-form-accent-text);
+  }
+
+  uc-form [data-part="submit"] button:hover {
+    background: color-mix(in srgb, var(--_uc-form-accent) 88%, CanvasText);
+  }
+
+  uc-form [data-part="actions"] button:is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    uc-form :is(ui-switch, ui-switch-thumb) {
+      transition: none;
+    }
+  }
+}

@@ -6,6 +6,8 @@
  * setters take, and the attributes that have no property, by their attribute names. React 19,
  * Vue and Svelte set a property when the element has one, and an attribute otherwise.
  */
+import type { DataColumn, DataRow, DataSelectable, DataSort, DataTableEvents, DataTableStrings, UcDataTableElement } from "./uc-data-table/uc-data-table.ts";
+import type { FormEvents, FormField, FormStrings, FormValues, UcFormElement } from "./uc-form/uc-form.ts";
 import type { AiChatListElement, ChatListAction, ChatListEvents, ChatListStrings, ChatSummary } from "./ai-chat-list/ai-chat-list.ts";
 import type {
   AiComposerElement,
@@ -308,6 +310,49 @@ export interface AiChatListProps {
   debug?: boolean;
 }
 
+export interface UcDataTableProps {
+  columns?: DataColumn<any>[];
+  rows?: DataRow[];
+  rowKey?: string;
+  caption?: string;
+  locale?: string;
+  currency?: string;
+  searchable?: boolean;
+  search?: string;
+  /** The search it starts with, read once. */
+  defaultSearch?: string;
+  pageSize?: NumberAttribute;
+  page?: NumberAttribute;
+  /** The page it starts on, read once. */
+  defaultPage?: NumberAttribute;
+  selectable?: DataSelectable | string;
+  selected?: string[];
+  /** The rows selected at first, read once. */
+  defaultSelected?: string[];
+  /** An object, or the attribute's words, like `"name descending"`. */
+  sort?: DataSort | string;
+  /** The sort it starts with, read once. */
+  defaultSort?: DataSort | string;
+  strings?: Partial<DataTableStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface UcFormProps {
+  fields?: FormField[];
+  value?: FormValues;
+  /** The values it starts with, and goes back to on Reset. */
+  defaultValue?: FormValues;
+  label?: string;
+  resettable?: boolean;
+  cancelable?: boolean;
+  disabled?: boolean;
+  busy?: boolean;
+  strings?: Partial<FormStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 /** Each tag's element class, props and events. */
 export interface CustomElements {
   "ai-composer": { element: AiComposerElement; props: AiComposerProps; events: ComposerEvents };
@@ -324,6 +369,8 @@ export interface CustomElements {
   "ai-notice": { element: AiNoticeElement; props: AiNoticeProps; events: NoticeEvents };
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
+  "uc-data-table": { element: UcDataTableElement; props: UcDataTableProps; events: DataTableEvents };
+  "uc-form": { element: UcFormElement; props: UcFormProps; events: FormEvents };
 }
 
 export type CustomElementTag = keyof CustomElements;

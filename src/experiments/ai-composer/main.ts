@@ -20,6 +20,10 @@ import "@samyakbhuta/ui-components/ai-chat";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
 import "@samyakbhuta/ui-components/ai-transcript";
 import "@samyakbhuta/ui-components/ai-chat-list";
+import "@samyakbhuta/ui-components/uc-data-table";
+import type { DataColumn, UcDataTableElement } from "@samyakbhuta/ui-components/uc-data-table";
+import "@samyakbhuta/ui-components/uc-form";
+import type { FormField, UcFormElement } from "@samyakbhuta/ui-components/uc-form";
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
@@ -32,7 +36,7 @@ import {
 } from "@samyakbhuta/ui-components/ai-composer";
 
 /** The headings the examples are listed under, in the order the page shows them. */
-const GROUPS = ["Start here", "Message box", "Replies", "Asking the person", "Whole chats"] as const;
+const GROUPS = ["Start here", "Message box", "Replies", "Asking the person", "Whole chats", "Data and forms"] as const;
 
 type Demo = {
   id: string;
@@ -118,12 +122,22 @@ function logEvents(root: HTMLElement) {
     "quoteopen",
     "chatchange",
     "chaterror",
+    "sortchange",
+    "searchchange",
+    "pagechange",
+    "selectedchange",
+    "valuechange",
+    "formsubmit",
+    "formcancel",
   ];
   for (const type of types) {
     // Capture, since ui-sdk change events like `decisionchange` don't bubble.
     root.addEventListener(type, (event) => {
       // Only the components' own: a ui-sdk Tooltip's `openchange` shares its name with a notice's.
-      if (!(event.target as Element).localName.startsWith("ai-")) return;
+      const tag = (event.target as Element).localName;
+      if (!/^(?:ai|uc)-/.test(tag)) return;
+      // <ai-composer> fires a valuechange of its own as you type; only the form's is logged.
+      if (type === "valuechange" && !tag.startsWith("uc-")) return;
       const detail = (event as CustomEvent).detail;
       // A whole conversation is too long to show; its size says enough.
       if (type === "chatchange") return void (log.textContent = `chatchange {"value": ${detail.value.length} messages}`);
@@ -265,6 +279,40 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
   };
   yield { type: "suggestions", suggestions: ["Plan a weekend trip", "Clean up my build folder"] };
 };
+
+/** The people of the data demos, made up. */
+const people = [
+  { id: "ada", name: "Ada Lovelace", email: "ada@example.com", team: "Research", role: "Senior", salary: 128000, joined: "2021-03-01", remote: true },
+  { id: "grace", name: "Grace Hopper", email: "grace@example.com", team: "Platform", role: "Principal", salary: 142000, joined: "2019-07-15", remote: false },
+  { id: "linus", name: "Linus Pauling", email: "linus@example.com", team: "Research", role: "Junior", salary: 99000, joined: "2023-01-09", remote: true },
+  { id: "rene", name: "René Descartes", email: "rene@example.com", team: "Design", role: "Senior", salary: 118500, joined: "2024-11-20", remote: false },
+  { id: "hedy", name: "Hedy Lamarr", email: "hedy@example.com", team: "Platform", role: "Senior", salary: 131000, joined: "2020-05-04", remote: true },
+  { id: "alan", name: "Alan Turing", email: "alan@example.com", team: "Research", role: "Principal", salary: 151000, joined: "2018-09-17", remote: false },
+  { id: "katherine", name: "Katherine Johnson", email: "katherine@example.com", team: "Platform", role: "Senior", salary: 126000, joined: "2022-02-28", remote: true },
+  { id: "dieter", name: "Dieter Rams", email: "dieter@example.com", team: "Design", role: "Principal", salary: 137000, joined: "2017-06-12", remote: false },
+  { id: "margaret", name: "Margaret Hamilton", email: "margaret@example.com", team: "Platform", role: "Principal", salary: 149000, joined: "2016-10-03", remote: true },
+  { id: "susan", name: "Susan Kare", email: "susan@example.com", team: "Design", role: "Senior", salary: 121000, joined: "2023-08-21", remote: true },
+  { id: "barbara", name: "Barbara Liskov", email: "barbara@example.com", team: "Research", role: "Principal", salary: 147500, joined: "2015-04-14", remote: false },
+  { id: "tim", name: "Tim Berners-Lee", email: "tim@example.com", team: "Platform", role: "Junior", salary: 97000, joined: "2025-01-06", remote: true },
+];
+
+const peopleColumns: DataColumn[] = [
+  { key: "name", label: "Name" },
+  { key: "team", label: "Team" },
+  { key: "role", label: "Role" },
+  { key: "salary", label: "Salary", type: "currency", decimals: 0 },
+  { key: "joined", label: "Joined", type: "date" },
+];
+
+const personFields: FormField[] = [
+  { name: "name", label: "Full name", required: true, autocomplete: "off", span: "half", messages: { valueMissing: "Enter a name." } },
+  { name: "email", label: "Email", type: "email", required: true, autocomplete: "off", span: "half", messages: { typeMismatch: "Enter an email like ada@example.com." } },
+  { name: "team", label: "Team", type: "select", required: true, options: ["Research", "Platform", "Design"], span: "half" },
+  { name: "joined", label: "Joined", type: "date", span: "half" },
+  { name: "role", label: "Role", type: "radio", options: ["Junior", "Senior", "Principal"] },
+  { name: "salary", label: "Salary", type: "number", min: 0, step: 500, description: "Yearly, in US dollars." },
+  { name: "remote", label: "Works remotely", type: "switch" },
+];
 
 const demos: Demo[] = [
   {
@@ -1055,6 +1103,113 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
       }, 50);
     },
   },
+  {
+    id: "data-table",
+    group: "Data and forms",
+    title: "<uc-data-table>",
+    intro:
+      "Columns and rows as plain data. Headings sort, the box searches every column (\"rene\" finds René), and the pages and checkboxes are ui-sdk's own Pagination and Checkbox.",
+    html: `<uc-data-table caption="People" searchable selectable="multiple" page-size="5" locale="en-US"></uc-data-table>`,
+    script: `table.columns = [
+  { key: "name", label: "Name" },
+  { key: "team", label: "Team" },
+  { key: "role", label: "Role" },
+  { key: "salary", label: "Salary", type: "currency", decimals: 0 },
+  { key: "joined", label: "Joined", type: "date" },
+]
+table.rows = [{ id: "ada", name: "Ada Lovelace", team: "Research", role: "Senior", salary: 128000, joined: "2021-03-01" }, …]
+table.addEventListener("selectedchange", (event) => console.log(event.detail.value)) // ["ada", "grace"]`,
+    setup: (root) => {
+      const table = root.querySelector<UcDataTableElement>("uc-data-table")!;
+      table.columns = peopleColumns;
+      table.rows = people;
+    },
+  },
+  {
+    id: "form",
+    group: "Data and forms",
+    title: "<uc-form>",
+    intro:
+      "A whole form from a list of fields, each a ui-sdk Field around ui-sdk's own control. Press Save while it's empty: the browser's checks show under each field, in your words where you gave some. A taken email shows the server's error.",
+    html: `<uc-form label="New person" resettable></uc-form>`,
+    script: `form.fields = [
+  { name: "name", label: "Full name", required: true, span: "half", messages: { valueMissing: "Enter a name." } },
+  { name: "email", label: "Email", type: "email", required: true, span: "half" },
+  { name: "team", label: "Team", type: "select", required: true, options: ["Research", "Platform", "Design"] },
+  { name: "role", label: "Role", type: "radio", options: ["Junior", "Senior", "Principal"] },
+  { name: "remote", label: "Works remotely", type: "switch" },
+]
+form.addEventListener("formsubmit", async (event) => {
+  form.busy = true
+  const taken = await save(event.detail.value)
+  form.busy = false
+  if (taken) form.api.setErrors({ email: "That email is already taken." })
+})`,
+    setup: (root) => {
+      const form = root.querySelector<UcFormElement>("uc-form")!;
+      form.fields = personFields;
+      form.addEventListener("formsubmit", (event) => {
+        // A pretend server: a second to save, and Ada's email is taken.
+        const { email } = event.detail.value;
+        form.busy = true;
+        setTimeout(() => {
+          form.busy = false;
+          if (people.some((person) => person.email === email)) form.api.setErrors({ email: "That email is already taken." });
+          else form.api.setValue({});
+        }, 600);
+      });
+    },
+  },
+  {
+    id: "data-and-form",
+    group: "Data and forms",
+    title: "A table and a form together",
+    intro: "Select one person to edit them in the form. Save writes the row back, and the table keeps its sort, search and page.",
+    html: `<div class="data-editor">
+  <uc-data-table caption="Team" selectable="single" searchable page-size="6" locale="en-US"></uc-data-table>
+  <uc-form label="Edit person" cancelable hidden></uc-form>
+  <p class="data-editor-hint">Select a row to edit it.</p>
+</div>`,
+    script: `table.addEventListener("selectedchange", (event) => {
+  const [key] = event.detail.value
+  form.hidden = !key
+  if (key) form.value = rows.find((row) => row.id === key)
+})
+form.addEventListener("formsubmit", (event) => {
+  const key = table.api.getSelected()[0]
+  rows = rows.map((row) => (row.id === key ? { ...row, ...event.detail.value } : row))
+  table.rows = rows
+})
+form.addEventListener("formcancel", () => table.api.select(table.api.getSelected()[0], false))`,
+    setup: (root) => {
+      const table = root.querySelector<UcDataTableElement>("uc-data-table")!;
+      const form = root.querySelector<UcFormElement>("uc-form")!;
+      const hint = root.querySelector<HTMLElement>(".data-editor-hint")!;
+      let rows = people.map((person) => ({ ...person }));
+      table.columns = [...peopleColumns.slice(0, 3), { key: "remote", label: "Remote", format: (value) => (value ? "Yes" : "No") }];
+      table.rows = rows;
+      form.fields = personFields;
+      form.strings = { submit: "Save changes" };
+      const show = (key: string | undefined) => {
+        form.hidden = !key;
+        hint.hidden = Boolean(key);
+        if (key) form.value = rows.find((row) => row.id === key) ?? {};
+      };
+      table.addEventListener("selectedchange", (event) => show(event.detail.value[0]));
+      form.addEventListener("formsubmit", (event) => {
+        const key = table.api.getSelected()[0];
+        rows = rows.map((row) => (row.id === key ? { ...row, ...event.detail.value } : row));
+        table.rows = rows;
+        // What was saved is the new starting point for Reset.
+        form.value = rows.find((row) => row.id === key) ?? {};
+      });
+      form.addEventListener("formcancel", () => {
+        const key = table.api.getSelected()[0];
+        if (key) table.api.select(key, false);
+        show(undefined);
+      });
+    },
+  },
 ];
 
 const escape = (text: string) => text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]!);
@@ -1076,7 +1231,7 @@ main.innerHTML = `
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of all fourteen components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
+    <p>Live examples of all sixteen components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code> and <code>&lt;uc-form&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
   <nav class="docs-nav" aria-label="Examples">
     <details open>
