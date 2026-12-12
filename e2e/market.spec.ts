@@ -155,14 +155,13 @@ for (const theme of themes) {
         return {
           text: button.color,
           background: button.backgroundColor,
-          border: getComputedStyle(element).borderTopColor,
           checked: getComputedStyle(element.querySelector("[data-part='side'] [data-checked]")!).color,
           indicator: getComputedStyle(element.querySelector("[data-part='side'] ui-segmented-control-indicator")!).backgroundColor,
         };
       });
       expect(contrastRatio(colours.checked, colours.indicator), `${side} checked`).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(colours.text, colours.background), `${side} button`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(colours.border, await pageBackground(page)), `${side} border`).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(colours.background, await pageBackground(page)), `${side} button against the page`).toBeGreaterThanOrEqual(3);
     }
   });
 }
