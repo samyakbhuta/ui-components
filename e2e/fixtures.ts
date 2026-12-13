@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 /**
@@ -96,6 +98,55 @@ export function fakeSpeech() {
   for (const name of ["SpeechRecognition", "webkitSpeechRecognition"]) {
     Object.defineProperty(window, name, { configurable: true, writable: true, value: FakeRecognition });
   }
+}
+
+let drags = 0;
+
+/**
+ * Drags files in from outside the browser, as from the desktop, through Chromium's DevTools
+ * protocol: it hit-tests each point and fires dragenter, dragover, dragleave and drop the way a
+ * real drag does, which drag events made up in the page don't. `files` are written to the test's
+ * output folder, as a name and its text; a name with a `/` is in a folder, and the folder is
+ * dragged. Each step goes to the middle of a locator, where the files rest until the next one.
+ */
+export async function dragFiles(page: Page, files: Record<string, string>) {
+  const folder = base.info().outputPath(`drag-${++drags}`);
+  for (const [name, text] of Object.entries(files)) {
+    await mkdir(dirname(join(folder, name)), { recursive: true });
+    await writeFile(join(folder, name), text);
+  }
+  const dragged = [...new Set(Object.keys(files).map((name) => join(folder, name.split("/")[0])))];
+  const client = await page.context().newCDPSession(page);
+  const data = { items: [], files: dragged, dragOperationsMask: 1 };
+  let entered = false;
+  let at = { x: 0, y: 0 };
+  const send = (type: "dragEnter" | "dragOver" | "drop") => client.send("Input.dispatchDragEvent", { type, ...at, data });
+  // Browsers repeat dragover every few hundred milliseconds while the files rest over the page.
+  let resting: ReturnType<typeof setInterval> | undefined;
+  const still = () => {
+    clearInterval(resting);
+    resting = undefined;
+  };
+  page.once("close", still);
+  /** Moves the files over `target`, and rests there. */
+  const over = async (target: Locator) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    if (!entered) await send("dragEnter");
+    entered = true;
+    await send("dragOver");
+    resting ??= setInterval(() => void send("dragOver").catch(still), 100);
+  };
+  /** Drops the files on `target`, after one more dragover, as a drop zone that showed under them needs. */
+  const drop = async (target: Locator) => {
+    await over(target);
+    still();
+    await send("dragOver");
+    await send("drop");
+    entered = false;
+  };
+  return { over, drop };
 }
 
 /** Waits until the composer is no longer busy with a reply. */

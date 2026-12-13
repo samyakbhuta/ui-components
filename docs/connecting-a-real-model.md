@@ -3,7 +3,7 @@
 The [quick start](../examples/quick-start) and the [recipes](making-ai-chat-your-own.md) use stand-in models, so you can try everything without an account anywhere. This guide connects a real one. You'll have:
 
 - **a small server** that keeps your API key secret and streams the reply to the page;
-- **a `chat.model` function** that turns what the API streams into the chat's [chunks](../packages/ui-components/src/ai-chat/README.md#the-model): text, thinking, tool calls and their results.
+- **a `chat.model` function** that turns what the API streams into the chat's [chunks](../packages/ui-components/src/ai-chat/README.md#the-model): text, thinking, tool calls and their results. It also sends the images, PDFs and text files people attach.
 
 There are two of each, so pick yours:
 
@@ -82,7 +82,7 @@ Restart `npm run dev` after changing `.env`.
 
 ## 2. The page
 
-The quick start's page, with a real model in place of the stand-in. It offers two tools, and picks the model function for the API in `.env`.
+The quick start's page, with a real model in place of the stand-in. It offers two tools, lets people attach images, PDFs and text files, and picks the model function for the API in `.env`.
 
 ```html
 <!doctype html>
@@ -104,7 +104,10 @@ The quick start's page, with a real model in place of the stand-in. It offers tw
     </style>
   </head>
   <body>
-    <ai-chat style="height: 80vh"></ai-chat>
+    <ai-chat style="height: 80vh">
+      <!-- Images, PDFs and text files go to the model. 5 MB is the most Anthropic takes for an image. -->
+      <ai-composer attachments accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/*,.md,.csv,.json" max-size="5000000"></ai-composer>
+    </ai-chat>
 
     <script type="module">
       import "@samyakbhuta/ui-components";
@@ -323,9 +326,24 @@ export default defineConfig(({ mode }) => {
 
 The chat finishes the thinking by itself when the text starts, and shows a tool as running until its result comes.
 
+### Images and files
+
+The page's `<ai-composer attachments>` lets people attach files, and each message of theirs keeps them in `attachments`, as the `File` objects they picked. Before each request, `history()` reads them into base64 with `readFile()`, and each model function turns them into the API's content:
+
+| Attached | Anthropic gets | OpenAI-compatible APIs get |
+| --- | --- | --- |
+| A PNG, JPEG, GIF or WebP image | an `image` block | an `image_url` part, as a `data:` address |
+| A PDF | a `document` block | a `file` part, as a `data:` address |
+| A text file, like `.txt`, `.md`, `.csv` or `.json` | its contents, as text | its contents, as text |
+| Anything else | a note that it was attached | a note that it was attached |
+
+The files go before what was written, as Anthropic suggests. The page's `accept` keeps to the types above, and `max-size` to 5 MB, the most Anthropic takes for one image. Not every OpenAI-compatible model can see images or read PDFs: the service answers with an error that shows in the reply, so pick a model that can.
+
+The whole conversation goes with each request, files included, so a long chat with many images grows large. A saved chat keeps a file only if you save it: `File` objects don't survive `JSON.stringify`. Save each as `{ name, type, size, url }` with the file as a `data:` address, and `readFile()` reads it back from `url`. One saved without a `url` reaches the model as a note that it was attached.
+
 ### Running the tools
 
-Both models share these helpers. `runTool` shows a tool call in the chat as it runs, asking first when the tool has `confirm`. The approval card is a `yield`: the chat waits for the person, and their decision comes back as the value of that `yield`, as [Questions and approvals](../packages/ui-components/src/ai-chat/README.md#questions-and-approvals) explains. `yield*` passes it through from the model to `runTool`.
+Both models share these helpers. `history()` builds the conversation to send, with each message's files read by `readFile()`. `runTool` shows a tool call in the chat as it runs, asking first when the tool has `confirm`. The approval card is a `yield`: the chat waits for the person, and their decision comes back as the value of that `yield`, as [Questions and approvals](../packages/ui-components/src/ai-chat/README.md#questions-and-approvals) explains. `yield*` passes it through from the model to `runTool`.
 
 ```js
 /**
@@ -367,11 +385,52 @@ export async function errorText(response) {
   }
 }
 
-/** The conversation as text, from your first message: each message of yours and each reply, without failed replies. */
-export function textHistory(messages) {
-  const sent = messages.filter((message) => message.text && !message.error);
+/**
+ * The conversation to send, from your first message: each message of yours and each reply,
+ * without failed replies. A message of yours with attachments goes through `withFiles(text, files)`,
+ * which turns it into the API's content, from the files `readFile()` read.
+ */
+export async function history(messages, withFiles) {
+  const sent = messages.filter((message) => (message.text || message.attachments?.length) && !message.error);
   const first = sent.findIndex((message) => message.role === "user");
-  return sent.slice(Math.max(first, 0)).map((message) => ({ role: message.role, content: message.text }));
+  return Promise.all(
+    sent.slice(Math.max(first, 0)).map(async ({ role, text, attachments }) => {
+      if (role !== "user" || !attachments?.length) return { role, content: text };
+      const files = await Promise.all(attachments.map(readFile));
+      return { role, content: withFiles(text, files) };
+    }),
+  );
+}
+
+/** File types models read as text. */
+const textTypes = /^text\/|[/+](json|xml|yaml|javascript)$|\.(md|csv|txt|json|ya?ml|xml|html|css|js|ts)$/i;
+
+/**
+ * Reads an attachment: a `File` the message box sent, or a saved one with a `url`. It gives back
+ * `{ name, type, data }`, with the bytes as base64 in `data`, and `text` for a text file. One saved
+ * by name only has no `data`.
+ */
+export async function readFile(attachment) {
+  const { name } = attachment;
+  const blob = attachment instanceof Blob ? attachment : attachment.url ? await (await fetch(attachment.url)).blob() : null;
+  const type = attachment.type || blob?.type || "application/octet-stream";
+  if (!blob) return { name, type };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  const file = { name, type, data: btoa(binary) };
+  if (textTypes.test(type) || textTypes.test(name)) file.text = new TextDecoder().decode(bytes);
+  return file;
+}
+
+/** Images every API here can see. */
+export const isImage = (file) => /^image\/(png|jpeg|gif|webp)$/.test(file.type);
+
+/** A file the model can't see as an image or a document, as text: its contents, or a note that it was attached. */
+export function fileAsText(file) {
+  if (file.text !== undefined) return `<file name="${file.name}">\n${file.text}\n</file>`;
+  if (!file.data) return `(${file.name} was attached, but it wasn't kept.)`;
+  return `(${file.name} was attached, but this model can't read ${file.type} files.)`;
 }
 ```
 
@@ -381,7 +440,7 @@ The conversation goes to the API as text. Files people attach aren't sent, and e
 
 ```js
 import { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
-import { errorText, runTool, textHistory } from "./tools.js";
+import { errorText, fileAsText, history as conversation, isImage, runTool } from "./tools.js";
 
 /**
  * A model for `<ai-chat>` that talks to `server/anthropic.js` at `url`. It turns the API's events
@@ -395,7 +454,7 @@ export function anthropicModel({ url = "/api/chat", tools = {}, maxSteps = 10 } 
   }));
 
   return async function* model({ messages, signal }) {
-    const history = textHistory(messages);
+    const history = await conversation(messages, withFiles);
     for (let step = 0; step < maxSteps; step++) {
       const response = await fetch(url, {
         method: "POST",
@@ -436,6 +495,21 @@ export function anthropicModel({ url = "/api/chat", tools = {}, maxSteps = 10 } 
 }
 
 /**
+ * A message of yours with files, as Anthropic's content blocks: images and PDFs as themselves,
+ * which the model sees, and other files as text. The files go first, then what you wrote.
+ */
+function withFiles(text, files) {
+  const blocks = files.map((file) => {
+    if (file.data && isImage(file)) return { type: "image", source: { type: "base64", media_type: file.type, data: file.data } };
+    if (file.data && file.type === "application/pdf") {
+      return { type: "document", title: file.name, source: { type: "base64", media_type: file.type, data: file.data } };
+    }
+    return { type: "text", text: fileAsText(file) };
+  });
+  return text ? [...blocks, { type: "text", text }] : blocks;
+}
+
+/**
  * The reply's blocks, as the API wants them back. Thinking goes back unchanged. If another model
  * took over part way, the thinking and tool calls from before the switch are left out.
  */
@@ -453,7 +527,7 @@ function sendBack(content) {
 
 ```js
 import { ChatCompletionStream } from "openai/lib/ChatCompletionStream";
-import { errorText, runTool, textHistory } from "./tools.js";
+import { errorText, fileAsText, history as conversation, isImage, runTool } from "./tools.js";
 
 /**
  * A model for `<ai-chat>` that talks to `server/openai.js` at `url`. It turns the API's chunks
@@ -466,7 +540,7 @@ export function openaiModel({ url = "/api/chat", tools = {}, maxSteps = 10 } = {
   }));
 
   return async function* model({ messages, signal }) {
-    const history = textHistory(messages);
+    const history = await conversation(messages, withFiles);
     for (let step = 0; step < maxSteps; step++) {
       const response = await fetch(url, {
         method: "POST",
@@ -510,6 +584,20 @@ export function openaiModel({ url = "/api/chat", tools = {}, maxSteps = 10 } = {
     }
     yield "\n\n(Stopped after too many steps.)";
   };
+}
+
+/**
+ * A message of yours with files, as content parts: images as `image_url` and PDFs as `file`, both
+ * as `data:` addresses, and other files as text. Not every model or service takes images or PDFs.
+ */
+function withFiles(text, files) {
+  const parts = files.map((file) => {
+    const url = `data:${file.type};base64,${file.data}`;
+    if (file.data && isImage(file)) return { type: "image_url", image_url: { url } };
+    if (file.data && file.type === "application/pdf") return { type: "file", file: { filename: file.name, file_data: url } };
+    return { type: "text", text: fileAsText(file) };
+  });
+  return text ? [...parts, { type: "text", text }] : parts;
 }
 
 /** A tool call's arguments, which the API sends as a string of JSON. */
@@ -557,6 +645,8 @@ export const config = { path: "/api/chat" };
 ```
 
 **Elsewhere:** anything that takes a function from a `Request` to a `Response` can run it as it is, like `Deno.serve(chat)`, `Bun.serve({ fetch: chat })`, a Cloudflare Worker's `fetch`, or `export const POST = chat` in a Next.js route. Serve the built page beside it, at the same address.
+
+**Request size:** files travel in the request as base64, a third bigger than the files themselves. Some hosts cap a request's size, like Netlify's 6 MB for a function, so lower `max-size` and `max-files` on the page to fit, or upload files somewhere first and send their addresses.
 
 **Before you share the address:** anyone who can reach `/api/chat` can use your key, and you pay for it. Put it behind your app's sign-in, limit how often each person can call it, and set a spending limit with your API provider. You can also cap the conversation's length in the server, before it calls the API.
 

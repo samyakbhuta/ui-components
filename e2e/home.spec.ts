@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
+import { contrastRatio, dragFiles, expect, sidewaysOverflow, test } from "./fixtures";
 
 // The front page asks jsDelivr for the newest version; answer for it, so tests don't need the network.
 test.beforeEach(async ({ page }) => {
@@ -138,6 +138,37 @@ test("before a key, the chat at the top runs on recorded replies, with a questio
   expect(await page.evaluate(() => document.documentElement.style.colorScheme)).toBe("dark");
 });
 
+// A 1 × 1 PNG, which the browser can decode.
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("before a key, attached files show in the box, can be removed, go with the message, and the recorded reply reads them @theme", async ({ page }) => {
+  await page.goto("/");
+  const chat = page.locator(".home-live ai-chat");
+  await chat.locator("ai-composer input[type='file']").setInputFiles([
+    { name: "dot.png", mimeType: "image/png", buffer: png },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Milk, eggs\nBread") },
+    { name: "old.txt", mimeType: "text/plain", buffer: Buffer.from("gone") },
+  ]);
+  const tray = chat.locator("ai-composer [data-part='attachments']");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(3);
+  await expect(tray.locator("[data-kind='image'] img")).toBeVisible();
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("TXT");
+  await expect(tray.locator("[data-kind='file']").first()).toContainText("16 B");
+
+  await chat.getByRole("button", { name: "Remove old.txt" }).click();
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(2);
+
+  await chat.getByRole("textbox", { name: "Prompt" }).fill("What are these?");
+  await chat.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  const sent = chat.locator("ai-message[from='user']").last();
+  await expect(sent.getByRole("button", { name: /dot\.png/ })).toBeVisible();
+  await expect(sent).toContainText("notes.txt");
+  const reply = chat.locator("ai-message[from='assistant']").last();
+  await expect(reply).toContainText("dot.png: a 1 × 1 PNG image");
+  await expect(reply).toContainText("notes.txt: 2 lines and 3 words, starting “Milk, eggs”");
+  await expect(tray.locator("[data-part='attachment']")).toHaveCount(0);
+});
+
 test("a visitor's OpenRouter key makes the chat live, stays in the browser, and Forget key removes it", async ({ page, pageErrors }) => {
   const sent = await fakeOpenRouter(page);
   await page.goto("/");
@@ -218,4 +249,30 @@ test("the front page describes itself for search engines", async ({ page }) => {
   await expect(page.locator('meta[name="twitter:site"]')).toHaveAttribute("content", "@samyak_bhuta");
   const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
   expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
+});
+
+test("files dragged in from the desktop are attached when dropped anywhere on the front page's chat @theme", async ({ page }) => {
+  // In a theme, which gives the composer's children the pointer back, as a floating chat does.
+  await page.goto("/?theme=studio");
+  const chat = page.locator(".home-live ai-chat");
+  const overlay = chat.locator("ai-composer [data-part='drop-overlay']");
+  const tiles = chat.locator("ai-composer [data-part='attachment']");
+
+  // Over the chat it says to drop, and past it, it doesn't.
+  const list = await dragFiles(page, { "list.txt": "Milk" });
+  await list.over(chat.locator(".home-chat-empty"));
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveText("Drop files to attach");
+  await list.over(page.locator("h1"));
+  await expect(overlay).toBeHidden();
+  await list.drop(chat.locator(".home-chat-empty"));
+  await expect(overlay).toBeHidden();
+  await expect(tiles).toHaveCount(1);
+  await expect(tiles).toContainText("list.txt");
+
+  // The box takes its own drops, and the overlay goes with them. A folder brings what's in it.
+  await (await dragFiles(page, { "notes/plan.md": "# Plan", "notes/.DS_Store": "", "notes/old/todo.txt": "Eggs" })).drop(chat.locator("ai-composer textarea"));
+  await expect(tiles).toHaveCount(3);
+  await expect(overlay).toBeHidden();
+  await expect(chat.locator("ai-composer")).not.toHaveAttribute("data-drop-active", "");
 });

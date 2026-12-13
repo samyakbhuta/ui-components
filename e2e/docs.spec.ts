@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { dragFiles, expect, test } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -242,4 +242,47 @@ test("each example's code has a Copy button", async ({ page, context }) => {
   await section.getByText("Code", { exact: true }).click();
   await section.getByRole("button", { name: "Copy code" }).first().click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("<ai-approval");
+});
+
+type WithFiles = HTMLElement & { api: { getFiles(): File[] } };
+const attached = (composer: import("@playwright/test").Locator) => composer.evaluate((element) => (element as WithFiles).api.getFiles().map((file) => file.name));
+
+test("drop-target takes files on the box, an area around it, or the whole page, and an inner area wins @theme", async ({ page }) => {
+  const section = example(page, "drop-target");
+  const composer = section.locator("ai-composer");
+  const area = section.locator(".drop-area");
+  const choices = area.getByRole("radiogroup", { name: "Drop files on" });
+  const overlay = composer.locator("[data-part='drop-overlay']");
+
+  // The box, by default: a drop beside it isn't taken, and one on it is.
+  await (await dragFiles(page, { "beside.txt": "hello" })).drop(choices);
+  await (await dragFiles(page, { "box.txt": "hello" })).drop(composer.locator("textarea"));
+  await expect.poll(() => attached(composer)).toEqual(["box.txt"]);
+
+  // This area: dragging over it says to drop, past it doesn't, and a drop anywhere on it is taken.
+  await area.getByRole("radio", { name: "This area" }).click();
+  const toArea = await dragFiles(page, { "area.txt": "hello" });
+  await toArea.over(choices);
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveText("Drop files to attach");
+  await expect(area).toHaveAttribute("data-drop-active", "");
+  await toArea.over(section.locator("h2"));
+  await expect(overlay).toBeHidden();
+  await toArea.drop(choices);
+  await expect(overlay).toBeHidden();
+  await expect(area).not.toHaveAttribute("data-drop-active", "");
+  await expect.poll(() => attached(composer)).toEqual(["box.txt", "area.txt"]);
+  await (await dragFiles(page, { "outside.txt": "hello" })).drop(section.locator("h2"));
+
+  // The whole page, but the chat's own area, inside it, takes what's dropped on the chat.
+  await area.getByRole("radio", { name: "The whole page" }).click();
+  await (await dragFiles(page, { "page.txt": "hello" })).drop(example(page, "search").locator("h2"));
+  const chat = page.locator(".sample-chat");
+  const toChat = await dragFiles(page, { "chat.txt": "hello" });
+  await toChat.over(chat.locator("ai-transcript"));
+  await expect(chat).toHaveAttribute("data-drop-active", "");
+  await expect(page.locator("html")).not.toHaveAttribute("data-drop-active", "");
+  await toChat.drop(chat.locator("ai-transcript"));
+  await expect.poll(() => attached(composer)).toEqual(["box.txt", "area.txt", "page.txt"]);
+  await expect.poll(() => attached(chat.locator("ai-composer"))).toEqual(["chat.txt"]);
 });

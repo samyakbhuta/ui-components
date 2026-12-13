@@ -17,7 +17,10 @@
     </style>
   </head>
   <body>
-    <ai-chat style="height: 80vh"></ai-chat>
+    <ai-chat style="height: 80vh">
+      <!-- Images, PDFs and text files go to the model. 5 MB is the most Anthropic takes for an image. -->
+      <ai-composer attachments accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/*,.md,.csv,.json" max-size="5000000"></ai-composer>
+    </ai-chat>
 
     <script type="module">
       import "@samyakbhuta/ui-components";

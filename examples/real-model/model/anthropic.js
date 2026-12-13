@@ -1,5 +1,5 @@
 import { BetaMessageStream } from "@anthropic-ai/sdk/lib/BetaMessageStream";
-import { errorText, runTool, textHistory } from "./tools.js";
+import { errorText, fileAsText, history as conversation, isImage, runTool } from "./tools.js";
 
 /**
  * A model for `<ai-chat>` that talks to `server/anthropic.js` at `url`. It turns the API's events
@@ -13,7 +13,7 @@ export function anthropicModel({ url = "/api/chat", tools = {}, maxSteps = 10 } 
   }));
 
   return async function* model({ messages, signal }) {
-    const history = textHistory(messages);
+    const history = await conversation(messages, withFiles);
     for (let step = 0; step < maxSteps; step++) {
       const response = await fetch(url, {
         method: "POST",
@@ -51,6 +51,21 @@ export function anthropicModel({ url = "/api/chat", tools = {}, maxSteps = 10 } 
     }
     yield "\n\n(Stopped after too many steps.)";
   };
+}
+
+/**
+ * A message of yours with files, as Anthropic's content blocks: images and PDFs as themselves,
+ * which the model sees, and other files as text. The files go first, then what you wrote.
+ */
+function withFiles(text, files) {
+  const blocks = files.map((file) => {
+    if (file.data && isImage(file)) return { type: "image", source: { type: "base64", media_type: file.type, data: file.data } };
+    if (file.data && file.type === "application/pdf") {
+      return { type: "document", title: file.name, source: { type: "base64", media_type: file.type, data: file.data } };
+    }
+    return { type: "text", text: fileAsText(file) };
+  });
+  return text ? [...blocks, { type: "text", text }] : blocks;
 }
 
 /**

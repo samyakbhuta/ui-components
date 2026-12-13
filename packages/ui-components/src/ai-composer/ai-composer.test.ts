@@ -715,12 +715,227 @@ test("image attachments show a thumbnail that is freed when removed", async () =
     ]);
     expect(previews[0].alt).toBe("");
 
+    // An image the browser can't show, like a HEIC photo in most, keeps its file card.
+    composer.api.addFiles([new File(["heic"], "IMG_2041.heic", { type: "image/heic" })]);
+    await settle();
+    const photo = composer.querySelectorAll<HTMLElement>("[data-part='attachment']")[2];
+    expect(photo.dataset.kind).toBe("image");
+    photo.querySelector("img")!.dispatchEvent(new Event("error"));
+    expect(photo.dataset.kind).toBe("file");
+    expect(photo.querySelector("img")!.hidden).toBe(true);
+    expect(photo.querySelector("[data-part='attachment-type']")!.textContent).toBe("HEIC");
+
     composer.api.clear();
     await settle();
     expect(revoke).toHaveBeenCalledWith("blob:thumbnail");
   } finally {
     Object.assign(URL, { createObjectURL: undefined, revokeObjectURL: undefined });
   }
+});
+
+test("each attachment shows its kind, type and size, and a named remove button with a tooltip", async () => {
+  const create = vi.fn(() => "blob:thumbnail");
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+  try {
+    const { composer } = await mount("<ai-composer attachments></ai-composer>");
+    composer.strings = { fileSize: (bytes) => `${bytes} octets`, removeFile: (name) => `Retirer ${name}` };
+    composer.api.addFiles([
+      new File(["png"], "chart.png", { type: "image/png" }),
+      new File(["%PDF".repeat(600)], "report.pdf", { type: "application/pdf" }),
+      new File(["{}"], "data", { type: "application/json" }),
+    ]);
+    await settle();
+    const items = [...composer.querySelectorAll<HTMLElement>("[data-part='attachment']")];
+    expect(items.map((item) => item.dataset.kind)).toEqual(["image", "file", "file"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-type']")!.textContent)).toEqual(["PNG", "PDF", "JSON"]);
+    expect(items.map((item) => item.querySelector("[data-part='attachment-size']")!.textContent)).toEqual(["3 octets", "2400 octets", "2 octets"]);
+    const remove = items[1].querySelector("[data-part='attachment-remove']")!;
+    expect(remove.getAttribute("aria-label")).toBe("Retirer report.pdf");
+    expect(remove.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Retirer report.pdf");
+
+    (remove as HTMLButtonElement).click();
+    await settle();
+    expect(composer.api.getFiles().map((file) => file.name)).toEqual(["chart.png", "data"]);
+  } finally {
+    Object.assign(URL, { createObjectURL: undefined, revokeObjectURL: undefined });
+  }
+});
+
+test("the default size reads in B, KB and MB", async () => {
+  const { composer } = await mount("<ai-composer attachments></ai-composer>");
+  composer.api.addFiles([new File(["x".repeat(2048)], "a.txt"), new File(["x".repeat(3 * 1024 * 1024)], "b.txt"), new File(["x"], "c.txt")]);
+  await settle();
+  const sizes = [...composer.querySelectorAll("[data-part='attachment-size']")].map((size) => size.textContent);
+  expect(sizes).toEqual(["2 KB", "3.0 MB", "1 B"]);
+});
+
+// jsdom has no DragEvent or DataTransfer, and ui-sdk's File Input only takes drops from a DragEvent.
+class FakeDragEvent extends MouseEvent {}
+const DragEventClass = ((globalThis as { DragEvent?: typeof MouseEvent }).DragEvent ??= FakeDragEvent);
+
+/** A drag event with files, as the browser sends one. */
+function drag(target: EventTarget, type: string, files: File[] = []) {
+  const event = new DragEventClass(type, { bubbles: true, cancelable: true, composed: true });
+  Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files, dropEffect: "none" } });
+  target.dispatchEvent(event);
+  return event;
+}
+
+/** A section with words in it, and a composer in it that takes files dropped anywhere on it. */
+async function mountArea(extra = "", className = "panel") {
+  document.body.insertAdjacentHTML("beforeend", `<section class="${className}"><p>Around the box</p>${extra}</section>`);
+  const panel = document.body.lastElementChild as HTMLElement;
+  panel.insertAdjacentHTML("beforeend", `<ai-composer attachments drop-target=".${className}"></ai-composer>`);
+  await settle();
+  const composer = panel.lastElementChild as AiComposerElement;
+  return { panel, composer, words: panel.querySelector("p")!, zone: composer.querySelector<HTMLElement>("ui-file-input > [data-part='drop-overlay']")! };
+}
+
+const names = (composer: AiComposerElement) => composer.api.getFiles().map((file) => file.name);
+
+test("drop-target adds a second ui-sdk drop zone, which shows over its area while files are dragged in, and takes the drop", async () => {
+  const { panel, composer, words, zone } = await mountArea();
+  composer.strings = { dropHere: "Déposez ici" };
+  await settle();
+  const overlay = composer.querySelector<HTMLElement>("ui-file-input > [data-part='drop-overlay']")!;
+  expect(overlay.dataset.slot).toBe("file-input-dropzone");
+  expect(overlay.getAttribute("popover")).toBe("manual");
+  expect(overlay.getAttribute("aria-hidden")).toBe("true");
+  expect(overlay.hasAttribute("target")).toBe(false);
+  expect(overlay.textContent!.trim()).toBe("Déposez ici");
+  expect(overlay).not.toBe(zone); // Built afresh with the new words.
+
+  // Files dragged into the area bring the zone over it; the zone is where they're dropped.
+  drag(words, "dragenter");
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+  expect(composer.hasAttribute("data-drop-active")).toBe(true);
+  drag(overlay, "dragenter");
+  await settle();
+  expect(overlay.hasAttribute("data-dragging")).toBe(true);
+  // Leaving the zone takes it away.
+  drag(overlay, "dragleave");
+  await settle();
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  expect(composer.hasAttribute("data-drop-active")).toBe(false);
+
+  // ui-sdk takes the drop, through the same checks as the Attach button.
+  drag(words, "dragenter");
+  drag(overlay, "dragenter");
+  drag(overlay, "drop", [new File(["a"], "a.txt")]);
+  await settle();
+  expect(names(composer)).toEqual(["a.txt"]);
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+
+  // Not while the composer is disabled.
+  composer.disabled = true;
+  await settle();
+  drag(words, "dragenter");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  panel.remove();
+});
+
+test("drop-target page is ui-sdk's page-wide zone, which steps back over another zone, and box or no attachments remove it", async () => {
+  const { composer } = await mount('<ai-composer attachments drop-target="page"></ai-composer>');
+  const page = composer.querySelector<HTMLElement>("ui-file-input > [data-part='drop-overlay']")!;
+  expect(page.getAttribute("target")).toBe("document");
+  const { panel, composer: inner, words, zone } = await mountArea();
+
+  // Over the page, the page's zone shows, and a drop no other zone takes is its.
+  drag(document.body, "dragenter");
+  await settle();
+  expect(composer.hasAttribute("data-drop-active")).toBe(true);
+  expect(document.documentElement.hasAttribute("data-drop-active")).toBe(true);
+  drag(document.body, "drop", [new File(["a"], "page.txt")]);
+  await settle();
+  expect(names(composer)).toEqual(["page.txt"]);
+  expect(composer.hasAttribute("data-drop-active")).toBe(false);
+
+  // Over an area's zone, the drop is that zone's, so the page's steps back.
+  drag(document.body, "dragenter");
+  await settle();
+  drag(words, "dragenter");
+  drag(zone, "dragenter");
+  await settle();
+  expect(composer.hasAttribute("data-drop-active")).toBe(false);
+  expect(inner.hasAttribute("data-drop-active")).toBe(true);
+  drag(zone, "drop", [new File(["b"], "panel.txt")]);
+  await settle();
+  expect(names(composer)).toEqual(["page.txt"]);
+  expect(names(inner)).toEqual(["panel.txt"]);
+  panel.remove();
+
+  composer.dropTarget = "box";
+  await settle();
+  expect(composer.querySelector("[data-part='drop-overlay']")).toBeNull();
+  composer.dropTarget = "page";
+  composer.attachments = false;
+  await settle();
+  expect(composer.querySelector("[data-part='drop-overlay']")).toBeNull();
+  expect(document.documentElement.hasAttribute("data-drop-active")).toBe(false);
+});
+
+test("an area's zone goes once files are dragged off the area, even before they reach it, or once drag events stop", async () => {
+  const { panel, words, zone } = await mountArea();
+  document.body.insertAdjacentHTML("beforeend", "<p>Elsewhere</p>");
+  const elsewhere = document.body.lastElementChild!;
+
+  // The dragover that follows the dragenter still finds the words under the pointer, so the zone stays.
+  drag(words, "dragenter");
+  drag(words, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+  // Straight off the area again, before a dragover reached the zone.
+  drag(elsewhere, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+
+  // A drag cancelled without a leave.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    drag(words, "dragenter");
+    drag(zone, "dragenter");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(zone.hasAttribute("data-dragging")).toBe(true);
+    // Browsers repeat dragover while files are held over the page.
+    vi.advanceTimersByTime(1000);
+    drag(zone, "dragover");
+    vi.advanceTimersByTime(1000);
+    expect(panel.hasAttribute("data-drop-active")).toBe(true);
+    vi.advanceTimersByTime(600);
+    expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+  drag(window, "drop");
+  elsewhere.remove();
+  panel.remove();
+});
+
+test("an area inside another, and other drop zones in it, keep their drops; the page's own drags aren't files", async () => {
+  const { panel: outer, words: outerWords } = await mountArea('<ai-composer attachments class="other"></ai-composer>', "outer");
+  const { panel: inner, words: innerWords } = await mountArea();
+  outer.prepend(inner);
+
+  // The innermost area answers first, and the one around it leaves the files to it.
+  drag(innerWords, "dragenter");
+  expect(inner.hasAttribute("data-drop-active")).toBe(true);
+  expect(outer.hasAttribute("data-drop-active")).toBe(false);
+  drag(window, "drop");
+
+  // Another composer's box takes its own drops.
+  drag(outer.querySelector(".other [data-part='card']")!, "dragenter");
+  expect(outer.hasAttribute("data-drop-active")).toBe(false);
+  drag(outerWords, "dragenter");
+  expect(outer.hasAttribute("data-drop-active")).toBe(true);
+  drag(window, "drop");
+
+  // An image or a link dragged from the page isn't files to attach, though the browser can say so.
+  outerWords.dispatchEvent(new Event("dragstart", { bubbles: true }));
+  drag(outerWords, "dragenter");
+  expect(outer.hasAttribute("data-drop-active")).toBe(false);
+  outerWords.dispatchEvent(new Event("dragend", { bubbles: true }));
+  drag(outerWords, "dragenter");
+  expect(outer.hasAttribute("data-drop-active")).toBe(true);
+  drag(window, "drop");
+  outer.remove();
 });
 
 test("a counter shows near max-length and says when the limit is reached", async () => {
