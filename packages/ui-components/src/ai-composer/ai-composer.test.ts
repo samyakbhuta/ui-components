@@ -874,15 +874,22 @@ test("drop-target page is ui-sdk's page-wide zone, which steps back over another
   expect(document.documentElement.hasAttribute("data-drop-active")).toBe(false);
 });
 
-test("an area's zone goes if the files never reach it, or once drag events stop, as after a drag cancelled without a leave", async () => {
+test("an area's zone goes once files are dragged off the area, even before they reach it, or once drag events stop", async () => {
   const { panel, words, zone } = await mountArea();
+  document.body.insertAdjacentHTML("beforeend", "<p>Elsewhere</p>");
+  const elsewhere = document.body.lastElementChild!;
+
+  // The dragover that follows the dragenter still finds the words under the pointer, so the zone stays.
+  drag(words, "dragenter");
+  drag(words, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+  // Straight off the area again, before a dragover reached the zone.
+  drag(elsewhere, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+
+  // A drag cancelled without a leave.
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
-    drag(words, "dragenter");
-    expect(panel.hasAttribute("data-drop-active")).toBe(true);
-    vi.advanceTimersByTime(400);
-    expect(panel.hasAttribute("data-drop-active")).toBe(false);
-
     drag(words, "dragenter");
     drag(zone, "dragenter");
     await vi.advanceTimersByTimeAsync(0);
@@ -898,6 +905,7 @@ test("an area's zone goes if the files never reach it, or once drag events stop,
     vi.useRealTimers();
   }
   drag(window, "drop");
+  elsewhere.remove();
   panel.remove();
 });
 

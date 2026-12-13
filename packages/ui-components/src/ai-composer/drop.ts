@@ -56,10 +56,11 @@ const answered = new WeakSet<Event>();
 /** The elements that are areas now, so an area knows the ones inside it. */
 const areas = new Set<Element>();
 
-/** How long without a drag event before a zone goes, in milliseconds. */
+/**
+ * How long without a drag event before a zone goes, in milliseconds. Browsers repeat dragover every
+ * few hundred milliseconds while files are over the page, even held still.
+ */
 const idleTime = 1500;
-/** How long an area's zone waits for the pointer, just after it shows, before it goes. */
-const reachTime = 400;
 
 /**
  * Shows the composer's second drop zone, `[data-part="drop-overlay"]` in its File Input, over the
@@ -97,13 +98,10 @@ export function createDropArea({ composer, enabled }: { composer: HTMLElement; e
     if (shown && isOpen(shown)) shown.hidePopover();
   };
 
-  /**
-   * Hides the zone unless a drag event comes within `time`. Browsers repeat dragover while files
-   * are over the page, even held still, and a drag cancelled with Escape doesn't always end with a leave.
-   */
-  const wait = (time = idleTime) => {
+  /** Hides the zone unless a drag event comes soon: a drag cancelled with Escape doesn't always end with a leave. */
+  const wait = () => {
     clearTimeout(timer);
-    timer = setTimeout(hide, time);
+    timer = setTimeout(hide, idleTime);
   };
 
   const show = () => {
@@ -154,8 +152,8 @@ export function createDropArea({ composer, enabled }: { composer: HTMLElement; e
     answered.add(drag);
     if (showing) return;
     show();
-    // The pointer reaches the zone at its next move; if it doesn't, the files went elsewhere.
-    wait(reachTime);
+    // The browser finds the zone under the pointer at the next dragover.
+    wait();
   };
 
   /**
@@ -175,9 +173,16 @@ export function createDropArea({ composer, enabled }: { composer: HTMLElement; e
     if ((otherZone && !composer.contains(otherZone)) || isFileInput(under) || inner) hide();
   };
 
-  // An area's zone hears its own dragover; the page's lets the pointer through, so it listens on the window.
-  const onWindowOver = () => {
-    if (showing && kind === "page") wait();
+  /**
+   * The page's zone lets the pointer through, so it hears dragover on the window. An area's zone goes
+   * once files are over something that's neither the area nor the zone, even before they reached it.
+   */
+  const onWindowOver = (event: Event) => {
+    if (!showing) return;
+    if (kind === "page") return wait();
+    const path = event.composedPath();
+    const shown = zone();
+    if (!path.includes(area!) && !(shown && path.includes(shown))) hide();
   };
 
   const detach = () => {

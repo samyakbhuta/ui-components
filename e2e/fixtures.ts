@@ -107,7 +107,7 @@ let drags = 0;
  * protocol: it hit-tests each point and fires dragenter, dragover, dragleave and drop the way a
  * real drag does, which drag events made up in the page don't. `files` are written to the test's
  * output folder, as a name and its text; a name with a `/` is in a folder, and the folder is
- * dragged. Each step goes to the middle of a locator.
+ * dragged. Each step goes to the middle of a locator, where the files rest until the next one.
  */
 export async function dragFiles(page: Page, files: Record<string, string>) {
   const folder = base.info().outputPath(`drag-${++drags}`);
@@ -119,25 +119,31 @@ export async function dragFiles(page: Page, files: Record<string, string>) {
   const client = await page.context().newCDPSession(page);
   const data = { items: [], files: dragged, dragOperationsMask: 1 };
   let entered = false;
-  const send = async (type: "dragEnter" | "dragOver" | "drop", target: Locator) => {
+  let at = { x: 0, y: 0 };
+  const send = (type: "dragEnter" | "dragOver" | "drop") => client.send("Input.dispatchDragEvent", { type, ...at, data });
+  // Browsers repeat dragover every few hundred milliseconds while the files rest over the page.
+  let resting: ReturnType<typeof setInterval> | undefined;
+  const still = () => {
+    clearInterval(resting);
+    resting = undefined;
+  };
+  page.once("close", still);
+  /** Moves the files over `target`, and rests there. */
+  const over = async (target: Locator) => {
     await target.scrollIntoViewIfNeeded();
     const box = (await target.boundingBox())!;
-    await client.send("Input.dispatchDragEvent", { type, x: box.x + box.width / 2, y: box.y + box.height / 2, data });
-  };
-  /**
-   * Moves the files over `target` and rests there. A browser repeats dragover while the
-   * pointer rests, so a drop zone that appears under it gets one before the drop, as here.
-   */
-  const over = async (target: Locator) => {
-    if (!entered) await send("dragEnter", target);
+    at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    if (!entered) await send("dragEnter");
     entered = true;
-    await send("dragOver", target);
-    await send("dragOver", target);
+    await send("dragOver");
+    resting ??= setInterval(() => void send("dragOver").catch(still), 100);
   };
-  /** Drops the files on `target`. */
+  /** Drops the files on `target`, after one more dragover, as a drop zone that showed under them needs. */
   const drop = async (target: Locator) => {
     await over(target);
-    await send("drop", target);
+    still();
+    await send("dragOver");
+    await send("drop");
     entered = false;
   };
   return { over, drop };
