@@ -715,6 +715,16 @@ test("image attachments show a thumbnail that is freed when removed", async () =
     ]);
     expect(previews[0].alt).toBe("");
 
+    // An image the browser can't show, like a HEIC photo in most, keeps its file card.
+    composer.api.addFiles([new File(["heic"], "IMG_2041.heic", { type: "image/heic" })]);
+    await settle();
+    const photo = composer.querySelectorAll<HTMLElement>("[data-part='attachment']")[2];
+    expect(photo.dataset.kind).toBe("image");
+    photo.querySelector("img")!.dispatchEvent(new Event("error"));
+    expect(photo.dataset.kind).toBe("file");
+    expect(photo.querySelector("img")!.hidden).toBe(true);
+    expect(photo.querySelector("[data-part='attachment-type']")!.textContent).toBe("HEIC");
+
     composer.api.clear();
     await settle();
     expect(revoke).toHaveBeenCalledWith("blob:thumbnail");
@@ -760,22 +770,26 @@ test("the default size reads in B, KB and MB", async () => {
 });
 
 /** A drag event with files, as the browser sends one: jsdom has no DragEvent or DataTransfer. */
-function drag(target: EventTarget, type: string, files: File[] = []) {
+function drag(target: EventTarget, type: string, files: File[] = [], items?: unknown[]) {
   const event = new Event(type, { bubbles: true, cancelable: true, composed: true });
-  Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files, dropEffect: "none" } });
+  Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files, items, dropEffect: "none" } });
   target.dispatchEvent(event);
-  return event;
+  return event as Event & { dataTransfer: { dropEffect: string } };
+}
+
+/** A section with words in it, and a composer in it that takes files dropped anywhere on it. */
+async function mountArea(extra = "") {
+  document.body.insertAdjacentHTML("beforeend", `<section class="panel"><p>Around the box</p>${extra}</section>`);
+  const panel = document.body.lastElementChild as HTMLElement;
+  panel.insertAdjacentHTML("beforeend", '<ai-composer attachments drop-target=".panel"></ai-composer>');
+  await settle();
+  return { panel, composer: panel.lastElementChild as AiComposerElement, words: panel.querySelector("p")! };
 }
 
 test("drop-target takes files dropped anywhere on an area, and says to drop while they're over it", async () => {
-  document.body.insertAdjacentHTML("beforeend", '<section class="panel"><p>Around the box</p></section>');
-  const panel = document.body.lastElementChild as HTMLElement;
-  panel.insertAdjacentHTML("beforeend", '<ai-composer attachments drop-target=".panel"></ai-composer>');
-  const composer = panel.querySelector("ai-composer")!;
-  await settle();
+  const { panel, composer, words } = await mountArea();
   composer.strings = { dropHere: "Déposez ici" };
   await settle();
-  const words = panel.querySelector("p")!;
 
   drag(words, "dragenter");
   expect(drag(words, "dragover").defaultPrevented).toBe(true);
@@ -836,6 +850,95 @@ test("drop-target page takes drops anywhere, an area inside it wins, and box or 
   expect(document.documentElement.hasAttribute("data-drop-active")).toBe(false);
   expect(composer.querySelector("[data-part='drop-overlay']")).toBeNull();
   inner.remove();
+});
+
+test("an area keeps what it takes from the page's guard, steps back over other drop zones, and leaves the page's own drags alone", async () => {
+  const { panel, words } = await mountArea('<ai-composer attachments class="other"></ai-composer>');
+
+  // A drag the area takes stops there: ui-sdk's guard, on the window, turns away files no drop
+  // zone claimed, and the browser would then cancel the drop.
+  const reached: Event[] = [];
+  const guard = (event: Event) => reached.push(event);
+  window.addEventListener("dragover", guard);
+  drag(words, "dragenter");
+  const over = drag(words, "dragover");
+  expect(over.defaultPrevented).toBe(true);
+  expect(over.dataTransfer.dropEffect).toBe("copy");
+  expect(reached).toEqual([]);
+  window.removeEventListener("dragover", guard);
+
+  // Over another composer's box, which takes its own drops, the area steps back.
+  const otherBox = panel.querySelector(".other [data-part='card']")!;
+  drag(otherBox, "dragenter");
+  drag(otherBox, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  drag(words, "dragenter");
+  drag(words, "dragover");
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+
+  // A drop anywhere ends the drag, even one the area doesn't take, like the box's own.
+  drag(document.body, "drop");
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+
+  // An image or a link dragged from the page isn't files to attach, though the browser can say so.
+  words.dispatchEvent(new Event("dragstart", { bubbles: true }));
+  drag(words, "dragenter");
+  expect(drag(words, "dragover").defaultPrevented).toBe(false);
+  expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  words.dispatchEvent(new Event("dragend", { bubbles: true }));
+  drag(words, "dragenter");
+  expect(panel.hasAttribute("data-drop-active")).toBe(true);
+  drag(document.body, "drop");
+  panel.remove();
+});
+
+test("an area's overlay goes once drag events stop, as after a drag cancelled without a leave", async () => {
+  const { panel, words } = await mountArea();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    drag(words, "dragenter");
+    drag(words, "dragover");
+    // Browsers repeat dragover while files are held over the page.
+    vi.advanceTimersByTime(1000);
+    drag(words, "dragover");
+    vi.advanceTimersByTime(1000);
+    expect(panel.hasAttribute("data-drop-active")).toBe(true);
+    vi.advanceTimersByTime(600);
+    expect(panel.hasAttribute("data-drop-active")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+  panel.remove();
+});
+
+test("a folder dropped on an area brings the files in it, as one dropped on the box does", async () => {
+  const { panel, composer, words } = await mountArea();
+  type Entry = { isFile: boolean; isDirectory: boolean; name: string };
+  const file = (name: string): Entry & { file(done: (file: File) => void): void } => ({
+    isFile: true,
+    isDirectory: false,
+    name,
+    file: (done) => done(new File(["x"], name)),
+  });
+  // A folder gives its entries in batches, until an empty one.
+  const folder = (name: string, children: Entry[]): Entry & { createReader(): unknown } => ({
+    isFile: false,
+    isDirectory: true,
+    name,
+    createReader: () => {
+      const batches = [children, []];
+      return { readEntries: (done: (entries: Entry[]) => void) => done(batches.shift() ?? []) };
+    },
+  });
+  const notes = folder("notes", [file("plan.md"), file(".DS_Store"), folder("old", [file("todo.txt")])]);
+  const photo = new File(["y"], "photo.png", { type: "image/png" });
+  drag(words, "dragenter");
+  drag(words, "drop", [photo], [
+    { kind: "file", webkitGetAsEntry: () => notes, getAsFile: () => null },
+    { kind: "file", webkitGetAsEntry: () => null, getAsFile: () => photo },
+  ]);
+  await vi.waitFor(() => expect(composer.api.getFiles().map((attached) => attached.name)).toEqual(["photo.png", "plan.md", "todo.txt"]));
+  panel.remove();
 });
 
 test("a counter shows near max-length and says when the limit is reached", async () => {

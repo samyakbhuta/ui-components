@@ -490,6 +490,27 @@ test("a thumbnail opens the message's images in a carousel, at the one pressed, 
   message.remove();
 });
 
+test("an image the browser can't show becomes a file card, and leaves the viewer", async () => {
+  const user = userEvent.setup();
+  const { message } = await mount(`<ai-message from="user">From my phone</ai-message>`, (m) => {
+    m.attachments = [
+      { name: "IMG_2041.heic", type: "image/heic", size: 8000, url: "https://example.com/IMG_2041.heic" },
+      { name: "front.png", type: "image/png", url: "https://example.com/front.png" },
+    ];
+  });
+  const [photo, front] = message.querySelectorAll<HTMLElement>("[data-part='attachment']");
+  photo.querySelector("img")!.dispatchEvent(new Event("error"));
+  expect(photo.dataset.kind).toBe("file");
+  expect(photo.textContent).toBe("IMG_2041.heic8 KB");
+  expect(within(photo).queryByRole("button")).toBeNull();
+  expect(within(photo).queryByRole("link")).toBeNull();
+
+  await user.click(within(front).getByRole("button", { name: "View front.png" }));
+  const viewer = await vi.waitFor(() => within(message).getByRole("dialog", { name: "front.png" }));
+  expect(viewer.querySelectorAll("[data-part='viewer-image']")).toHaveLength(1);
+  message.remove();
+});
+
 test("a single image shows no arrows, and attachmentopen can be cancelled to show it your own way", async () => {
   const user = userEvent.setup();
   const { message } = await mount(`<ai-message from="user">Hi</ai-message>`, (m) => {

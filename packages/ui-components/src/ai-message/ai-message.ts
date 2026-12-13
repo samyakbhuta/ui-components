@@ -470,6 +470,34 @@ function render(el: HTMLElement, instance: Instance) {
     holder.setAttribute("aria-label", s.attachments);
     holder.replaceChildren();
     holder.hidden = list.length === 0;
+    /** A file's card: its icon, name and size, linked when it has a safe address and isn't an image. */
+    const fileCard = (item: HTMLElement, file: MessageAttachment, url: string, index: number) => {
+      item.dataset.kind = "file";
+      const image = (file.type ?? "").startsWith("image/");
+      const linked = !image && !isFile(file) && safeLink.test(url);
+      const holder = linked ? tag("a", "file-link") : item;
+      const mark = tag("span", "file-icon");
+      mark.innerHTML = state.icons.file;
+      const name = tag("span", "file-name");
+      name.textContent = file.name;
+      holder.append(mark, name);
+      if (typeof file.size === "number") {
+        const size = tag("span", "file-size");
+        size.textContent = s.fileSize(file.size);
+        holder.append(size);
+      }
+      if (holder instanceof HTMLAnchorElement) {
+        holder.href = url;
+        holder.target = "_blank";
+        holder.rel = "noopener noreferrer";
+        holder.setAttribute("aria-label", s.openFile(file.name));
+        holder.title = s.openFile(file.name);
+        holder.addEventListener("click", (event) => {
+          if (!api.openAttachment(index, { event })) event.preventDefault();
+        });
+        item.append(holder);
+      }
+    };
     list.forEach((file, index) => {
       const item = tag("li", "attachment");
       let url = isFile(file) ? "" : ((file as { url?: string }).url ?? "");
@@ -480,47 +508,33 @@ function render(el: HTMLElement, instance: Instance) {
         }
         item.dataset.kind = "image";
         const button = tag("button", "attachment-open");
-        const position = memory.images.push({ index, name: file.name, url, button }) - 1;
+        memory.images.push({ index, name: file.name, url, button });
         button.type = "button";
         button.setAttribute("aria-label", s.viewImage(file.name));
         button.title = file.name;
         const img = document.createElement("img");
+        // An image the browser can't show, like a HEIC photo in most, becomes a file card, and
+        // leaves the viewer.
+        img.addEventListener(
+          "error",
+          () => {
+            memory.images = memory.images.filter((shown) => shown.button !== button);
+            item.replaceChildren();
+            fileCard(item, file, url, index);
+          },
+          { once: true },
+        );
         img.src = url;
         img.alt = "";
         button.append(img);
         const opener = document.createElement("ui-button");
         opener.append(button);
         opener.addEventListener("action", (event) => {
-          if (api.openAttachment(index, { source: (event as CustomEvent<UiActionDetail>).detail.source })) view(position);
+          const position = memory.images.findIndex((shown) => shown.button === button);
+          if (position >= 0 && api.openAttachment(index, { source: (event as CustomEvent<UiActionDetail>).detail.source })) view(position);
         });
         item.append(opener);
-      } else {
-        item.dataset.kind = "file";
-        const image = (file.type ?? "").startsWith("image/");
-        const linked = !image && !isFile(file) && safeLink.test(url);
-        const holder = linked ? tag("a", "file-link") : item;
-        const mark = tag("span", "file-icon");
-        mark.innerHTML = state.icons.file;
-        const name = tag("span", "file-name");
-        name.textContent = file.name;
-        holder.append(mark, name);
-        if (typeof file.size === "number") {
-          const size = tag("span", "file-size");
-          size.textContent = s.fileSize(file.size);
-          holder.append(size);
-        }
-        if (holder instanceof HTMLAnchorElement) {
-          holder.href = url;
-          holder.target = "_blank";
-          holder.rel = "noopener noreferrer";
-          holder.setAttribute("aria-label", s.openFile(file.name));
-          holder.title = s.openFile(file.name);
-          holder.addEventListener("click", (event) => {
-            if (!api.openAttachment(index, { event })) event.preventDefault();
-          });
-          item.append(holder);
-        }
-      }
+      } else fileCard(item, file, url, index);
       holder.append(item);
     });
   };

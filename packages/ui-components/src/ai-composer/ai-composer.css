@@ -271,7 +271,9 @@
     font: var(--_ai-composer-font);
     font-size: 1rem;
     font-weight: 600;
-    pointer-events: none;
+    /* Never under the pointer, so the drag stays over the page and the box beneath. Important, since
+       a floating chat and the themes give the composer's children back the pointer. */
+    pointer-events: none !important;
     box-sizing: border-box;
     overflow: hidden;
   }

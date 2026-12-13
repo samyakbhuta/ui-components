@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 /**
@@ -96,6 +98,45 @@ export function fakeSpeech() {
   for (const name of ["SpeechRecognition", "webkitSpeechRecognition"]) {
     Object.defineProperty(window, name, { configurable: true, writable: true, value: FakeRecognition });
   }
+}
+
+let drags = 0;
+
+/**
+ * Drags files in from outside the browser, as from the desktop, through Chromium's DevTools
+ * protocol: it hit-tests each point and fires dragenter, dragover, dragleave and drop the way a
+ * real drag does, which drag events made up in the page don't. `files` are written to the test's
+ * output folder, as a name and its text; a name with a `/` is in a folder, and the folder is
+ * dragged. Each step goes to the middle of a locator.
+ */
+export async function dragFiles(page: Page, files: Record<string, string>) {
+  const folder = base.info().outputPath(`drag-${++drags}`);
+  for (const [name, text] of Object.entries(files)) {
+    await mkdir(dirname(join(folder, name)), { recursive: true });
+    await writeFile(join(folder, name), text);
+  }
+  const dragged = [...new Set(Object.keys(files).map((name) => join(folder, name.split("/")[0])))];
+  const client = await page.context().newCDPSession(page);
+  const data = { items: [], files: dragged, dragOperationsMask: 1 };
+  let entered = false;
+  const send = async (type: "dragEnter" | "dragOver" | "drop", target: Locator) => {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    await client.send("Input.dispatchDragEvent", { type, x: box.x + box.width / 2, y: box.y + box.height / 2, data });
+  };
+  /** Moves the files over `target`. */
+  const over = async (target: Locator) => {
+    if (!entered) await send("dragEnter", target);
+    entered = true;
+    await send("dragOver", target);
+  };
+  /** Drops the files on `target`. */
+  const drop = async (target: Locator) => {
+    await over(target);
+    await send("drop", target);
+    entered = false;
+  };
+  return { over, drop };
 }
 
 /** Waits until the composer is no longer busy with a reply. */

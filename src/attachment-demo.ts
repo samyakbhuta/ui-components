@@ -42,7 +42,7 @@ export async function describeAttachment(attachment: MessageAttachment): Promise
     const first = file.text.trim().split(/\r?\n/)[0]?.trim().slice(0, 60) ?? "";
     return `${name}: ${plural(lines, "line")} and ${plural(words, "word")}${first ? `, starting “${first.replace(/[*_`[\]\\<>]/g, "\\$&")}”` : ""}`;
   }
-  return `${name}: a ${file.type} file of ${size(file.size)}, which models don't read`;
+  return `${name}: ${size(file.size)}, in a format models don't read`;
 }
 
 /** A recorded reply about the files on a message, as Markdown. */

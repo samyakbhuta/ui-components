@@ -73,7 +73,7 @@ With `attachments`, files dropped on the box are attached, and the box's border 
 </section>
 ```
 
-While files are dragged over a wider area, **Drop files to attach** shows over it, in the top layer, so it covers the whole area, the box included, and the area and the composer get `data-drop-active`. Dropped files go through the same `accept`, `max-files` and `max-size` checks as the Attach button. A drop on the box itself is still the box's, and when areas sit inside each other, like a chat's inside a page's, the innermost takes the drop. Dropping is for a mouse or a pen; keyboard users attach with the Attach button, which is always there. [`<ai-chat>`](../ai-chat/README.md)'s `drop-target="chat"` makes the whole chat the area.
+While files are dragged over a wider area, **Drop files to attach** shows over it, in the top layer, so it covers the whole area, the box included, and the area and the composer get `data-drop-active`. Dropped files go through the same `accept`, `max-files` and `max-size` checks as the Attach button, and a dropped folder brings the files in it, as it does on the box. A drop on the box itself is still the box's, and when areas sit inside each other, like a chat's inside a page's, the innermost takes the drop. Anything in the area that takes files itself, like another composer's box or a file input, keeps its own drops, and images or links dragged from the page aren't attached. Dropping is for a mouse or a pen; keyboard users attach with the Attach button, which is always there. [`<ai-chat>`](../ai-chat/README.md)'s `drop-target="chat"` makes the whole chat the area.
 
 ```ts
 import { defaultModes, defaultModels, defaultThinkingLevels } from "@samyakbhuta/ui-components/ai-composer";

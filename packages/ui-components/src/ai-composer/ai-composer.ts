@@ -461,6 +461,15 @@ function render(el: HTMLElement, instance: Instance) {
         url = URL.createObjectURL(file);
         memory.previews.set(file, url);
       }
+      // An image the browser can't show, like a HEIC photo in most, keeps its file card.
+      image.addEventListener(
+        "error",
+        () => {
+          image.hidden = true;
+          item.dataset.kind = "file";
+        },
+        { once: true },
+      );
       image.src = url;
       image.hidden = false;
       item.dataset.kind = "image";
@@ -687,7 +696,7 @@ function render(el: HTMLElement, instance: Instance) {
     return item;
   };
 
-  /** Keeps every part in line with the state. */
+  /** Takes files dropped around the box, on the area `drop-target` names. */
   const dropArea = createDropArea({
     composer: el,
     enabled: () => {
@@ -699,6 +708,7 @@ function render(el: HTMLElement, instance: Instance) {
     drop: (files) => void live().addFiles(files),
   });
 
+  /** Keeps every part in line with the state. */
   const sync = () => {
     const state = instance.get();
     const key = buildKeyOf(state);

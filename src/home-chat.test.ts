@@ -178,10 +178,12 @@ test("says when the chosen model can't read the attached files", async () => {
 
 test("without a key, the recorded demo reads the attached files", async () => {
   const runner = createChatRunner({ model: demoModel(tools, 0) as ChatModel });
-  const state = await settle(runner, () => runner.send({ text: "", files: attached(), references: [] }));
+  const photo = new File(["heic"], "IMG_2041.heic", { type: "image/heic" });
+  const state = await settle(runner, () => runner.send({ text: "", files: [...attached(), photo], references: [] }));
   const reply = state.messages[1].text;
-  expect(reply).toContain("I read the 3 files you attached");
+  expect(reply).toContain("I read the 4 files you attached");
   expect(reply).toContain("**chart.png**: a PNG image, 4 B");
   expect(reply).toContain("**report.pdf**: a PDF of 2 pages");
   expect(reply).toContain("**notes.md**: 2 lines and 5 words, starting “first line”");
+  expect(reply).toContain("**IMG\\_2041.heic**: 4 B, in a format models don't read");
 });

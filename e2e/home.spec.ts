@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
+import { contrastRatio, dragFiles, expect, sidewaysOverflow, test } from "./fixtures";
 
 // The front page asks jsDelivr for the newest version; answer for it, so tests don't need the network.
 test.beforeEach(async ({ page }) => {
@@ -251,20 +251,28 @@ test("the front page describes itself for search engines", async ({ page }) => {
   expect(data["@graph"].map((item: { "@type": string }) => item["@type"])).toEqual(["WebSite", "SoftwareSourceCode"]);
 });
 
-test("files dropped anywhere on the front page's chat are attached", async ({ page }) => {
-  await page.goto("/");
+test("files dragged in from the desktop are attached when dropped anywhere on the front page's chat @theme", async ({ page }) => {
+  // In a theme, which gives the composer's children the pointer back, as a floating chat does.
+  await page.goto("/?theme=studio");
   const chat = page.locator(".home-live ai-chat");
-  const dataTransfer = await page.evaluateHandle(() => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File(["Milk"], "list.txt", { type: "text/plain" }));
-    return transfer;
-  });
-  const target = chat.locator(".home-chat-empty");
-  await target.dispatchEvent("dragenter", { dataTransfer });
-  await target.dispatchEvent("dragover", { dataTransfer });
-  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeVisible();
-  await target.dispatchEvent("drop", { dataTransfer });
-  await expect(chat.locator("ai-composer [data-part='drop-overlay']")).toBeHidden();
-  await expect(chat.locator("ai-composer [data-part='attachment']")).toHaveCount(1);
-  await expect(chat.locator("ai-composer [data-part='attachment']")).toContainText("list.txt");
+  const overlay = chat.locator("ai-composer [data-part='drop-overlay']");
+  const tiles = chat.locator("ai-composer [data-part='attachment']");
+
+  // Over the chat it says to drop, and past it, it doesn't.
+  const list = await dragFiles(page, { "list.txt": "Milk" });
+  await list.over(chat.locator(".home-chat-empty"));
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveText("Drop files to attach");
+  await list.over(page.locator("h1"));
+  await expect(overlay).toBeHidden();
+  await list.drop(chat.locator(".home-chat-empty"));
+  await expect(overlay).toBeHidden();
+  await expect(tiles).toHaveCount(1);
+  await expect(tiles).toContainText("list.txt");
+
+  // The box takes its own drops, and the overlay goes with them. A folder brings what's in it.
+  await (await dragFiles(page, { "notes/plan.md": "# Plan", "notes/.DS_Store": "", "notes/old/todo.txt": "Eggs" })).drop(chat.locator("ai-composer textarea"));
+  await expect(tiles).toHaveCount(3);
+  await expect(overlay).toBeHidden();
+  await expect(chat.locator("ai-composer")).not.toHaveAttribute("data-drop-active", "");
 });
