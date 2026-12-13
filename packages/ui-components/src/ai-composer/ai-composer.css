@@ -255,8 +255,8 @@
     outline-offset: 1px;
   }
 
-  /* With drop-target, over the area that takes dropped files while they're dragged over it. It
-     sits in the top layer, as a popover, so it covers the whole chat or page, the box included. */
+  /* With drop-target, the second drop zone, over the wider area while files are dragged over it.
+     It sits in the top layer, as a popover, so it covers the whole chat or page, the box included. */
 
   ai-composer [data-part="drop-overlay"] {
     position: fixed;
@@ -271,11 +271,13 @@
     font: var(--_ai-composer-font);
     font-size: 1rem;
     font-weight: 600;
-    /* Never under the pointer, so the drag stays over the page and the box beneath. Important, since
-       a floating chat and the themes give the composer's children back the pointer. */
-    pointer-events: none !important;
+    text-align: center;
     box-sizing: border-box;
     overflow: hidden;
+  }
+
+  ai-composer [data-part="drop-overlay"]:not(:popover-open) {
+    display: none;
   }
 
   ai-composer [data-part="drop-overlay"]:popover-open {
@@ -286,10 +288,18 @@
     gap: 0.5rem;
   }
 
-  ai-composer [data-part="drop-overlay"][data-page] {
+  /* Its words aren't drop targets of their own, so the zone sees one enter and one leave. */
+  ai-composer [data-part="drop-overlay"] > * {
+    pointer-events: none;
+  }
+
+  /* The page's zone covers the window and lets the pointer through: a drop on another zone, like
+     the box, stays with that zone, and ui-sdk takes the rest for this one. */
+  ai-composer [data-part="drop-overlay"][target="document"] {
     inset: 0.75rem;
     width: auto;
     height: auto;
+    pointer-events: none;
   }
 
   ai-composer [data-part="drop-icon"] svg {

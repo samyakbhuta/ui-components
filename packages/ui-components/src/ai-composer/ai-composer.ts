@@ -13,7 +13,7 @@ import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
-import { createDropArea, resolveDropTarget } from "./drop.ts";
+import { createDropArea, dropKind, resolveDropTarget } from "./drop.ts";
 import styles from "./ai-composer.css?inline";
 import {
   choiceOf,
@@ -230,6 +230,7 @@ function buildKeyOf(state: ComposerState) {
     words,
     state.icons,
     state.lists,
+    dropKind(state.dropTarget),
   ]);
 }
 
@@ -381,11 +382,21 @@ function markup(state: ComposerState, id: string) {
     state.maxFiles ? ` max-files="${state.maxFiles}"` : "",
     state.maxSize ? ` max-size="${state.maxSize}"` : "",
   ].join("");
+  // With drop-target, a second drop zone that shows over the wider area while files are dragged.
+  const kind = dropKind(state.dropTarget);
+  const wider =
+    kind === "box"
+      ? ""
+      : `<ui-file-input-dropzone data-part="drop-overlay"${kind === "page" ? ' target="document"' : ""} popover="manual" aria-hidden="true">
+          <span data-part="drop-icon">${state.icons.file}</span>
+          <span data-part="drop-label">${escape(s.dropHere)}</span>
+        </ui-file-input-dropzone>`;
   return `
     ${
       state.attachments
         ? `<ui-file-input multiple${limits}>
             <ui-file-input-dropzone data-part="card" paste-target="#${id}-prompt">${card}</ui-file-input-dropzone>
+            ${wider}
           </ui-file-input>`
         : `<div data-part="card">${card}</div>`
     }
@@ -696,16 +707,13 @@ function render(el: HTMLElement, instance: Instance) {
     return item;
   };
 
-  /** Takes files dropped around the box, on the area `drop-target` names. */
+  /** Shows the second drop zone over the area `drop-target` names. */
   const dropArea = createDropArea({
     composer: el,
     enabled: () => {
       const { attachments, disabled } = memory.instance.get();
       return attachments && !disabled;
     },
-    label: () => memory.instance.get().strings.dropHere,
-    icon: () => memory.instance.get().icons.file,
-    drop: (files) => void live().addFiles(files),
   });
 
   /** Keeps every part in line with the state. */
@@ -720,7 +728,7 @@ function render(el: HTMLElement, instance: Instance) {
     if (!field) return;
     const s = state.strings;
     // A wider area than the box takes dropped files, with `drop-target`.
-    dropArea.set(state.attachments ? resolveDropTarget(el, state.dropTarget) : null);
+    dropArea.set(state.attachments ? dropKind(state.dropTarget) : "box", resolveDropTarget(el, state.dropTarget));
     live().setSpeechLang(el.closest("[lang]")?.getAttribute("lang") ?? null);
 
     // Name the group after the prompt, unless the page named it itself.

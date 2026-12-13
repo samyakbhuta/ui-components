@@ -905,17 +905,19 @@ test("drop-target hands the composer where files can be dropped: the chat, the p
   expect(chat.dropTarget).toBe("chat");
   expect(chat.composer.dropTarget).toBe("ai-chat");
 
-  // Files dragged over the chat show the overlay over it, and dropped ones are attached.
-  const transcript = chat.querySelector("ai-transcript")!;
-  const drag = (type: string, files: File[] = []) => {
-    const event = new Event(type, { bubbles: true, cancelable: true });
+  // Files dragged over the chat bring the composer's second drop zone over it, which takes the
+  // drop. jsdom has no DragEvent, and ui-sdk's File Input only takes drops from one.
+  const DragEventClass = ((globalThis as { DragEvent?: typeof MouseEvent }).DragEvent ??= class extends MouseEvent {});
+  const drag = (target: Element, type: string, files: File[] = []) => {
+    const event = new DragEventClass(type, { bubbles: true, cancelable: true });
     Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], files } });
-    transcript.dispatchEvent(event);
+    target.dispatchEvent(event);
   };
-  drag("dragenter");
-  drag("dragover");
+  drag(chat.querySelector("ai-transcript")!, "dragenter");
   expect(chat.hasAttribute("data-drop-active")).toBe(true);
-  drag("drop", [new File(["a"], "a.txt")]);
+  const zone = chat.composer.querySelector("[data-part='drop-overlay']")!;
+  drag(zone, "dragenter");
+  drag(zone, "drop", [new File(["a"], "a.txt")]);
   await settle();
   expect(chat.hasAttribute("data-drop-active")).toBe(false);
   expect(chat.composer.api.getFiles().map((file) => file.name)).toEqual(["a.txt"]);

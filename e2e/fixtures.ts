@@ -124,10 +124,14 @@ export async function dragFiles(page: Page, files: Record<string, string>) {
     const box = (await target.boundingBox())!;
     await client.send("Input.dispatchDragEvent", { type, x: box.x + box.width / 2, y: box.y + box.height / 2, data });
   };
-  /** Moves the files over `target`. */
+  /**
+   * Moves the files over `target` and rests there. A browser repeats dragover while the
+   * pointer rests, so a drop zone that appears under it gets one before the drop, as here.
+   */
   const over = async (target: Locator) => {
     if (!entered) await send("dragEnter", target);
     entered = true;
+    await send("dragOver", target);
     await send("dragOver", target);
   };
   /** Drops the files on `target`. */
