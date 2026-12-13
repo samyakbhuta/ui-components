@@ -10,7 +10,17 @@ test("every guide and every component's README becomes a page", () => {
   const sources = pages.map((page) => page.source);
   expect(sources).toContain("docs/using-the-components.md");
   expect(sources).toContain("docs/making-ai-chat-your-own.md");
+  expect(sources).toContain("docs/editing-records.md");
+  expect(sources).toContain("docs/market-components.md");
   expect(pages.filter((page) => page.group === "Components")).toHaveLength(14);
+  expect(pages.filter((page) => page.group === "Market components").map((page) => page.name)).toEqual([
+    "<market-price>",
+    "<market-sparkline>",
+    "<market-range>",
+    "<market-holdings>",
+    "<market-order>",
+  ]);
+  expect(pages.filter((page) => page.group === "Data and forms").map((page) => page.name)).toEqual(["<uc-data-table>", "<uc-form>"]);
   for (const page of pages) expect(page.html, page.page).toContain(`<title>`);
 });
 

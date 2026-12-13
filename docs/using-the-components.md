@@ -79,7 +79,7 @@ Then use the tags:
 
 | Import | Gives you |
 | --- | --- |
-| `@samyakbhuta/ui-components` | All fourteen elements, their classes and types, and `renderMarkdown()` |
+| `@samyakbhuta/ui-components` | All sixteen elements, their classes and types, and `renderMarkdown()` |
 | `@samyakbhuta/ui-components/ai-composer` | `<ai-composer>`, plus `defaultModes`, `defaultModels`, `defaultThinkingLevels` and its types |
 | `@samyakbhuta/ui-components/ai-message` | `<ai-message>` and `copyText()` |
 | `@samyakbhuta/ui-components/ai-transcript` | `<ai-transcript>` |
@@ -94,6 +94,8 @@ Then use the tags:
 | `@samyakbhuta/ui-components/ai-notice` | `<ai-notice>` |
 | `@samyakbhuta/ui-components/ai-chat` | `<ai-chat>` and the parts it uses |
 | `@samyakbhuta/ui-components/ai-chat-list` | `<ai-chat-list>` |
+| `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
+| `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |
 | `@samyakbhuta/ui-components/highlight` | The syntax highlighter on its own |
 | `@samyakbhuta/ui-components/react`, `/vue`, `/svelte` | Types only: every tag's props and events in JSX or templates. See [Types for JSX and templates](#types-for-jsx-and-templates). |
@@ -394,6 +396,8 @@ Without a theme, each kind of `--ai-*` property falls back to one token:
 | `-waiting`, `-status`, `-info`, `-link` | `--ui-info` |
 | `-warning` | `--ui-warning` |
 | `--ai-thinking-color`, `--ai-tool-call-color`; their `-highlight` | `--ui-muted-foreground`; `--ui-foreground` |
+
+`<uc-data-table>` and `<uc-form>` follow the same rules with `--uc-*` properties, plus `-selected` and `-mark` (`--ui-accent-soft`), `-control` (`--ui-input`), `--uc-form-border` (`--ui-input`) and `--uc-form-error` (`--ui-destructive`). Each README lists them.
 
 ## Words and languages
 
