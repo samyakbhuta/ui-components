@@ -38,22 +38,22 @@ async function mount(markup = `<uc-data-table caption="People" locale="en-US"></
     });
   }
   const view = within(table);
-  const names = () => [...table.querySelectorAll("tbody th")].map((cell) => cell.textContent);
+  const names = () => [...table.querySelectorAll("uc-data-table-body [role=rowheader]")].map((cell) => cell.textContent);
   return { table, events, view, names };
 }
 
-test("a native table with a caption, column headings and each row headed by its first column", async () => {
+test("a table with a caption, column headings and each row headed by its first column", async () => {
   const { view, table, names } = await mount();
   const grid = view.getByRole("table", { name: "People" });
   expect(within(grid).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Name", "Team", "Salary", "Joined"]);
   expect(within(grid).getAllByRole("rowheader")).toHaveLength(4);
   expect(names()).toEqual(["Ada Lovelace", "Grace Hopper", "Linus Pauling", "René Descartes"]);
-  const ada = table.querySelector("tr[data-key='ada']")!;
+  const ada = table.querySelector("uc-data-table-row[value='ada']")!;
   expect([...ada.children].map((cell) => cell.textContent)).toEqual(["Ada Lovelace", "Research", "$128,000", "Mar 1, 2021"]);
   // Money sits at the end of its cell.
-  expect(ada.querySelector("[data-column='salary']")!.hasAttribute("data-numeric")).toBe(true);
+  expect(ada.querySelector("[column='salary']")!.hasAttribute("data-numeric")).toBe(true);
   // No search box unless asked for, and the summary counts the rows.
-  expect(table.querySelector<HTMLElement>("[data-part='toolbar']")!.hidden).toBe(true);
+  expect(table.querySelector<HTMLElement>("uc-data-table-toolbar")!.hidden).toBe(true);
   expect(view.getByRole("status").textContent).toBe("4 rows");
 });
 
@@ -65,15 +65,15 @@ test("headings sort: ascending, descending, then back to the order given, with a
   await settle();
   // Rows without a value go last either way.
   expect(names()).toEqual(["Linus Pauling", "Ada Lovelace", "Grace Hopper", "René Descartes"]);
-  expect(salary.closest("th")!.getAttribute("aria-sort")).toBe("ascending");
+  expect(salary.closest("[role=columnheader]")!.getAttribute("aria-sort")).toBe("ascending");
   await user.click(salary);
   await settle();
   expect(names()).toEqual(["Grace Hopper", "Ada Lovelace", "Linus Pauling", "René Descartes"]);
-  expect(salary.closest("th")!.getAttribute("aria-sort")).toBe("descending");
+  expect(salary.closest("[role=columnheader]")!.getAttribute("aria-sort")).toBe("descending");
   await user.click(salary);
   await settle();
   expect(names()).toEqual(["Ada Lovelace", "Grace Hopper", "Linus Pauling", "René Descartes"]);
-  expect(salary.closest("th")!.hasAttribute("aria-sort")).toBe(false);
+  expect(salary.closest("[role=columnheader]")!.hasAttribute("aria-sort")).toBe(false);
   expect(events.map((event) => [event.value, event.reason])).toEqual([
     [{ column: "salary", direction: "ascending" }, "press"],
     [{ column: "salary", direction: "descending" }, "press"],
@@ -128,7 +128,7 @@ test("searching narrows the rows, marks what matched, ignores accents, and says 
   table.api.setSearch("<img src=x onerror=alert(1)>");
   await settle();
   expect(table.querySelector("img")).toBeNull();
-  expect(table.querySelector("[data-part='empty']")!.textContent).toBe("No rows match “<img src=x onerror=alert(1)>”.");
+  expect(table.querySelector("uc-data-table-empty")!.textContent).toBe("No rows match “<img src=x onerror=alert(1)>”.");
 });
 
 test("pages: the summary says which rows, ui-sdk's Pagination moves, and a new search goes back to page 1", async () => {
@@ -164,7 +164,7 @@ test("multiple selection: each row's checkbox, select all with a mixed state, an
   await settle();
   expect(table.api.getSelected()).toEqual(["grace"]);
   expect(all.getAttribute("aria-checked")).toBe("mixed");
-  expect(table.querySelector("tr[data-key='grace']")!.hasAttribute("data-selected")).toBe(true);
+  expect(table.querySelector("uc-data-table-row[value='grace']")!.hasAttribute("data-selected")).toBe(true);
   expect(view.getByRole("status").textContent).toBe("4 rows · 1 selected");
   expect(events.at(-1)).toMatchObject({ type: "selectedchange", value: ["grace"], reason: "press" });
 
@@ -218,15 +218,15 @@ test("rows are kept by key, so new data keeps focus on a row's checkbox", async 
   table.rows = people.map((person) => (person.id === "linus" ? { ...person, salary: 101000 } : person));
   await settle();
   expect(document.activeElement).toBe(box);
-  expect(table.querySelector("tr[data-key='linus'] [data-column='salary']")!.textContent).toBe("$101,000");
+  expect(table.querySelector("uc-data-table-row[value='linus'] [column='salary']")!.textContent).toBe("$101,000");
 });
 
 test("no rows, your own format, and text that is never HTML", async () => {
   const { table, view } = await mount(`<uc-data-table></uc-data-table>`, (t) => {
     t.rows = [];
   });
-  expect(table.hasAttribute("empty")).toBe(true);
-  expect(table.querySelector("[data-part='empty']")!.textContent).toBe("Nothing here yet.");
+  expect(table.hasAttribute("data-empty")).toBe(true);
+  expect(table.querySelector("uc-data-table-empty")!.textContent).toBe("Nothing here yet.");
   table.columns = [{ key: "name", label: "Name", format: (value) => `<b>${value}</b>` }];
   table.rows = [{ name: "x" }];
   await settle();
@@ -259,13 +259,22 @@ test("an agent sorts, searches and selects through ui-sdk's agent bridge", async
   expect(events.map((event) => event.reason)).toEqual(["imperative", "imperative"]);
 });
 
-test("an agent finds every control by a name a person would recognize", async () => {
+test("an agent finds every control by a name a person would recognize, and sorts through the table", async () => {
   await mount(`<uc-data-table caption="People" searchable selectable="multiple" page-size="2"></uc-data-table>`);
   const entries = createAgent().snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
   for (const entry of entries) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
   const labels = entries.map((entry) => entry.label);
-  for (const label of ["People", "Search", "Pages", "Select all rows", "Select Ada Lovelace", "Name", "Salary"]) expect(labels).toContain(label);
+  for (const label of ["People", "Search", "Pages", "Select all rows", "Select Ada Lovelace"]) expect(labels).toContain(label);
   expect(entries.find((entry) => entry.label === "People")!.actions).toEqual(["setSort", "setSearch", "setPage", "select", "selectAll"]);
+});
+
+test("every part takes its data-slot and role from the primitive's slots", async () => {
+  const { table } = await mount(`<uc-data-table caption="People" searchable selectable="multiple" page-size="2"></uc-data-table>`);
+  const parts = [...table.querySelectorAll("*")].filter((element) => element.tagName.startsWith("UC-DATA-TABLE-") && element.tagName !== "UC-DATA-TABLE-SORT");
+  expect(parts.length).toBeGreaterThan(10);
+  for (const part of parts) expect(part.getAttribute("data-slot"), part.tagName).toBe(part.tagName.toLowerCase().replace("uc-", ""));
+  expect(table.querySelector("uc-data-table-sort > button")!.getAttribute("data-slot")).toBe("data-table-sort");
+  expect(table.querySelector("[data-part]")).toBeNull();
 });
 
 test("the helpers sort, search and format without an element", () => {

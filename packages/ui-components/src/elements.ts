@@ -340,8 +340,9 @@ export interface UcDataTableProps {
 
 export interface UcFormProps {
   fields?: FormField[];
+  /** Controls every field's value: set it again on each `valuechange`. */
   value?: FormValues;
-  /** The values it starts with, and goes back to on Reset. */
+  /** The values it starts with, and goes back to on Reset. Setting a new one loads it. */
   defaultValue?: FormValues;
   label?: string;
   resettable?: boolean;

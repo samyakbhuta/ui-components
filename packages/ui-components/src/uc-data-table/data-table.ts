@@ -276,6 +276,14 @@ export type DataTableState = ReturnType<typeof shown> & { sort: DataSort; search
 
 /** What the table shows now: the rows that match, in order, the page of them, and the counts. */
 export function view(state: DataTableState) {
+  let made = views.get(state);
+  if (!made) views.set(state, (made = compute(state)));
+  return made;
+}
+
+const views = new WeakMap<DataTableState, ReturnType<typeof compute>>();
+
+function compute(state: DataTableState) {
   const settings = { locale: state.locale ?? pageLocale(), currency: state.currency };
   const keyed = new Map(state.rows.map((row, index) => [row, keyOf(row, index, state.rowKey)]));
   const matching = sortRows(searchRows(state.rows, state.columns, state.search, settings), state.columns, state.sort, settings);
@@ -428,8 +436,74 @@ export const dataTable = definePrimitive({
   slots: (slot) => ({
     root: slot({
       role: "group",
-      attrs: (state) => ({ "aria-label": state.caption || undefined, empty: state.rows.length ? undefined : "" }),
+      attrs: (state) => ({ "aria-label": state.caption || undefined, "data-empty": state.rows.length ? undefined : "" }),
     }),
+    // The search box is ui-sdk's Input. Its typing bubbles here, as does its Clear button's.
+    toolbar: slot({
+      attrs: (state) => ({ hidden: state.searchable ? undefined : "" }),
+      on: {
+        input: (event, { api }) => {
+          if (event.target instanceof HTMLInputElement) api.setSearch(event.target.value, { event, source: "keyboard" });
+        },
+      },
+    }),
+    scroller: slot({}),
+    table: slot({
+      role: "table",
+      attrs: (state, part) => ({ "aria-labelledby": state.caption ? `${part.id}-caption` : undefined }),
+    }),
+    caption: slot({
+      role: "caption",
+      attrs: (state, part) => ({ id: `${part.id}-caption`, hidden: state.caption ? undefined : "" }),
+    }),
+    head: slot({ role: "rowgroup" }),
+    "head-row": slot({ role: "row" }),
+    "select-heading": slot({ role: "columnheader" }),
+    heading: slot<{ value: string }>({
+      role: "columnheader",
+      props: { value: "key" },
+      attrs: (state, part) => {
+        const column = state.columns.find((item) => item.key === part.key);
+        return {
+          "aria-sort": state.sort?.column === part.key ? state.sort.direction : undefined,
+          "data-numeric": column && isNumeric(column) ? "" : undefined,
+        };
+      },
+    }),
+    sort: slot<{ column: string }>({
+      role: "button",
+      focus: "native",
+      props: { column: "string" },
+      attrs: (state, part) => ({ type: "button", "data-sort": state.sort?.column === part.props.column ? state.sort.direction : undefined }),
+      press: ({ api, props }, event) => api.setSort(props.column, undefined, { event, source: event ? undefined : "virtual" }),
+    }),
+    body: slot({ role: "rowgroup" }),
+    row: slot<{ value: string }>({
+      role: "row",
+      props: { value: "key" },
+      attrs: (state, part) => ({ "data-selected": state.selected.includes(part.key) ? "" : undefined }),
+    }),
+    select: slot({ role: "cell" }),
+    cell: slot<{ column: string }>({
+      role: (state, part) => (state.columns[0]?.key === part.props.column ? "rowheader" : "cell"),
+      roles: ["cell", "rowheader"],
+      props: { column: "string" },
+      attrs: (state, part) => {
+        const column = state.columns.find((item) => item.key === part.props.column);
+        return { "data-numeric": column && isNumeric(column) ? "" : undefined };
+      },
+    }),
+    empty: slot({
+      attrs: (state) => ({ hidden: view(state).pageRows.length ? "" : undefined }),
+    }),
+    footer: slot({
+      attrs: (state) => {
+        const shown = view(state);
+        const paged = state.pageSize > 0 && shown.pageCount > 1;
+        return { hidden: paged || state.rows.length > 0 ? undefined : "" };
+      },
+    }),
+    summary: slot({ role: "status" }),
   }),
   // An agent sorts, searches, pages and selects by name.
   agent: { actions: ["setSort", "setSearch", "setPage", "select", "selectAll"] },

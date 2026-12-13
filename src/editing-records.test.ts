@@ -83,7 +83,7 @@ test("New person adds a row and selects it", async () => {
   await user.click(view.getByRole("button", { name: "New person" }));
   await settle();
   expect(form.hidden).toBe(false);
-  expect(form.value).toMatchObject({ name: "", team: null, salary: null, remote: false });
+  expect(form.api.getValue()).toMatchObject({ name: "", team: null, salary: null, remote: false });
   await user.type(view.getByRole("textbox", { name: "Full name" }), "Hedy Lamarr");
   await user.type(view.getByRole("textbox", { name: "Email" }), "hedy@example.com");
   form.api.setFieldValue("team", "Platform");

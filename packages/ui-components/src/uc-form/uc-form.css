@@ -21,13 +21,13 @@
     display: none !important;
   }
 
-  uc-form form {
+  uc-form [data-slot="form-body"] {
     display: grid;
     gap: 1.25rem;
     margin: 0;
   }
 
-  uc-form [data-part="fields"] {
+  uc-form [data-slot="form-fields"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem 1.25rem;
@@ -39,42 +39,46 @@
 
   /* Where there's room, two half fields sit side by side. */
   @container (min-width: 32rem) {
-    uc-form [data-part="fields"] {
+    uc-form [data-slot="form-fields"] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    uc-form [data-part="field"] {
+    uc-form [data-slot="form-field"] {
       grid-column: 1 / -1;
     }
 
-    uc-form [data-part="field"][data-span="half"] {
+    uc-form [data-slot="form-field"][data-span="half"] {
       grid-column: auto;
     }
   }
 
-  uc-form [data-part="field"] {
+  uc-form [data-slot="form-field"] {
+    min-width: 0;
+  }
+
+  uc-form [data-slot="field"] {
     display: grid;
     gap: 0.375rem;
     align-content: start;
     min-width: 0;
   }
 
-  uc-form [data-part="label"] {
+  uc-form [data-slot="field-label"] {
     font-size: 0.875rem;
     font-weight: 500;
   }
 
-  uc-form [data-part="field"][data-required] [data-part="label"]::after {
+  uc-form [data-slot="field-label"][data-required]::after {
     content: " *";
     color: var(--_uc-form-muted);
   }
 
-  uc-form [data-part="description"] {
+  uc-form [data-slot="field-description"] {
     color: var(--_uc-form-muted);
     font-size: 0.8125rem;
   }
 
-  uc-form :is([data-part="error"], [data-part="custom-error"]) {
+  uc-form [data-slot="field-error"] {
     color: var(--_uc-form-error);
     font-size: 0.8125rem;
   }
@@ -85,7 +89,7 @@
   }
 
   uc-form :is(input, textarea),
-  uc-form [data-part="select-trigger"] {
+  uc-form [data-slot="select-trigger"] {
     box-sizing: border-box;
     width: 100%;
     min-height: 2.5rem;
@@ -109,7 +113,7 @@
     background: var(--_uc-form-hover);
   }
 
-  uc-form [data-part="field"][data-invalid] :is(input, textarea, [data-part="select-trigger"]) {
+  uc-form [data-slot="field"][data-invalid] :is(input, textarea, [data-slot="select-trigger"]) {
     border-color: var(--_uc-form-error);
   }
 
@@ -119,7 +123,7 @@
     outline-offset: 2px;
   }
 
-  uc-form [data-part="select-trigger"] {
+  uc-form [data-slot="select-trigger"] {
     display: flex;
     gap: 0.5rem;
     align-items: center;
@@ -132,7 +136,7 @@
     color: var(--_uc-form-muted);
   }
 
-  uc-form [data-part="chevron"] {
+  uc-form [data-icon="chevron"] {
     display: inline-grid;
     flex: none;
     width: 1rem;
@@ -140,13 +144,12 @@
     color: var(--_uc-form-muted);
   }
 
-  uc-form [data-part="chevron"] svg,
   uc-form ui-checkbox-indicator svg {
     width: 100%;
     height: 100%;
   }
 
-  uc-form [data-part="popup"] {
+  uc-form [data-slot="select-content"] {
     box-sizing: border-box;
     min-width: var(--anchor-width, 12rem);
     max-height: min(18rem, var(--available-height, 18rem));
@@ -160,7 +163,7 @@
     box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 16%, transparent);
   }
 
-  uc-form [data-part="popup"][data-presentation="sheet"] {
+  uc-form [data-slot="select-content"][data-presentation="sheet"] {
     min-width: 0;
     max-height: 70dvh;
     padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
@@ -192,14 +195,24 @@
     gap: 0.5rem;
   }
 
-  uc-form [data-part="choice"],
-  uc-form [data-part="inline"] {
+  uc-form ui-radio-group label {
     display: flex;
     gap: 0.625rem;
     align-items: center;
   }
 
-  uc-form [data-part="inline"] [data-part="label"] {
+  /* A checkbox or switch comes before its label, and what's under them lines up with the label. */
+  uc-form [data-slot="form-field"]:is([data-type="checkbox"], [data-type="switch"]) [data-slot="field"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.625rem;
+    align-items: center;
+  }
+
+  uc-form [data-slot="form-field"]:is([data-type="checkbox"], [data-type="switch"]) :is([data-slot="field-description"], [data-slot="field-error"]) {
+    grid-column: 2;
+  }
+
+  uc-form [data-slot="form-field"]:is([data-type="checkbox"], [data-type="switch"]) [data-slot="field-label"] {
     cursor: pointer;
   }
 
@@ -284,18 +297,18 @@
   }
 
   uc-form :is(ui-radio, ui-checkbox, ui-switch)[data-disabled],
-  uc-form [data-part="field"][data-disabled] {
+  uc-form [data-slot="field"][data-disabled] {
     opacity: 0.6;
   }
 
   /* Save, Reset and Cancel. */
-  uc-form [data-part="actions"] {
+  uc-form [data-slot="form-actions"] {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
   }
 
-  uc-form [data-part="actions"] button {
+  uc-form [data-slot="form-actions"] [data-slot="button"] {
     min-height: 2.5rem;
     padding: 0.5rem 1.125rem;
     border: 1px solid var(--_uc-form-border);
@@ -307,21 +320,21 @@
     cursor: pointer;
   }
 
-  uc-form [data-part="actions"] button:hover {
+  uc-form [data-slot="form-actions"] [data-slot="button"]:hover {
     background: var(--_uc-form-hover);
   }
 
-  uc-form [data-part="submit"] button {
+  uc-form [data-slot="form-actions"] [data-slot="button"][type="submit"] {
     border-color: var(--_uc-form-accent);
     background: var(--_uc-form-accent);
     color: var(--_uc-form-accent-text);
   }
 
-  uc-form [data-part="submit"] button:hover {
+  uc-form [data-slot="form-actions"] [data-slot="button"][type="submit"]:hover {
     background: color-mix(in srgb, var(--_uc-form-accent) 88%, CanvasText);
   }
 
-  uc-form [data-part="actions"] button:is(:disabled, [aria-disabled="true"]) {
+  uc-form [data-slot="form-actions"] [data-slot="button"]:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.6;
     cursor: default;
   }

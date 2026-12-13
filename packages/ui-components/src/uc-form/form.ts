@@ -72,7 +72,9 @@ export type FormReason = "input" | "reset" | "press" | "imperative";
 
 export type FormOptions = {
   fields?: FormField[];
-  /** The values it starts with, and goes back to on Reset. */
+  /** Controls every field's value. Edits only ask, through `onValueChange`, until you set the new value. */
+  value?: FormValues;
+  /** The values it starts with, and goes back to on Reset. Setting a new one loads it, like a record to edit. */
   defaultValue?: FormValues;
   /** The form's name, for screen readers and agents. */
   label?: string;
@@ -151,7 +153,7 @@ function shown(options: FormOptions) {
 
 export type FormState = ReturnType<typeof shown> & {
   value: FormValues;
-  /** Where Reset goes back to. */
+  /** Where Reset goes back to: the default value. */
   initial: FormValues;
   /** Errors your code set, by field name. */
   errors: Record<string, string>;
@@ -163,6 +165,7 @@ export const form = definePrimitive({
   name: "form",
   options: {
     fields: "value",
+    value: "value",
     defaultValue: "value",
     label: "string",
     resettable: "boolean",
@@ -174,12 +177,17 @@ export const form = definePrimitive({
     onSubmit: "callback",
     onCancel: "callback",
   },
+  controlled: ["value"],
   state: (options: FormOptions): FormState => {
     const base = shown(options);
-    const value = valuesFor(base.fields, options.defaultValue);
-    return { ...base, value, initial: value, errors: {}, submitting: 0 };
+    const initial = valuesFor(base.fields, options.defaultValue);
+    const value = options.value === undefined ? initial : valuesFor(base.fields, options.value);
+    return { ...base, value, initial, errors: {}, submitting: 0 };
   },
-  sync: (options) => shown(options),
+  sync: (options) => {
+    const base = shown(options);
+    return options.value === undefined ? base : { ...base, value: valuesFor(base.fields, options.value) };
+  },
   api: (context) => {
     const change = createChange(context);
     const get = () => context.store.get();
@@ -195,28 +203,26 @@ export const form = definePrimitive({
     context.onOptions((options) => {
       const fields = shown(options).fields;
       const next = shapeOf(fields);
+      const controlled = options.value !== undefined;
       if (options.defaultValue !== defaults) {
         defaults = options.defaultValue;
         names = next;
-        const value = valuesFor(fields, defaults);
-        context.store.set({ value, initial: value, errors: {} });
+        const initial = valuesFor(fields, defaults);
+        context.store.set(controlled ? { initial, errors: {} } : { value: initial, initial, errors: {} });
         return;
       }
       if (next === names) return;
       names = next;
       const { value, initial } = get();
-      context.store.set({ value: valuesFor(fields, value), initial: valuesFor(fields, initial) });
+      context.store.set(controlled ? { initial: valuesFor(fields, initial) } : { value: valuesFor(fields, value), initial: valuesFor(fields, initial) });
     });
     return {
       /** Every field's value. */
       getValue: () => ({ ...get().value }),
-      /**
-       * Loads values, like a record to edit, without an event. Fields left out are emptied.
-       * Reset goes back to these values.
-       */
-      setValue(values: FormValues | null | undefined) {
+      /** Sets every field's value and fires `valuechange`. Fields left out are emptied. */
+      setValue(values: FormValues | null | undefined, options: { event?: Event; source?: ChangeSource } = {}) {
         const next = valuesFor(get().fields, values ?? {});
-        context.store.set({ value: next, initial: next, errors: {} });
+        return change("value", next, { reason: options.event || options.source ? "input" : "imperative", event: options.event, source: options.source });
       },
       /** Sets one field's value, as typing in it does, and fires `valuechange`. Clears an error your code set on it. */
       setFieldValue(name: string, value: unknown, options: { event?: Event; source?: ChangeSource; reason?: FormReason } = {}) {
@@ -236,7 +242,7 @@ export const form = definePrimitive({
         context.store.set({ errors: Object.fromEntries(Object.entries(errors ?? {}).filter(([name, message]) => known.has(name) && message)) });
       },
       getErrors: () => ({ ...get().errors }),
-      /** Goes back to the values it started with, or last loaded, and fires `valuechange`. */
+      /** Goes back to the default value and fires `valuechange`. */
       reset(options: { event?: Event; source?: ChangeSource } = {}) {
         const { initial } = get();
         context.store.set({ errors: {} });
@@ -253,6 +259,8 @@ export const form = definePrimitive({
       },
       /** Fires `formsubmit` with the values, once the render found them valid. Returns false when it was cancelled. */
       sendValue(options: { event?: Event; source?: ChangeSource } = {}) {
+        // A busy form doesn't submit twice, even by Enter in a field.
+        if (get().disabled || get().busy) return false;
         const reason = options.event || options.source ? "press" : "imperative";
         return !dispatch(context, "onSubmit", { ...get().value }, { reason, event: options.event, source: options.source });
       },
@@ -267,8 +275,38 @@ export const form = definePrimitive({
     // The root carries the form's name, so screen readers and the agent bridge find the same one.
     root: slot({
       role: "form",
-      attrs: (state) => ({ "aria-label": state.label || undefined, busy: state.busy ? "" : undefined }),
+      attrs: (state) => ({ "aria-label": state.label || undefined, "data-busy": state.busy ? "" : undefined, "data-disabled": state.disabled ? "" : undefined }),
     }),
+    // The native form: the browser checks each field before it fires submit, and ui-sdk's Field
+    // shows what's wrong under it, so a submit event only comes from a valid form.
+    body: slot({
+      on: {
+        submit: (event, { api }) => {
+          event.preventDefault();
+          api.sendValue((event as SubmitEvent).submitter ? { event, source: "virtual" } : {});
+        },
+      },
+      bind: (el, part) => {
+        let asked = part.store.get().submitting;
+        return part.store.subscribe(() => {
+          const { submitting } = part.store.get();
+          if (submitting === asked) return;
+          asked = submitting;
+          (el as HTMLFormElement).requestSubmit();
+        });
+      },
+    }),
+    fields: slot({
+      attrs: (state) => ({ disabled: state.disabled ? "" : undefined }),
+    }),
+    field: slot<{ value: string }>({
+      props: { value: "key" },
+      attrs: (state, part) => {
+        const field = state.fields.find((item) => item.name === part.key);
+        return { "data-type": field?.type ?? "text", "data-span": field?.span === "half" ? "half" : "full" };
+      },
+    }),
+    actions: slot({}),
   }),
   // An agent fills the fields themselves, which are ui-sdk controls; the form adds loading, errors and submitting.
   agent: { actions: ["setValue", "setFieldValue", "submit", "reset"] },

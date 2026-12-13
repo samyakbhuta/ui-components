@@ -1155,7 +1155,7 @@ form.addEventListener("formsubmit", async (event) => {
         setTimeout(() => {
           form.busy = false;
           if (people.some((person) => person.email === email)) form.api.setErrors({ email: "That email is already taken." });
-          else form.api.setValue({});
+          else form.defaultValue = {};
         }, 600);
       });
     },
@@ -1173,7 +1173,7 @@ form.addEventListener("formsubmit", async (event) => {
     script: `table.addEventListener("selectedchange", (event) => {
   const [key] = event.detail.value
   form.hidden = !key
-  if (key) form.value = rows.find((row) => row.id === key)
+  if (key) form.defaultValue = { ...rows.find((row) => row.id === key) }
 })
 form.addEventListener("formsubmit", (event) => {
   const key = table.api.getSelected()[0]
@@ -1193,7 +1193,7 @@ form.addEventListener("formcancel", () => table.api.select(table.api.getSelected
       const show = (key: string | undefined) => {
         form.hidden = !key;
         hint.hidden = Boolean(key);
-        if (key) form.value = rows.find((row) => row.id === key) ?? {};
+        if (key) form.defaultValue = { ...rows.find((row) => row.id === key) };
       };
       table.addEventListener("selectedchange", (event) => show(event.detail.value[0]));
       form.addEventListener("formsubmit", (event) => {
@@ -1201,7 +1201,7 @@ form.addEventListener("formcancel", () => table.api.select(table.api.getSelected
         rows = rows.map((row) => (row.id === key ? { ...row, ...event.detail.value } : row));
         table.rows = rows;
         // What was saved is the new starting point for Reset.
-        form.value = rows.find((row) => row.id === key) ?? {};
+        form.defaultValue = { ...rows.find((row) => row.id === key) };
       });
       form.addEventListener("formcancel", () => {
         const key = table.api.getSelected()[0];

@@ -65,7 +65,7 @@ The first column heads each row, so a screen reader says which row a value is in
 | `selectable` | `none` | `single` or `multiple` adds a checkbox to each row; `multiple` adds Select all too. |
 | `sort` | none | Controls the sort, as a column key and a direction, like `salary descending`. Read as the table starts; after that, set the `sort` property. |
 | `default-sort` | none | The sort it starts with, read once, in the same words. Without either, rows keep your order. |
-| `empty` | set by the element | Present while there are no rows. |
+| `data-empty` | set by the element | Present while there are no rows. |
 
 ## Properties
 
@@ -125,7 +125,7 @@ Leave `sort`, `search`, `page` and `selected` unset and the table keeps them its
 
 ## Accessibility
 
-- It's a native `<table>` with a caption, column headers and row headers.
+- It's an ARIA table, like ui-sdk's calendar grid: a `table` named by its caption, with column headers and each row headed by its first column. Its parts lay out as a table in CSS.
 - Each sortable heading is a button. The sorted column carries `aria-sort`; its arrow is hidden from screen readers.
 - The line under the table is a `status`, so screen readers hear how many rows a search leaves.
 - Each row's checkbox is named by the row, like "Select Ada Lovelace", and Select all is mixed while some rows are.
@@ -147,7 +147,15 @@ The CSS sits in the `uc-data-table` cascade layer. Each colour falls back to one
 - `--uc-data-table-accent`, `--uc-data-table-accent-text`: checked boxes and focus rings (`--ui-primary`, `--ui-primary-foreground`)
 - `--uc-data-table-radius`
 
-**Parts:** `toolbar` holding `search`, `scroller`, `table`, `caption`, `head` (each `th[data-column]` with its `sort` button, holding `heading` and `arrow`), `body` (rows `tr[data-key]`, with `data-selected` when selected, and a cell per `[data-column]`, numbers with `data-numeric`), `select-heading`, `select-all`, `select`, `select-row`, `empty`, `footer`, `summary` and `pagination`.
+**Parts**, each with its `data-slot`, from the primitive's slots, so its roles and state attributes come from the primitive rather than the render:
+- `data-table` (`<uc-data-table>`), with `data-empty` when there are no rows
+- `data-table-toolbar`, holding ui-sdk's `input-group`, `input` and `input-clear`
+- `data-table-scroller`, around `data-table-table` and `data-table-empty` (the line shown when no row is)
+- `data-table-caption`, `data-table-head`, `data-table-head-row`
+- `data-table-heading` (`<uc-data-table-heading value="key">`), with `aria-sort` and `data-numeric`, holding a `data-table-sort` button with `data-sort` (its arrows are `svg[data-icon="ascending"]` and `[data-icon="descending"]`)
+- `data-table-select-heading` and `data-table-select`, holding ui-sdk's `checkbox`
+- `data-table-body`, with a `data-table-row` (`<uc-data-table-row value="key">`, `data-selected` when selected) for each row, and a `data-table-cell` (`<uc-data-table-cell column="key">`, `data-numeric` for numbers) for each column
+- `data-table-footer`, holding `data-table-summary` and ui-sdk's `pagination`
 
 ## Tests
 

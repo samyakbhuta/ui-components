@@ -58,6 +58,7 @@ test("selecting a row edits it in the form, and Save writes it back", async ({ p
   const form = demo.getByRole("form", { name: "Edit person" });
   await expect(form).toBeHidden();
   await demo.getByRole("checkbox", { name: "Select Grace Hopper" }).click();
+  await expect(demo.getByRole("checkbox", { name: "Select Grace Hopper" })).toHaveAttribute("aria-checked", "true");
   await expect(form.getByRole("textbox", { name: "Full name" })).toHaveValue("Grace Hopper");
   await form.getByRole("textbox", { name: "Full name" }).fill("Grace B. Hopper");
   await form.getByRole("button", { name: "Save changes" }).click();
@@ -83,17 +84,17 @@ for (const theme of ["", "studio", "terminal", "paper"]) {
         }
         return "rgb(255, 255, 255)";
       };
-      const selectedCell = document.querySelector("#data-table tr[data-selected] td")!;
-      const error = [...document.querySelectorAll<HTMLElement>("#form [data-part='error']")].find((item) => item.offsetParent)!;
+      const selectedCell = document.querySelector("#data-table [data-slot='data-table-row'][data-selected] [data-slot='data-table-cell']:not([role='rowheader'])")!;
+      const error = [...document.querySelectorAll<HTMLElement>("#form [data-slot='field-error']")].find((item) => item.offsetParent)!;
       return {
         page: background(document.querySelector("#data-table uc-data-table")),
-        heading: style("#data-table thead th").color,
-        cell: style("#data-table tbody td").color,
-        summary: style("#data-table [data-part='summary']").color,
+        heading: style("#data-table [data-slot='data-table-heading']").color,
+        cell: style("#data-table [data-slot='data-table-cell']:not([role='rowheader'])").color,
+        summary: style("#data-table [data-slot='data-table-summary']").color,
         selected: background(selectedCell),
         selectedText: getComputedStyle(selectedCell).color,
-        save: style("#form [data-part='submit'] button").backgroundColor,
-        saveText: style("#form [data-part='submit'] button").color,
+        save: style("#form [data-slot='button'][type='submit']").backgroundColor,
+        saveText: style("#form [data-slot='button'][type='submit']").color,
         error: getComputedStyle(error).color,
         formPage: background(document.querySelector("#form uc-form")),
       };

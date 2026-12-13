@@ -51,12 +51,12 @@ test("each field is a ui-sdk Field: labelled, described, and the control it asks
   expect(view.getByRole("textbox", { name: "Bio" }).tagName).toBe("TEXTAREA");
   expect(view.getByRole("switch", { name: "Works remotely" })).toBeTruthy();
   expect(view.getByRole("checkbox", { name: "Agrees to the policy" })).toBeTruthy();
-  expect(form.querySelector("[data-name='name']")!.getAttribute("data-span")).toBe("half");
+  expect(form.querySelector("uc-form-field[value='name']")!.getAttribute("data-span")).toBe("half");
   expect(view.getByRole("button", { name: "Save" })).toBeTruthy();
   expect(view.getByRole("button", { name: "Reset" })).toBeTruthy();
   expect(view.getByRole("button", { name: "Cancel" })).toBeTruthy();
   // Every field starts empty, in the type it holds.
-  expect(form.value).toEqual({ name: "", email: "", team: null, level: null, salary: null, bio: "", remote: false, terms: false });
+  expect(form.api.getValue()).toEqual({ name: "", email: "", team: null, level: null, salary: null, bio: "", remote: false, terms: false });
 });
 
 test("editing fires valuechange with every value, typed as each field holds it", async () => {
@@ -68,7 +68,7 @@ test("editing fires valuechange with every value, typed as each field holds it",
   await user.click(view.getByRole("switch", { name: "Works remotely" }));
   await user.click(view.getByText("Agrees to the policy"));
   await settle();
-  expect(form.value).toMatchObject({ name: "Ada", salary: 120, level: "Senior", remote: true, terms: true });
+  expect(form.api.getValue()).toMatchObject({ name: "Ada", salary: 120, level: "Senior", remote: true, terms: true });
   expect(events.at(-1)).toMatchObject({ type: "valuechange", reason: "input" });
   expect(events.at(-1)!.value.name).toBe("Ada");
   form.api.setFieldValue("team", "design");
@@ -96,10 +96,10 @@ test("Save checks each field's rules first, shows your message under it, and onl
   expect(events.at(-1)).toMatchObject({ type: "formsubmit", value: { name: "Ada Lovelace", email: "ada@example.com" } });
 });
 
-test("setting value loads a record without an event, and Reset goes back to it", async () => {
+test("setting default-value loads a record without an event, and Reset goes back to it", async () => {
   const user = userEvent.setup();
   const { view, form, events } = await mount();
-  form.value = { name: "Grace Hopper", email: "grace@example.com", team: "Platform", level: "Senior", salary: 142000, remote: true };
+  form.defaultValue = { name: "Grace Hopper", email: "grace@example.com", team: "Platform", level: "Senior", salary: 142000, remote: true };
   await settle();
   expect(events).toEqual([]);
   expect((view.getByRole("textbox", { name: "Full name" }) as HTMLInputElement).value).toBe("Grace Hopper");
@@ -107,7 +107,7 @@ test("setting value loads a record without an event, and Reset goes back to it",
   expect(view.getByRole("radio", { name: "Senior" }).getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("switch", { name: "Works remotely" }).getAttribute("aria-checked")).toBe("true");
   // A field left out is emptied.
-  expect(form.value.bio).toBe("");
+  expect(form.api.getValue().bio).toBe("");
 
   await user.clear(view.getByRole("textbox", { name: "Full name" }));
   await user.type(view.getByRole("textbox", { name: "Full name" }), "G. Hopper");
@@ -117,10 +117,34 @@ test("setting value loads a record without an event, and Reset goes back to it",
   expect(events.at(-1)).toMatchObject({ type: "valuechange", reason: "reset", value: { name: "Grace Hopper" } });
 });
 
+test("a controlled value follows the property: edits only ask, until the app sets them", async () => {
+  const user = userEvent.setup();
+  const { view, form, events } = await mount(undefined, (f) => (f.value = { name: "Ada" }));
+  const name = view.getByRole("textbox", { name: "Full name" }) as HTMLInputElement;
+  await user.type(name, "x");
+  await settle();
+  expect(events.at(-1)).toMatchObject({ type: "valuechange", reason: "input", value: { name: "Adax" } });
+  expect(name.value).toBe("Ada");
+  expect(form.api.getValue().name).toBe("Ada");
+  const remote = view.getByRole("switch", { name: "Works remotely" });
+  await user.click(remote);
+  await settle();
+  expect(remote.getAttribute("aria-checked")).toBe("false");
+
+  form.addEventListener("valuechange", (event) => (form.value = (event as CustomEvent).detail.value));
+  await user.type(name, "!");
+  await settle();
+  expect(name.value).toBe("Ada!");
+  expect(form.api.getValue().name).toBe("Ada!");
+  form.value = { name: "Grace" };
+  await settle();
+  expect(name.value).toBe("Grace");
+});
+
 test("default-value is where it starts; Cancel fires formcancel", async () => {
   const user = userEvent.setup();
   const { view, form, events } = await mount(undefined, (f) => (f.defaultValue = { name: "Linus", remote: "true" }));
-  expect(form.value).toMatchObject({ name: "Linus", remote: true });
+  expect(form.api.getValue()).toMatchObject({ name: "Linus", remote: true });
   await user.click(view.getByRole("button", { name: "Cancel" }));
   expect(events.at(-1)).toMatchObject({ type: "formcancel", reason: "press", value: { name: "Linus" } });
 });
@@ -144,12 +168,12 @@ test("errors from your code show under their fields until the field is edited", 
 
 test("busy keeps Save focusable but says it's saving and won't submit twice; disabled turns everything off", async () => {
   const user = userEvent.setup();
-  const { view, form, events } = await mount(undefined, (f) => (f.value = { name: "Ada", email: "ada@example.com" }));
+  const { view, form, events } = await mount(undefined, (f) => (f.defaultValue = { name: "Ada", email: "ada@example.com" }));
   form.busy = true;
   await settle();
   const save = view.getByRole("button", { name: "Saving…" });
   expect(save.getAttribute("aria-disabled")).toBe("true");
-  expect(form.hasAttribute("busy")).toBe(true);
+  expect(form.hasAttribute("data-busy")).toBe(true);
   await user.click(save);
   expect(form.api.submit()).toBe(false);
   await settle();
@@ -163,7 +187,7 @@ test("busy keeps Save focusable but says it's saving and won't submit twice; dis
 });
 
 test("api.submit() submits through the browser's checks, as Save does", async () => {
-  const { form, events } = await mount(undefined, (f) => (f.value = { name: "Ada", email: "ada@example.com" }));
+  const { form, events } = await mount(undefined, (f) => (f.defaultValue = { name: "Ada", email: "ada@example.com" }));
   expect(form.api.submit()).toBe(true);
   await settle();
   expect(events.at(-1)).toMatchObject({ type: "formsubmit", reason: "imperative", value: { name: "Ada" } });
@@ -191,8 +215,18 @@ test("an agent fills the fields, which are ui-sdk controls, and submits through 
   });
   expect(result.ok, result.error?.message).toBe(true);
   await settle();
-  expect(form.value).toMatchObject({ name: "Ada Lovelace", email: "ada@example.com" });
+  expect(form.api.getValue()).toMatchObject({ name: "Ada Lovelace", email: "ada@example.com" });
   expect(events.at(-1)).toMatchObject({ type: "formsubmit" });
+});
+
+test("every part takes its data-slot from the primitive's slots", async () => {
+  const { form } = await mount();
+  expect(form.querySelector("form")!.getAttribute("data-slot")).toBe("form-body");
+  expect(form.querySelector("fieldset")!.getAttribute("data-slot")).toBe("form-fields");
+  expect(form.querySelectorAll("uc-form-field[data-slot='form-field']")).toHaveLength(fields.length);
+  expect(form.querySelector("uc-form-field[value='email']")!.getAttribute("data-type")).toBe("email");
+  expect(form.querySelector("uc-form-actions")!.getAttribute("data-slot")).toBe("form-actions");
+  expect(form.querySelector("[data-part]")).toBeNull();
 });
 
 test("an agent finds the form and every field by its label", async () => {

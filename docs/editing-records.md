@@ -72,7 +72,7 @@ Now people can sort by any heading, search every column (typing "rene" finds "Re
 
 ## Edit the selected one
 
-When the selection changes, the table fires `selectedchange` with every selected row's `id`. With `single` there's at most one. Load that person into the form by setting its `value`:
+When the selection changes, the table fires `selectedchange` with every selected row's `id`. With `single` there's at most one. Load that person into the form by setting its `defaultValue`:
 
 ```js
 const form = document.querySelector("uc-form");
@@ -90,13 +90,15 @@ form.fields = [
 function edit(id) {
   form.hidden = !id;
   hint.hidden = Boolean(id);
-  if (id) form.value = people.find((person) => person.id === id) ?? {};
+  if (id) form.defaultValue = { ...people.find((person) => person.id === id) };
 }
 
 table.addEventListener("selectedchange", (event) => edit(event.detail.value[0]));
 ```
 
-Setting `value` loads the record without firing any event, and it becomes what Reset goes back to. Fields the record doesn't have are emptied, and fields the form doesn't have, like `id`, are kept in `value` as they are.
+Setting `defaultValue` loads the record without firing any event, and it becomes what Reset goes back to. Each new object loads again, so the copy (`{ ...person }`) makes picking the same person twice start over. Fields the record doesn't have are emptied, and fields the form doesn't have, like `id`, are kept in the form's value as they are.
+
+The form keeps its own value as people type. To own it instead, like a form library or a store does, set `value` and set it again in each `valuechange`: the form then shows only what you set.
 
 Each field's value comes back typed as the field holds it: text for text boxes and dates, a number (or `null`) for `salary`, and `true` or `false` for the switch. So what the form gives you can go straight back into a row.
 
@@ -125,7 +127,7 @@ form.addEventListener("formsubmit", async (event) => {
     people = people.map((person) => (person.id === saved.id ? saved : person));
     table.rows = people;
     // What was saved is the new starting point for Reset.
-    form.value = saved;
+    form.defaultValue = saved;
   } catch (error) {
     if (error.field) form.api.setErrors({ [error.field]: error.message });
   } finally {
@@ -150,7 +152,7 @@ function save(changes) {
 }
 ```
 
-Because `value` keeps the `id` it was loaded with, `changes.id` says which person was edited. A new person has none yet, so the stand-in makes one.
+Because the form keeps the `id` it was loaded with, `changes.id` says which person was edited. A new person has none yet, so the stand-in makes one.
 
 ## Add a new record
 
@@ -166,7 +168,7 @@ document.querySelector("#new").addEventListener("click", () => {
   if (id) table.api.select(id, false);
   form.hidden = false;
   hint.hidden = true;
-  form.value = {};
+  form.defaultValue = {};
   form.querySelector("input")?.focus();
 });
 ```
@@ -178,7 +180,7 @@ const saved = await save(changes);
 const exists = people.some((person) => person.id === saved.id);
 people = exists ? people.map((person) => (person.id === saved.id ? saved : person)) : [...people, saved];
 table.rows = people;
-if (exists) form.value = saved;
+if (exists) form.defaultValue = saved;
 else table.api.select(saved.id, true);
 ```
 
@@ -280,7 +282,7 @@ Here's everything together, as one page.
       function edit(id) {
         form.hidden = !id;
         hint.hidden = Boolean(id);
-        if (id) form.value = people.find((person) => person.id === id) ?? {};
+        if (id) form.defaultValue = { ...people.find((person) => person.id === id) };
       }
       table.addEventListener("selectedchange", (event) => edit(event.detail.value[0]));
 
@@ -295,7 +297,7 @@ Here's everything together, as one page.
         if (id) table.api.select(id, false);
         form.hidden = false;
         hint.hidden = true;
-        form.value = {};
+        form.defaultValue = {};
         form.querySelector("input")?.focus();
       });
 
@@ -317,7 +319,7 @@ Here's everything together, as one page.
           const exists = people.some((person) => person.id === saved.id);
           people = exists ? people.map((person) => (person.id === saved.id ? saved : person)) : [...people, saved];
           table.rows = people;
-          if (exists) form.value = saved;
+          if (exists) form.defaultValue = saved;
           else table.api.select(saved.id, true);
         } catch (error) {
           if (error.field) form.api.setErrors({ [error.field]: error.message });

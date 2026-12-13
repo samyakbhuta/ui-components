@@ -1,16 +1,14 @@
-import "@ui-sdk/web/button";
 import "@ui-sdk/web/checkbox";
 import "@ui-sdk/web/input";
 import "@ui-sdk/web/pagination";
 import type { ChangeSource } from "@ui-sdk/core";
 import { matchRanges, matchSegments } from "@ui-sdk/core/text-match";
-import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { createParts, wrappedButton } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import {
   cellText,
   dataTable,
-  isNumeric,
   toSort,
   view,
   type DataColumn,
@@ -95,23 +93,19 @@ export interface UcDataTableElement extends HTMLElement {
 type Instance = ReturnType<typeof dataTable>;
 type Checkable = HTMLElement & { checked: boolean | "indeterminate" };
 
-const check =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const dash =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg>';
-const chevron = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const icon = (name: string, d: string, width = 2) =>
+  `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
-const tag = <K extends keyof HTMLElementTagNameMap>(name: K, part?: string) => {
+const make = (name: string, attributes: Record<string, string> = {}) => {
   const element = document.createElement(name);
-  if (part) element.dataset.part = part;
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
   return element;
 };
 
-function checkbox(part: string) {
-  const box = document.createElement("ui-checkbox") as Checkable;
-  box.dataset.part = part;
-  const indicator = document.createElement("ui-checkbox-indicator");
-  indicator.innerHTML = `<span data-part="check">${check}</span><span data-part="mixed">${dash}</span>`;
+function checkbox() {
+  const box = make("ui-checkbox") as Checkable;
+  const indicator = make("ui-checkbox-indicator");
+  indicator.innerHTML = icon("check", "M5 12.5l4.5 4.5L19 7.5", 3) + icon("mixed", "M6 12h12", 3);
   box.append(indicator);
   return box;
 }
@@ -133,15 +127,21 @@ function fill(cell: HTMLElement, text: string, query: string) {
   );
 }
 
+type ChangeDetail = { value: unknown; event?: Event; source?: ChangeSource };
+
+/**
+ * Builds the parts and fills them with text. The parts' roles, ARIA and state attributes come from
+ * the primitive's slots; ui-sdk's Input, Checkbox and Pagination inside are set from its state.
+ */
 function render(el: HTMLElement, instance: Instance) {
   const host = el as UcDataTableElement & { defaultSort?: unknown };
   const memory = remember(el, () => ({
     built: false,
     head: "",
-    rows: new Map<string, HTMLTableRowElement>(),
+    rows: new Map<string, HTMLElement>(),
   }));
 
-  if (!memory.built || !el.querySelector(":scope > [data-part='scroller']")) {
+  if (!memory.built || !el.querySelector(":scope > uc-data-table-scroller")) {
     memory.built = true;
     memory.head = "";
     memory.rows.clear();
@@ -151,217 +151,168 @@ function render(el: HTMLElement, instance: Instance) {
     const start = el.getAttribute("default-sort");
     if (start !== null && host.defaultSort === undefined) instance.api.startSort(toSort(start));
 
-    const toolbar = tag("div", "toolbar");
-    const group = document.createElement("ui-input-group");
-    group.dataset.part = "search";
-    const field = document.createElement("ui-input");
-    const input = tag("input");
-    input.type = "search";
-    input.autocomplete = "off";
-    input.addEventListener("input", (event) => instance.api.setSearch(input.value, { event, source: "keyboard" }));
-    field.append(input);
-    const clear = document.createElement("ui-input-clear");
-    const clearButton = tag("button");
-    clearButton.type = "button";
-    clearButton.innerHTML = chevron("M6 6l12 12M18 6L6 18");
-    clear.append(clearButton);
-    // ui-sdk's Clear empties the box and fires `input`, which searches again.
-    group.append(field, clear);
-    toolbar.append(group);
+    const toolbar = make("uc-data-table-toolbar");
+    toolbar.innerHTML = `
+      <ui-input-group>
+        <ui-input><input type="search" autocomplete="off"></ui-input>
+        <ui-input-clear><button type="button">${icon("clear", "M6 6l12 12M18 6L6 18")}</button></ui-input-clear>
+      </ui-input-group>`;
 
-    const scroller = tag("div", "scroller");
-    const table = tag("table", "table");
-    table.append(tag("caption", "caption"), tag("thead", "head"), tag("tbody", "body"));
-    scroller.append(table);
+    const scroller = make("uc-data-table-scroller");
+    const table = make("uc-data-table-table");
+    table.append(make("uc-data-table-caption"), make("uc-data-table-head"), make("uc-data-table-body"));
+    scroller.append(table, make("uc-data-table-empty"));
 
-    const footer = tag("div", "footer");
-    const summary = tag("p", "summary");
-    summary.setAttribute("role", "status");
-    const pagination = document.createElement("ui-pagination");
-    pagination.dataset.part = "pagination";
+    const footer = make("uc-data-table-footer");
+    const pagination = make("ui-pagination");
     pagination.innerHTML = `
       <ui-pagination-list>
-        <ui-pagination-item><ui-pagination-previous><button type="button" data-part="previous">${chevron("M15 6l-6 6 6 6")}</button></ui-pagination-previous></ui-pagination-item>
+        <ui-pagination-item><ui-pagination-previous><button type="button">${icon("previous", "M15 6l-6 6 6 6")}</button></ui-pagination-previous></ui-pagination-item>
         <template><ui-pagination-item><ui-pagination-link><button type="button"></button></ui-pagination-link></ui-pagination-item></template>
         <template data-ellipsis><ui-pagination-item><ui-pagination-ellipsis>…</ui-pagination-ellipsis></ui-pagination-item></template>
-        <ui-pagination-item><ui-pagination-next><button type="button" data-part="next">${chevron("M9 6l6 6-6 6")}</button></ui-pagination-next></ui-pagination-item>
+        <ui-pagination-item><ui-pagination-next><button type="button">${icon("next", "M9 6l6 6-6 6")}</button></ui-pagination-next></ui-pagination-item>
       </ui-pagination-list>`;
     pagination.addEventListener("pagechange", (event) => {
-      const detail = (event as CustomEvent<{ value: number; event?: Event; source?: ChangeSource }>).detail;
+      const detail = (event as CustomEvent<ChangeDetail>).detail;
       // The table owns the page: the pagination only asks, and follows the table's state.
       event.preventDefault();
-      instance.api.setPage(detail.value, { event: detail.event, source: detail.source ?? "virtual" });
-        // A cancelled change puts the part back once its handler returns, so the table catches up after.
-        queueMicrotask(sync);
+      instance.api.setPage(Number(detail.value), { event: detail.event, source: detail.source ?? "virtual" });
+      // A cancelled change puts the part back once its handler returns, so the table catches up after.
+      queueMicrotask(sync);
     });
-    footer.append(summary, pagination);
+    footer.append(make("uc-data-table-summary"), pagination);
     el.replaceChildren(toolbar, scroller, footer);
   }
 
-  const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
+  const find = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(`:scope ${selector}`)!;
 
   /** The heading row, rebuilt only when the columns or the selection mode change. */
   const buildHead = (columns: DataColumn[], selectable: DataSelectable) => {
-    const row = tag("tr");
+    const row = make("uc-data-table-head-row");
     if (selectable !== "none") {
-      const th = tag("th", "select-heading");
-      th.scope = "col";
+      const heading = make("uc-data-table-select-heading");
       if (selectable === "multiple") {
-        const all = checkbox("select-all");
+        const all = checkbox();
         all.addEventListener("checkedchange", (event) => {
-          const detail = (event as CustomEvent<{ value: boolean | "indeterminate"; event?: Event; source?: ChangeSource }>).detail;
+          const detail = (event as CustomEvent<ChangeDetail>).detail;
           event.preventDefault();
           instance.api.selectAll(detail.value === true, { event: detail.event, source: detail.source ?? "virtual" });
-        // A cancelled change puts the part back once its handler returns, so the table catches up after.
-        queueMicrotask(sync);
+          queueMicrotask(sync);
         });
-        th.append(all);
+        heading.append(all);
       }
-      row.append(th);
+      row.append(heading);
     }
     for (const column of columns) {
-      const th = tag("th");
-      th.scope = "col";
-      th.dataset.column = column.key;
-      th.toggleAttribute("data-numeric", isNumeric(column));
-      if (column.sortable === false) {
-        th.append(tag("span", "heading"));
-      } else {
-        const wrapper = document.createElement("ui-button");
-        wrapper.dataset.part = "sort";
-        const button = tag("button");
-        button.type = "button";
-        const arrow = tag("span", "arrow");
-        arrow.setAttribute("aria-hidden", "true");
-        button.append(tag("span", "heading"), arrow);
-        wrapper.append(button);
-        wrapper.addEventListener("action", (event) => instance.api.setSort(column.key, undefined, { source: (event as CustomEvent<UiActionDetail>).detail.source }));
-        th.append(wrapper);
+      const heading = make("uc-data-table-heading", { value: column.key });
+      const label = make("span");
+      if (column.sortable === false) heading.append(label);
+      else {
+        const sort = make("uc-data-table-sort", { column: column.key });
+        const button = make("button");
+        button.append(label);
+        button.insertAdjacentHTML("beforeend", icon("ascending", "M6 15l6-6 6 6") + icon("descending", "M6 9l6 6 6-6"));
+        sort.append(button);
+        heading.append(sort);
       }
-      row.append(th);
+      row.append(heading);
     }
-    part("head").replaceChildren(row);
+    find("uc-data-table-head").replaceChildren(row);
     // Rows are built for the old columns, so they're built again.
     memory.rows.clear();
   };
 
   const buildRow = (key: string, columns: DataColumn[], selectable: DataSelectable) => {
-    const tr = tag("tr");
-    tr.dataset.key = key;
+    const row = make("uc-data-table-row", { value: key });
     if (selectable !== "none") {
-      const td = tag("td", "select");
-      const box = checkbox("select-row");
+      const cell = make("uc-data-table-select");
+      const box = checkbox();
       box.addEventListener("checkedchange", (event) => {
-        const detail = (event as CustomEvent<{ value: boolean | "indeterminate"; event?: Event; source?: ChangeSource }>).detail;
+        const detail = (event as CustomEvent<ChangeDetail>).detail;
         event.preventDefault();
         instance.api.select(key, detail.value === true, { event: detail.event, source: detail.source ?? "virtual" });
+        queueMicrotask(sync);
       });
-      td.append(box);
-      tr.append(td);
+      cell.append(box);
+      row.append(cell);
     }
-    columns.forEach((column, index) => {
-      // The first column heads its row, so a screen reader says which row a value is in.
-      const cell = index === 0 ? tag("th") : tag("td");
-      if (index === 0) (cell as HTMLTableCellElement).scope = "row";
-      cell.dataset.column = column.key;
-      cell.toggleAttribute("data-numeric", isNumeric(column));
-      tr.append(cell);
-    });
-    return tr;
+    for (const column of columns) row.append(make("uc-data-table-cell", { column: column.key }));
+    return row;
   };
 
   const sync = () => {
     const state = instance.get();
-    const { columns, selectable, strings: s, sort, search, selected, caption, searchable, pageSize } = state;
+    const { columns, selectable, strings: s, search, selected, caption, pageSize } = state;
     const shown = view(state);
     const query = search.trim();
 
-    const toolbar = part("toolbar");
-    toolbar.hidden = !searchable;
+    const toolbar = find("uc-data-table-toolbar");
     const input = toolbar.querySelector("input")!;
     if (input.value !== search) input.value = search;
     input.placeholder = s.searchPlaceholder;
     input.setAttribute("aria-label", s.search);
     toolbar.querySelector("ui-input-clear button")!.setAttribute("aria-label", s.clearSearch);
 
-    const captionEl = part("caption");
-    captionEl.textContent = caption;
-    captionEl.hidden = !caption;
+    find("uc-data-table-caption").textContent = caption;
 
     const headKey = JSON.stringify([columns.map((column) => [column.key, column.type, column.sortable]), selectable]);
     if (headKey !== memory.head) {
       memory.head = headKey;
       buildHead(columns, selectable);
     }
-    for (const th of el.querySelectorAll<HTMLTableCellElement>(":scope thead th[data-column]")) {
-      const column = columns.find((item) => item.key === th.dataset.column)!;
-      th.querySelector("[data-part='heading']")!.textContent = column.label;
-      const sorted = sort?.column === column.key ? sort.direction : null;
-      if (sorted) th.setAttribute("aria-sort", sorted);
-      else th.removeAttribute("aria-sort");
-      const arrow = th.querySelector("[data-part='arrow']");
-      if (arrow) arrow.innerHTML = sorted === "ascending" ? chevron("M6 15l6-6 6 6") : sorted === "descending" ? chevron("M6 9l6 6 6-6") : "";
+    for (const heading of el.querySelectorAll<HTMLElement>(":scope uc-data-table-heading")) {
+      const column = columns.find((item) => item.key === heading.getAttribute("value"))!;
+      heading.querySelector("span")!.textContent = column.label;
     }
 
     const chosen = new Set(selected);
-    const all = el.querySelector<Checkable>(":scope [data-part='select-all']");
+    const all = find<Checkable>("uc-data-table-select-heading ui-checkbox");
     if (all) {
       const keys = shown.matching.map(shown.keyOf);
       const count = keys.filter((key) => chosen.has(key)).length;
-      const value = count === 0 ? false : count === keys.length ? true : "indeterminate";
-      all.checked = value;
+      all.checked = count === 0 ? false : count === keys.length ? true : "indeterminate";
       all.setAttribute("aria-label", s.selectAll);
       all.toggleAttribute("disabled", keys.length === 0);
     }
 
     // Rows are kept by key, so new data doesn't rebuild a row or lose focus on its checkbox.
-    const body = part("body");
+    const body = find("uc-data-table-body");
     const seen = new Set<string>();
-    const ordered = shown.pageRows.map((row) => {
-      const key = shown.keyOf(row);
+    const ordered = shown.pageRows.map((data) => {
+      const key = shown.keyOf(data);
       seen.add(key);
-      let tr = memory.rows.get(key);
-      if (!tr) memory.rows.set(key, (tr = buildRow(key, columns, selectable)));
-      const texts = columns.map((column) => cellText(column, row, shown.settings));
-      columns.forEach((column, index) => fill(tr!.children[index + (selectable === "none" ? 0 : 1)] as HTMLElement, texts[index], column.searchable === false ? "" : query));
-      const on = chosen.has(key);
-      tr.toggleAttribute("data-selected", on);
-      const box = tr.querySelector<Checkable>("[data-part='select-row']");
+      let row = memory.rows.get(key);
+      if (!row) memory.rows.set(key, (row = buildRow(key, columns, selectable)));
+      const cells = row.querySelectorAll<HTMLElement>(":scope > uc-data-table-cell");
+      const texts = columns.map((column) => cellText(column, data, shown.settings));
+      columns.forEach((column, index) => fill(cells[index], texts[index], column.searchable === false ? "" : query));
+      const box = row.querySelector<Checkable>("ui-checkbox");
       if (box) {
-        box.checked = on;
+        box.checked = chosen.has(key);
         box.setAttribute("aria-label", s.selectRow(texts[0] || key));
       }
-      return tr;
+      return row;
     });
     for (const key of [...memory.rows.keys()]) if (!seen.has(key)) memory.rows.delete(key);
-    if (ordered.length) {
-      // Moving a row that holds focus would lose it, so only rows out of place are moved.
-      ordered.forEach((tr, index) => {
-        if (body.children[index] !== tr) body.insertBefore(tr, body.children[index] ?? null);
-      });
-      while (body.children.length > ordered.length) body.lastElementChild!.remove();
-    } else {
-      const empty = tag("tr", "empty");
-      const td = tag("td");
-      td.colSpan = Math.max(1, columns.length + (selectable === "none" ? 0 : 1));
-      td.textContent = state.rows.length && query ? s.noMatches(query) : s.empty;
-      empty.append(td);
-      body.replaceChildren(empty);
-    }
+    // Moving a row that holds focus would lose it, so only rows out of place are moved.
+    ordered.forEach((row, index) => {
+      if (body.children[index] !== row) body.insertBefore(row, body.children[index] ?? null);
+    });
+    while (body.children.length > ordered.length) body.lastElementChild!.remove();
+    find("uc-data-table-empty").textContent = state.rows.length && query ? s.noMatches(query) : s.empty;
 
     const counts = s.summary({ from: shown.from, to: shown.to, matching: shown.matching.length, total: state.rows.length });
     const known = new Set(state.rows.map(shown.keyOf));
     const picked = selectable === "none" ? "" : s.selected(selected.filter((key) => known.has(key)).length);
-    part("summary").textContent = [counts, picked].filter(Boolean).join(" · ");
+    find("uc-data-table-summary").textContent = [counts, picked].filter(Boolean).join(" · ");
 
-    const pagination = part<HTMLElement & { page: number }>("pagination");
+    const pagination = find<HTMLElement & { page: number }>("ui-pagination");
     pagination.hidden = !pageSize || shown.pageCount < 2;
     pagination.setAttribute("aria-label", s.pages);
     pagination.setAttribute("page-count", String(shown.pageCount));
     if (pagination.page !== shown.page) pagination.page = shown.page;
-    part("previous").setAttribute("aria-label", s.previous);
-    part("next").setAttribute("aria-label", s.next);
-    part("footer").hidden = !part("summary").textContent && pagination.hidden;
+    find("ui-pagination-previous button").setAttribute("aria-label", s.previous);
+    find("ui-pagination-next button").setAttribute("aria-label", s.next);
   };
   sync();
   return instance.subscribe(sync);
@@ -375,6 +326,22 @@ const parts = createParts(dataTable, {
     api: ["setSort", "getSort", "setSearch", "getSearch", "setPage", "getPage", "getPageCount", "select", "selectAll", "getSelected", "getSelectedRows", "getRows", "getPageRows"],
     render: (el, instance) => render(el, instance),
   },
+  toolbar: { tag: "uc-data-table-toolbar", display: "block" },
+  scroller: { tag: "uc-data-table-scroller", display: "block" },
+  table: { tag: "uc-data-table-table", display: "table" },
+  caption: { tag: "uc-data-table-caption", display: "block" },
+  head: { tag: "uc-data-table-head", display: "table-header-group" },
+  "head-row": { tag: "uc-data-table-head-row", display: "table-row" },
+  "select-heading": { tag: "uc-data-table-select-heading", display: "table-cell" },
+  heading: { tag: "uc-data-table-heading", display: "table-cell" },
+  sort: { tag: "uc-data-table-sort", display: "contents", target: wrappedButton },
+  body: { tag: "uc-data-table-body", display: "table-row-group" },
+  row: { tag: "uc-data-table-row", display: "table-row" },
+  select: { tag: "uc-data-table-select", display: "table-cell" },
+  cell: { tag: "uc-data-table-cell", display: "table-cell" },
+  empty: { tag: "uc-data-table-empty", display: "block" },
+  footer: { tag: "uc-data-table-footer", display: "block" },
+  summary: { tag: "uc-data-table-summary", display: "block" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
