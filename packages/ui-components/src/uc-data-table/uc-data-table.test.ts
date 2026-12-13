@@ -198,6 +198,19 @@ test("single selection keeps one row, and a cancelled change keeps the old one",
   expect(view.getByRole("checkbox", { name: "Select Ada Lovelace" }).getAttribute("aria-checked")).toBe("false");
 });
 
+test("a controlled selection the app doesn't take back leaves the checkbox as it was", async () => {
+  const user = userEvent.setup();
+  const { table, view } = await mount(`<uc-data-table selectable="multiple"></uc-data-table>`, (t) => (t.selected = []));
+  const box = view.getByRole("checkbox", { name: "Select Ada Lovelace" });
+  await user.click(box);
+  await settle();
+  expect(table.api.getSelected()).toEqual([]);
+  expect(box.getAttribute("aria-checked")).toBe("false");
+  table.selected = ["ada"];
+  await settle();
+  expect(box.getAttribute("aria-checked")).toBe("true");
+});
+
 test("rows are kept by key, so new data keeps focus on a row's checkbox", async () => {
   const { table, view } = await mount(`<uc-data-table selectable="multiple"></uc-data-table>`);
   const box = view.getByRole("checkbox", { name: "Select Linus Pauling" });
@@ -244,6 +257,15 @@ test("an agent sorts, searches and selects through ui-sdk's agent bridge", async
   expect(table.api.getSort()).toEqual({ column: "salary", direction: "descending" });
   expect(table.api.getSelected()).toEqual(["ada"]);
   expect(events.map((event) => event.reason)).toEqual(["imperative", "imperative"]);
+});
+
+test("an agent finds every control by a name a person would recognize", async () => {
+  await mount(`<uc-data-table caption="People" searchable selectable="multiple" page-size="2"></uc-data-table>`);
+  const entries = createAgent().snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+  for (const entry of entries) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  const labels = entries.map((entry) => entry.label);
+  for (const label of ["People", "Search", "Pages", "Select all rows", "Select Ada Lovelace", "Name", "Salary"]) expect(labels).toContain(label);
+  expect(entries.find((entry) => entry.label === "People")!.actions).toEqual(["setSort", "setSearch", "setPage", "select", "selectAll"]);
 });
 
 test("the helpers sort, search and format without an element", () => {

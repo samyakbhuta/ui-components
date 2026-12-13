@@ -38,7 +38,9 @@ async function mount(markup = `<uc-form label="Person" resettable cancelable></u
 
 test("each field is a ui-sdk Field: labelled, described, and the control it asks for", async () => {
   const { view, form } = await mount();
-  expect(view.getByRole("form", { name: "Person" })).toBeTruthy();
+  expect(within(document.body).getByRole("form", { name: "Person" })).toBe(form);
+  // One form landmark: the native form inside isn't named again.
+  expect(within(document.body).getAllByRole("form")).toHaveLength(1);
   expect(view.getByRole("textbox", { name: "Full name" }).getAttribute("autocomplete")).toBe("name");
   const email = view.getByRole("textbox", { name: "Email", description: "Used for sign-in." }) as HTMLInputElement;
   expect(email.type).toBe("email");
@@ -131,7 +133,9 @@ test("errors from your code show under their fields until the field is edited", 
   expect(form.api.getErrors()).toEqual({ email: "That email is already taken." });
   const email = view.getByRole("textbox", { name: "Email" });
   expect(email.getAttribute("aria-invalid")).toBe("true");
-  expect(view.getByText("That email is already taken.")).toBeTruthy();
+  const message = view.getByText("That email is already taken.");
+  expect(message.hidden).toBe(false);
+  expect(email.getAttribute("aria-describedby")!.split(" ")).toContain(message.id);
   await user.type(email, "x");
   await settle();
   expect(form.api.getErrors()).toEqual({});
@@ -189,6 +193,14 @@ test("an agent fills the fields, which are ui-sdk controls, and submits through 
   await settle();
   expect(form.value).toMatchObject({ name: "Ada Lovelace", email: "ada@example.com" });
   expect(events.at(-1)).toMatchObject({ type: "formsubmit" });
+});
+
+test("an agent finds the form and every field by its label", async () => {
+  await mount();
+  const entries = createAgent().snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+  for (const entry of entries) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  const labels = entries.map((entry) => entry.label);
+  for (const label of ["Person", "Full name", "Email", "Team", "Level", "Salary", "Bio", "Works remotely", "Agrees to the policy", "Save", "Reset", "Cancel"]) expect(labels).toContain(label);
 });
 
 test("valuesFor types each value, and the primitive renders on a server", () => {

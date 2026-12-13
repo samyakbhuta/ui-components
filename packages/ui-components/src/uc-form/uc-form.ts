@@ -279,10 +279,8 @@ function render(el: HTMLElement, instance: Instance) {
   const onEdit = (name: string, value: unknown, event: Event, source?: ChangeSource) => instance.api.setFieldValue(name, value, { event, source: source ?? "virtual" });
 
   const sync = () => {
-    const { fields, value, errors, strings: s, label, resettable, cancelable, disabled, busy, submitting } = instance.get();
+    const { fields, value, errors, strings: s, resettable, cancelable, disabled, busy, submitting } = instance.get();
     const formEl = part<HTMLFormElement>("form");
-    if (label) formEl.setAttribute("aria-label", label);
-    else formEl.removeAttribute("aria-label");
 
     const shape = JSON.stringify([fields, s.choose]);
     if (shape !== memory.shape) {

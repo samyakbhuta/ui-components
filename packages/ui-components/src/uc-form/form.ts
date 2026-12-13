@@ -264,8 +264,10 @@ export const form = definePrimitive({
     };
   },
   slots: (slot) => ({
+    // The root carries the form's name, so screen readers and the agent bridge find the same one.
     root: slot({
-      attrs: (state) => ({ busy: state.busy ? "" : undefined }),
+      role: "form",
+      attrs: (state) => ({ "aria-label": state.label || undefined, busy: state.busy ? "" : undefined }),
     }),
   }),
   // An agent fills the fields themselves, which are ui-sdk controls; the form adds loading, errors and submitting.

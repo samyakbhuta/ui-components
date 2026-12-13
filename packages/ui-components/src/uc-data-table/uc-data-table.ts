@@ -255,8 +255,6 @@ function render(el: HTMLElement, instance: Instance) {
         const detail = (event as CustomEvent<{ value: boolean | "indeterminate"; event?: Event; source?: ChangeSource }>).detail;
         event.preventDefault();
         instance.api.select(key, detail.value === true, { event: detail.event, source: detail.source ?? "virtual" });
-        // A cancelled change puts the part back once its handler returns, so the table catches up after.
-        queueMicrotask(sync);
       });
       td.append(box);
       tr.append(td);
