@@ -20,6 +20,8 @@ const tags = [
   "ai-notice",
   "ai-chat",
   "ai-chat-list",
+  "uc-data-table",
+  "uc-form",
   "market-price",
   "market-sparkline",
   "market-range",
@@ -45,7 +47,7 @@ function setProp(element: HTMLElement, name: string, value: unknown) {
 }
 
 test("every tag is in the map, with every attribute and writable property in its props", () => {
-  expect(source.match(/^ {2}"((?:ai|market)-[\w-]+)": \{ element/gm)?.map((line) => line.split('"')[1])).toEqual([...tags]);
+  expect(source.match(/^ {2}"((?:ai|uc|market)-[\w-]+)": \{ element/gm)?.map((line) => line.split('"')[1])).toEqual([...tags]);
   for (const tag of tags) {
     const element = customElements.get(tag)!;
     const keys = propKeys(tag);

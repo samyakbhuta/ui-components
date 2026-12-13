@@ -502,3 +502,23 @@ kbd {
   outline: auto;
   outline-offset: 2px;
 }
+
+/* The table and form demo: the form edits the selected row, beside the table where there's room. */
+.data-editor {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.data-editor-hint {
+  margin: 0;
+  color: var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas));
+  font-size: 0.875rem;
+}
+
+@media (min-width: 64rem) {
+  .data-editor {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
