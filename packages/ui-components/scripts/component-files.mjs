@@ -6,7 +6,7 @@ import { join } from "node:path";
 /** Each component folder in `src`, with its stylesheet and README. */
 export function readComponents(src) {
   return readdirSync(src, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("ai-"))
+    .filter((entry) => entry.isDirectory() && /^(?:ai|market)-/.test(entry.name))
     .map(({ name }) => ({
       name,
       css: readFileSync(join(src, name, `${name}.css`), "utf8"),

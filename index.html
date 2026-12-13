@@ -471,6 +471,42 @@ const save = (messages: ChatMessage[]) =&gt; localStorage.setItem("chat", JSON.s
         </ul>
       </section>
 
+      <section aria-labelledby="market-title">
+        <h2 id="market-title">Market components</h2>
+        <p>
+          For stocks, mutual funds, ETFs and indices. They write rupees in lakhs and crores by default, take any
+          currency and locale, and fetch nothing: your app passes the prices in.
+          <a href="/experiments/market.html">See them on sample data</a>.
+        </p>
+        <ul class="home-components">
+          <li>
+            <a href="/experiments/market.html#market-price"><code>&lt;market-price&gt;</code></a>
+            <a class="home-api" href="/guides/components/market-price.html" aria-label="market-price API">API</a>
+            <p>A price with its change and percent since the close, coloured up or down, flashing as it moves.</p>
+          </li>
+          <li>
+            <a href="/experiments/market.html#market-sparkline"><code>&lt;market-sparkline&gt;</code></a>
+            <a class="home-api" href="/guides/components/market-sparkline.html" aria-label="market-sparkline API">API</a>
+            <p>A small chart of the day's prices, with the previous close dashed, and a summary for screen readers.</p>
+          </li>
+          <li>
+            <a href="/experiments/market.html#market-range"><code>&lt;market-range&gt;</code></a>
+            <a class="home-api" href="/guides/components/market-range.html" aria-label="market-range API">API</a>
+            <p>Where the price sits in the day's or the 52-week range, as ui-sdk's Meter.</p>
+          </li>
+          <li>
+            <a href="/experiments/market.html#market-holdings"><code>&lt;market-holdings&gt;</code></a>
+            <a class="home-api" href="/guides/components/market-holdings.html" aria-label="market-holdings API">API</a>
+            <p>Holdings with invested and current value, P&amp;L and the day's change, totals, sorting, and Buy and Sell on each row.</p>
+          </li>
+          <li>
+            <a href="/experiments/market.html#market-order"><code>&lt;market-order&gt;</code></a>
+            <a class="home-api" href="/guides/components/market-order.html" aria-label="market-order API">API</a>
+            <p>An order ticket: Buy or Sell, Market or Limit, with lot and tick checks. An agent asks the person before it places one.</p>
+          </li>
+        </ul>
+      </section>
+
       <footer class="home-footer">
         <ul>
           <li><a href="https://www.npmjs.com/package/@samyakbhuta/ui-components">npm</a></li>

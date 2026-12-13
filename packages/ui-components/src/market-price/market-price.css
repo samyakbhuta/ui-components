@@ -1,0 +1,103 @@
+/*
+ * <market-price> styles, in the `market-price` layer so unlayered page rules win.
+ */
+@layer market-price {
+  market-price {
+    display: inline-block;
+    max-width: 100%;
+    /* Up and down colours: 4.5:1 for text against the page, in light and dark. */
+    --_market-up: var(--market-up, var(--ui-success, light-dark(#0a7a3d, #4cd38a)));
+    --_market-down: var(--market-down, var(--ui-destructive, light-dark(#c0262d, #ff8a8a)));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_market-price-flash: var(--market-price-flash, 900ms);
+    --_tone: var(--_market-muted);
+    border-radius: 0.375rem;
+    color: var(--ui-foreground, CanvasText);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+
+  market-price[direction="up"] {
+    --_tone: var(--_market-up);
+  }
+
+  market-price[direction="down"] {
+    --_tone: var(--_market-down);
+  }
+
+  market-price [data-part="head"] {
+    display: flex;
+    min-width: 0;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  market-price [data-part="symbol"] {
+    font-weight: 600;
+  }
+
+  market-price [data-part="name"] {
+    overflow: hidden;
+    color: var(--_market-muted);
+    font-size: 0.875em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  market-price [data-part="price"] {
+    display: block;
+    font-size: 1.5em;
+    font-weight: 600;
+  }
+
+  market-price [data-part="change"] {
+    display: inline-flex;
+    gap: 0.35em;
+    align-items: baseline;
+    color: var(--_tone);
+    font-weight: 500;
+  }
+
+  market-price [data-part="change"][hidden] {
+    display: none;
+  }
+
+  market-price [data-part="arrow"] {
+    font-size: 0.75em;
+  }
+
+  /* A brief wash of colour on each tick, the way it moved. Two names, so it starts over on every tick. */
+  market-price[tick="up"] {
+    --_flash: var(--_market-up);
+  }
+
+  market-price[tick="down"] {
+    --_flash: var(--_market-down);
+  }
+
+  market-price[data-tick-parity="odd"] {
+    animation: market-price-flash-odd var(--_market-price-flash) ease-out;
+  }
+
+  market-price[data-tick-parity="even"] {
+    animation: market-price-flash-even var(--_market-price-flash) ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    market-price[data-tick-parity] {
+      animation: none;
+    }
+  }
+
+  @keyframes market-price-flash-odd {
+    from {
+      background-color: color-mix(in srgb, var(--_flash) 22%, transparent);
+    }
+  }
+
+  @keyframes market-price-flash-even {
+    from {
+      background-color: color-mix(in srgb, var(--_flash) 22%, transparent);
+    }
+  }
+}

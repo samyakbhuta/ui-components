@@ -1,7 +1,7 @@
 {
   "name": "@samyakbhuta/ui-components",
   "version": "0.1.0-beta.5",
-  "description": "Web Components for AI chat apps, built on ui-sdk: a composer, messages with safe Markdown and coloured code, a streaming transcript, a thinking indicator, agent tool calls, cited sources, prompt suggestions, questions with choices, sets of questions, approval prompts, plans to review, notices like a usage limit, a whole chat in one tag, and a list of saved chats.",
+  "description": "Web Components for AI chat apps, built on ui-sdk: a composer, messages with safe Markdown and coloured code, a streaming transcript, a thinking indicator, agent tool calls, cited sources, prompt suggestions, questions with choices, sets of questions, approval prompts, plans to review, notices like a usage limit, a whole chat in one tag, and a list of saved chats; and market components for stocks, funds and indices: a price ticker, a sparkline, a day's range, a holdings table and an order ticket.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
   "sideEffects": [
     "./dist/index.js",
     "./dist/ai-*.js",
+    "./dist/market-*.js",
     "./dist/shared/*.js",
     "./dist/css/*.css",
     "./dist/themes/*.css",
@@ -78,6 +79,26 @@
       "types": "./dist/ai-chat-list.d.ts",
       "default": "./dist/ai-chat-list.js"
     },
+    "./market-price": {
+      "types": "./dist/market-price.d.ts",
+      "default": "./dist/market-price.js"
+    },
+    "./market-sparkline": {
+      "types": "./dist/market-sparkline.d.ts",
+      "default": "./dist/market-sparkline.js"
+    },
+    "./market-range": {
+      "types": "./dist/market-range.d.ts",
+      "default": "./dist/market-range.js"
+    },
+    "./market-holdings": {
+      "types": "./dist/market-holdings.d.ts",
+      "default": "./dist/market-holdings.js"
+    },
+    "./market-order": {
+      "types": "./dist/market-order.d.ts",
+      "default": "./dist/market-order.js"
+    },
     "./react": {
       "types": "./dist/react.d.ts"
     },
@@ -123,7 +144,10 @@
     "ask-user",
     "chat",
     "markdown",
-    "ui-sdk"
+    "ui-sdk",
+    "stocks",
+    "trading",
+    "portfolio"
   ],
   "repository": {
     "type": "git",
