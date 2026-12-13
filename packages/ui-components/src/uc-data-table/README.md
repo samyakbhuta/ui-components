@@ -98,7 +98,7 @@ Leave `sort`, `search`, `page` and `selected` unset and the table keeps them its
 | `api.getRows()` | Every row that matches the search, in the order shown. |
 | `api.getPageRows()` | The rows on the page shown. |
 
-`sortRows()`, `searchRows()`, `cellText()` and `keyOf()`, exported beside the element, do the same work without one, for a server or a CSV export.
+`sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()`, exported beside the element, do the same work without one, for a server or a CSV export.
 
 ## Events
 

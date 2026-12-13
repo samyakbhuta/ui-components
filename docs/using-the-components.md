@@ -94,7 +94,7 @@ Then use the tags:
 | `@samyakbhuta/ui-components/ai-notice` | `<ai-notice>` |
 | `@samyakbhuta/ui-components/ai-chat` | `<ai-chat>` and the parts it uses |
 | `@samyakbhuta/ui-components/ai-chat-list` | `<ai-chat-list>` |
-| `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortRows()`, `searchRows()`, `cellText()` and `keyOf()` |
+| `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
 | `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |
 | `@samyakbhuta/ui-components/highlight` | The syntax highlighter on its own |

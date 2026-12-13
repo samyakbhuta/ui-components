@@ -5,7 +5,7 @@ import { createAgent } from "@ui-sdk/web/agent";
 import { afterEach, expect, test } from "vitest";
 import "./uc-data-table.ts";
 import type { DataColumn, UcDataTableElement } from "./uc-data-table.ts";
-import { cellText, dataTable, searchRows, sortRows } from "./data-table.ts";
+import { cellText, dataTable, searchDataRows, sortDataRows } from "./data-table.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -279,13 +279,13 @@ test("every part takes its data-slot and role from the primitive's slots", async
 
 test("the helpers sort, search and format without an element", () => {
   const settings = { locale: "en-US" };
-  expect(sortRows(people, columns, { column: "name", direction: "descending" }, settings).map((row) => row.id)).toEqual(["rene", "linus", "grace", "ada"]);
-  expect(searchRows(people, columns, "platform", settings).map((row) => row.id)).toEqual(["grace"]);
+  expect(sortDataRows(people, columns, { column: "name", direction: "descending" }, settings).map((row) => row.id)).toEqual(["rene", "linus", "grace", "ada"]);
+  expect(searchDataRows(people, columns, "platform", settings).map((row) => row.id)).toEqual(["grace"]);
   expect(cellText({ key: "share", label: "Share", type: "percent" }, { share: 0.125 }, settings)).toBe("12.5%");
   expect(cellText({ key: "n", label: "N", type: "number" }, { n: 1234.5 }, settings)).toBe("1,234.5");
   // Text that sorts with numbers in it sorts them as numbers.
   const items = [{ name: "Item 10" }, { name: "Item 9" }];
-  expect(sortRows(items, [{ key: "name", label: "Name" }], { column: "name", direction: "ascending" }).map((row) => row.name)).toEqual(["Item 9", "Item 10"]);
+  expect(sortDataRows(items, [{ key: "name", label: "Name" }], { column: "name", direction: "ascending" }).map((row) => row.name)).toEqual(["Item 9", "Item 10"]);
 });
 
 test("the primitive renders on a server", () => {

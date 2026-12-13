@@ -1,0 +1,66 @@
+/*
+ * <market-range> styles, in the `market-range` layer so unlayered page rules win.
+ */
+@layer market-range {
+  market-range {
+    /* The track and marker need 3:1 against the page, in light and dark. */
+    --_market-range-track: var(--market-range-track, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
+    --_market-range-fill: var(--market-range-fill, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 40%, Canvas)));
+    --_market-range-marker: var(--market-range-marker, var(--ui-foreground, CanvasText));
+    --_market-muted: var(--market-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    min-width: 10rem;
+    max-width: 24rem;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  market-range [data-part="meter"] {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  market-range [data-part="meter"][hidden],
+  market-range [data-part="ends"][hidden] {
+    display: none;
+  }
+
+  market-range [data-part="label"] {
+    color: var(--_market-muted);
+    font-size: 0.8125rem;
+  }
+
+  market-range [data-part="track"] {
+    position: relative;
+    display: block;
+    height: 0.375rem;
+    border-radius: 999px;
+    background: var(--_market-range-track);
+  }
+
+  market-range [data-part="indicator"] {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--_market-range-fill);
+  }
+
+  /* The price now, at the end of the fill. */
+  market-range [data-part="marker"] {
+    position: absolute;
+    top: 50%;
+    left: var(--meter-value, 50%);
+    width: 0.25rem;
+    height: 1rem;
+    border-radius: 2px;
+    background: var(--_market-range-marker);
+    transform: translate(-50%, -50%);
+  }
+
+  market-range [data-part="ends"] {
+    display: flex;
+    margin-top: 0.375rem;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}

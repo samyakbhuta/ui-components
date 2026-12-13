@@ -36,6 +36,8 @@
   --ai-questions-radius: var(--ui-radius);
   --ai-plan-radius: var(--ui-radius);
   --ai-notice-radius: var(--ui-radius);
+  --market-holdings-radius: var(--ui-radius);
+  --market-order-radius: var(--ui-radius);
 }
 
 :where(ai-chat, ai-transcript, ai-composer, ai-message, ai-chat-list) {
@@ -43,6 +45,12 @@
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size);
   line-height: var(--ui-line-height);
+  accent-color: var(--ui-primary);
+}
+
+/* The market components keep their own sizes, and take the preset's face. */
+:where(market-price, market-sparkline, market-range, market-holdings, market-order) {
+  font-family: var(--ui-font-sans);
   accent-color: var(--ui-primary);
 }
 

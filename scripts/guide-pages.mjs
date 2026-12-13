@@ -26,12 +26,17 @@ const componentOrder = [
   "ai-chat-list",
   "uc-data-table",
   "uc-form",
+  "market-price",
+  "market-sparkline",
+  "market-range",
+  "market-holdings",
+  "market-order",
 ];
 
 /** Every page: where its Markdown is, where its page goes, and its name in the sidebar. */
 export function guideSources(root) {
   const folders = readdirSync(join(root, "packages/ui-components/src"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && /^(?:ai|uc)-/.test(entry.name))
+    .filter((entry) => entry.isDirectory() && /^(?:ai|uc|market)-/.test(entry.name))
     .map((entry) => entry.name);
   const order = (name) => (componentOrder.includes(name) ? componentOrder.indexOf(name) : componentOrder.length);
   return [
@@ -40,9 +45,15 @@ export function guideSources(root) {
     { source: "docs/creating-a-theme.md", page: "guides/creating-a-theme.html", name: "Creating your own theme", group: "Guides" },
     { source: "docs/connecting-a-real-model.md", page: "guides/connecting-a-real-model.html", name: "Connecting a real model", group: "Guides" },
     { source: "docs/editing-records.md", page: "guides/editing-records.html", name: "Building a page to edit records", group: "Guides" },
+    { source: "docs/market-components.md", page: "guides/market-components.html", name: "Building a portfolio page", group: "Guides" },
     ...folders
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
-      .map((name) => ({ source: `packages/ui-components/src/${name}/README.md`, page: `guides/components/${name}.html`, name: `<${name}>`, group: name.startsWith("uc-") ? "Data and forms" : "Components" })),
+      .map((name) => ({
+        source: `packages/ui-components/src/${name}/README.md`,
+        page: `guides/components/${name}.html`,
+        name: `<${name}>`,
+        group: name.startsWith("market-") ? "Market components" : name.startsWith("uc-") ? "Data and forms" : "Components",
+      })),
   ];
 }
 
@@ -126,7 +137,7 @@ export function description(markdown) {
 
 /** The whole page around the rendered Markdown. */
 export function guidePage(entry, html, markdown, pages) {
-  const navigation = ["Guides", "Components", "Data and forms"]
+  const navigation = ["Guides", "Components", "Market components", "Data and forms"]
     .map((group) => {
       const items = pages
         .filter((page) => page.group === group)

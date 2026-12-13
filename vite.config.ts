@@ -29,6 +29,7 @@ export default defineConfig({
         themes: page("themes.html"),
         "chat-shell": page("experiments/chat-shell.html"),
         "ai-composer": page("experiments/ai-composer.html"),
+        market: page("experiments/market.html"),
         "search-field": page("experiments/search-field.html"),
         // The recipes in docs/making-ai-chat-your-own.md, each a page of its own.
         ...Object.fromEntries(

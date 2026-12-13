@@ -213,7 +213,7 @@ function collator(locale: string | undefined) {
 }
 
 /** The rows in the order of `sort`, or as given without one. Rows without a value go last either way. Equal rows keep their order. */
-export function sortRows<Row extends DataRow>(rows: Row[], columns: DataColumn<Row>[], sort: DataSort, settings: { locale?: string; currency?: string } = {}): Row[] {
+export function sortDataRows<Row extends DataRow>(rows: Row[], columns: DataColumn<Row>[], sort: DataSort, settings: { locale?: string; currency?: string } = {}): Row[] {
   if (!sort) return rows;
   const column = columns.find((item) => item.key === sort.column);
   if (!column) return rows;
@@ -238,7 +238,7 @@ export function sortRows<Row extends DataRow>(rows: Row[], columns: DataColumn<R
 }
 
 /** The rows whose shown text, in any searchable column, contains the query. Case and accents count only where the page's language counts them. */
-export function searchRows<Row extends DataRow>(rows: Row[], columns: DataColumn<Row>[], query: string, settings: { locale?: string; currency?: string } = {}): Row[] {
+export function searchDataRows<Row extends DataRow>(rows: Row[], columns: DataColumn<Row>[], query: string, settings: { locale?: string; currency?: string } = {}): Row[] {
   const wanted = query.trim();
   if (!wanted) return rows;
   const looked = columns.filter((column) => column.searchable !== false);
@@ -246,7 +246,7 @@ export function searchRows<Row extends DataRow>(rows: Row[], columns: DataColumn
 }
 
 /** A sort from what was set: an object, or text like `"name descending"`. */
-export function toSort(value: unknown): DataSort {
+export function toDataSort(value: unknown): DataSort {
   if (value === null || value === undefined || value === "") return null;
   const [column, direction] = typeof value === "string" ? value.trim().split(/\s+/) : [(value as { column?: unknown }).column, (value as { direction?: unknown }).direction];
   if (typeof column !== "string" || !column) return null;
@@ -286,7 +286,7 @@ const views = new WeakMap<DataTableState, ReturnType<typeof compute>>();
 function compute(state: DataTableState) {
   const settings = { locale: state.locale ?? pageLocale(), currency: state.currency };
   const keyed = new Map(state.rows.map((row, index) => [row, keyOf(row, index, state.rowKey)]));
-  const matching = sortRows(searchRows(state.rows, state.columns, state.search, settings), state.columns, state.sort, settings);
+  const matching = sortDataRows(searchDataRows(state.rows, state.columns, state.search, settings), state.columns, state.sort, settings);
   const pageCount = state.pageSize ? Math.max(1, Math.ceil(matching.length / state.pageSize)) : 1;
   const page = Math.min(Math.max(1, state.page), pageCount);
   const start = state.pageSize ? (page - 1) * state.pageSize : 0;
@@ -332,14 +332,14 @@ export const dataTable = definePrimitive({
   controlled: ["sort", "search", "page", "selected"],
   state: (options: DataTableOptions): DataTableState => ({
     ...shown(options),
-    sort: toSort(options.sort ?? options.defaultSort),
+    sort: toDataSort(options.sort ?? options.defaultSort),
     search: options.search ?? options.defaultSearch ?? "",
     page: Math.max(1, Math.floor(Number(options.page ?? options.defaultPage) || 1)),
     selected: toKeys(options.selected ?? options.defaultSelected),
   }),
   sync: (options) => ({
     ...shown(options),
-    ...(options.sort === undefined ? {} : { sort: toSort(options.sort) }),
+    ...(options.sort === undefined ? {} : { sort: toDataSort(options.sort) }),
     ...(options.search === undefined ? {} : { search: options.search ?? "" }),
     ...(options.page === undefined ? {} : { page: Math.max(1, Math.floor(Number(options.page) || 1)) }),
     ...(options.selected === undefined ? {} : { selected: toKeys(options.selected) }),

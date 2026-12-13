@@ -9,7 +9,7 @@ import { adoptStyles } from "../styles.ts";
 import {
   cellText,
   dataTable,
-  toSort,
+  toDataSort,
   view,
   type DataColumn,
   type DataRow,
@@ -20,7 +20,7 @@ import {
 } from "./data-table.ts";
 import styles from "./uc-data-table.css?inline";
 
-export { cellText, dataTable, defaultDataTableStrings, isNumeric, keyOf, searchRows, sortRows, toSort } from "./data-table.ts";
+export { cellText, dataTable, defaultDataTableStrings, isNumeric, keyOf, searchDataRows, sortDataRows, toDataSort } from "./data-table.ts";
 export type { DataColumn, DataColumnType, DataRow, DataSelectable, DataSort, DataTableChangeOptions, DataTableOptions, DataTableReason, DataTableStrings } from "./data-table.ts";
 
 /** What a change event carries in `event.detail`. */
@@ -149,7 +149,7 @@ function render(el: HTMLElement, instance: Instance) {
     const written = el.getAttribute("sort");
     if (written !== null && host.sort === undefined) host.sort = written;
     const start = el.getAttribute("default-sort");
-    if (start !== null && host.defaultSort === undefined) instance.api.startSort(toSort(start));
+    if (start !== null && host.defaultSort === undefined) instance.api.startSort(toDataSort(start));
 
     const toolbar = make("uc-data-table-toolbar");
     toolbar.innerHTML = `
