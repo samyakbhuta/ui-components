@@ -31,6 +31,8 @@ table.addEventListener("selectedchange", (event) => {
 
 Rows are kept by their `id` (or the field `row-key` names), so new data doesn't rebuild a row or move focus off its checkbox. Set `rows` again whenever the data changes.
 
+[Building a page to edit records](../../../../docs/editing-records.md) puts it beside a `<uc-form>`, step by step: select a row to edit it, save, add new rows, and keep the sort, search and page in the address.
+
 ## Columns
 
 | Field | What it does |

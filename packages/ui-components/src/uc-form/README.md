@@ -28,7 +28,7 @@ form.addEventListener("formsubmit", async (event) => {
 });
 ```
 
-To edit a record, set `value`. It loads without an event, and Reset goes back to it.
+To edit a record, set `value`. It loads without an event, and Reset goes back to it. [Building a page to edit records](../../../../docs/editing-records.md) does that with a `<uc-data-table>`, step by step, including a server's errors and adding new records.
 
 ## Fields
 

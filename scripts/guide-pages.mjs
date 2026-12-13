@@ -39,6 +39,7 @@ export function guideSources(root) {
     { source: "docs/making-ai-chat-your-own.md", page: "guides/making-ai-chat-your-own.html", name: "Making <ai-chat> your own", group: "Guides" },
     { source: "docs/creating-a-theme.md", page: "guides/creating-a-theme.html", name: "Creating your own theme", group: "Guides" },
     { source: "docs/connecting-a-real-model.md", page: "guides/connecting-a-real-model.html", name: "Connecting a real model", group: "Guides" },
+    { source: "docs/editing-records.md", page: "guides/editing-records.html", name: "Building a page to edit records", group: "Guides" },
     ...folders
       .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
       .map((name) => ({ source: `packages/ui-components/src/${name}/README.md`, page: `guides/components/${name}.html`, name: `<${name}>`, group: name.startsWith("uc-") ? "Data and forms" : "Components" })),
