@@ -96,6 +96,8 @@ function render(el: HTMLElement, instance: Instance) {
     const trigger = document.createElement("ui-collapsible-trigger");
     const toggle = tag("button", "toggle") as HTMLButtonElement;
     toggle.type = "button";
+    // The disclosure arrow is the button's own icon, so ui-sdk's stylesheet draws no second one.
+    toggle.innerHTML = '<svg data-part="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     trigger.append(toggle);
     const panel = tag("ui-collapsible-panel", "reasoning");
     // Closed, the reasoning stays findable with the browser's find in page, which opens it.
@@ -128,7 +130,7 @@ function render(el: HTMLElement, instance: Instance) {
     const toggle = part("toggle");
     details.hidden = !reasoning;
     if (reasoning) {
-      if (summary.parentElement !== toggle) toggle.append(summary);
+      if (summary.parentElement !== toggle) toggle.prepend(summary);
     } else if (summary.parentElement !== el) {
       el.prepend(summary);
     }

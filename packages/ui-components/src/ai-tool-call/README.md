@@ -117,7 +117,7 @@ Set its custom properties on `ai-tool-call` itself, or once on an element around
 | `--ai-tool-call-background` | a mix of `CanvasText` and `Canvas` | The boxes' background. |
 | `--ai-tool-call-max-height` | `16rem` | How tall a box gets before it scrolls. |
 
-Parts: `[data-part="summary"]` (the icon and the label), `icon`, `label`, `details` (the Collapsible, there once there's something to show), `toggle` (the button around the summary that opens it), `panel` (the Collapsible's panel), `section-label`, and the boxes `input`, `output` and `error`. The label has `data-shimmer` while it runs, and the element has `data-running`, `data-done` or `data-error`, and `data-open` while the details show.
+Parts: `[data-part="summary"]` (the icon and the label), `icon`, `label`, `details` (the Collapsible, there once there's something to show), `toggle` (the button around the summary that opens it), `arrow` (its disclosure arrow, an `svg` that turns when open), `panel` (the Collapsible's panel), `section-label`, and the boxes `input`, `output` and `error`. The label has `data-shimmer` while it runs, and the element has `data-running`, `data-done` or `data-error`, and `data-open` while the details show.
 
 ## Accessibility
 

@@ -89,6 +89,12 @@
     cursor: pointer;
   }
 
+  /* Open plan reads as a link, with no arrow. ui-sdk's stylesheet adds one to a Collapsible
+     trigger that has no icon of its own, so this takes it away. */
+  ai-plan [data-part="toggle"]::after {
+    content: none;
+  }
+
   ai-plan :is([data-part="toggle"], [data-part="link"]):focus-visible {
     outline: 2px solid var(--_ai-plan-accent);
     outline-offset: 2px;

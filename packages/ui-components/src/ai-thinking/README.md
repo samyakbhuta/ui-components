@@ -97,7 +97,7 @@ Set its custom properties on `ai-thinking` itself, or once on an element around 
 | `--ai-thinking-duration` | `2s` | How long one sweep takes. |
 | `--ai-thinking-band` | `20%` | How wide the band is. |
 
-Parts: `[data-part="summary"]` (the label and the time), `label`, `time`, `details` (the Collapsible, there when there's reasoning), `toggle` (the button around the summary that opens it) and `reasoning` (the Collapsible's panel). The label has `data-shimmer` while shimmering, and the element has `data-thinking` or `data-done`, and `data-open` while the reasoning is open.
+Parts: `[data-part="summary"]` (the label and the time), `label`, `time`, `details` (the Collapsible, there when there's reasoning), `toggle` (the button around the summary that opens it), `arrow` (its disclosure arrow, an `svg` that turns when open) and `reasoning` (the Collapsible's panel). The label has `data-shimmer` while shimmering, and the element has `data-thinking` or `data-done`, and `data-open` while the reasoning is open.
 
 ## Accessibility
 

@@ -39,23 +39,24 @@
     outline-offset: 2px;
   }
 
-  /* The disclosure arrow after the text, turned when open. It points the way text runs. Its
-     empty alternative text keeps it out of the button's name. */
-  ai-thinking [data-part="toggle"]::after {
-    content: "›" / "";
-    display: inline-block;
+  /* The disclosure arrow after the text, turned when open. It points the way text runs. */
+  ai-thinking [data-part="arrow"] {
+    flex: none;
+    align-self: center;
+    width: 0.875em;
+    height: 0.875em;
     transition: rotate 150ms;
   }
 
-  ai-thinking [data-part="toggle"]:dir(rtl)::after {
-    content: "‹" / "";
+  ai-thinking [data-part="toggle"]:dir(rtl) [data-part="arrow"] {
+    scale: -1 1;
   }
 
-  ai-thinking[data-open] [data-part="toggle"]::after {
+  ai-thinking[data-open] [data-part="arrow"] {
     rotate: 90deg;
   }
 
-  ai-thinking[data-open] [data-part="toggle"]:dir(rtl)::after {
+  ai-thinking[data-open] [data-part="toggle"]:dir(rtl) [data-part="arrow"] {
     rotate: -90deg;
   }
 
@@ -111,7 +112,7 @@
       animation: ai-thinking-fade 3s ease-in-out infinite alternate;
     }
 
-    ai-thinking [data-part="toggle"]::after {
+    ai-thinking [data-part="arrow"] {
       transition: none;
     }
   }
