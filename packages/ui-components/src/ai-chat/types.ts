@@ -173,6 +173,8 @@ export type ChatChangeReason = "reply" | "waiting" | "answer" | "feedback" | "un
 /** Every word `<ai-chat>` shows or announces. Override any of them through `strings`. */
 export type ChatStrings = {
   stopped: string;
+  /** In a reply while it has nothing to show yet, before its first word, thought or tool call. */
+  working: string;
   error: string;
   noModel: string;
   starters: string;

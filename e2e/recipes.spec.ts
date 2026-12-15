@@ -55,7 +55,7 @@ test("3. the chat, the message box and the conversation use the page's own words
   await box.press("Enter");
   await page.getByRole("button", { name: "Stop answering" }).click();
   await idle(page);
-  await expect(page.locator("ai-chat [data-part='stopped']")).toHaveText("You stopped this answer.");
+  await expect(page.locator("ai-chat ai-chat-stopped")).toHaveText("You stopped this answer.");
 });
 
 test("4. the brand colours apply, and Send stays readable @theme", async ({ page }, testInfo) => {

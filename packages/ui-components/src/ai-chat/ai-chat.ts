@@ -209,6 +209,8 @@ function render(el: AiChatElement, instance: Instance) {
     highlight: undefined as ReturnType<typeof setTimeout> | undefined,
     /** The drop-target the chat last gave its composer. */
     dropTarget: undefined as string | undefined,
+    /** A reply shown before the runner adds one, while the model hasn't sent anything yet. */
+    early: null as Shown | null,
   }));
   memory.instance = instance;
   const api = () => memory.instance.api;
@@ -484,6 +486,28 @@ function render(el: AiChatElement, instance: Instance) {
       shown.tools.delete(id);
     }
 
+    // Before anything arrives: a waiting line, so people see the reply is on its way.
+    const empty =
+      data.streaming &&
+      !data.text &&
+      !data.thinking &&
+      !data.tools?.length &&
+      !data.sources?.length &&
+      !data.question &&
+      !data.approval &&
+      !data.questions &&
+      !data.plan &&
+      !data.notice;
+    const pending = element.querySelector(":scope > ai-chat-pending");
+    if (empty && !pending) {
+      const line = document.createElement("ai-chat-pending");
+      line.slot = "header";
+      const label = document.createElement("ai-chat-pending-label");
+      label.textContent = words().working;
+      line.append(document.createElement("ai-chat-pending-indicator"), label);
+      element.prepend(line);
+    } else if (!empty) pending?.remove();
+
     // Under the reply: sources, the cards, Stopped and follow-ups, each made again only when it changes.
     footer(shown, "sources", data.sources?.length ? json(data.sources) : null, () => {
       const sources = part("ai-sources");
@@ -518,8 +542,7 @@ function render(el: AiChatElement, instance: Instance) {
       footer(shown, "notice", json(definition), () => noticeElement(data));
     } else footer(shown, "notice", null, () => document.createElement("div"));
     footer(shown, "stopped", data.stopped ? words().stopped : null, () => {
-      const note = document.createElement("p");
-      note.dataset.part = "stopped";
+      const note = document.createElement("ai-chat-stopped");
       note.textContent = words().stopped;
       return note;
     });
@@ -572,6 +595,9 @@ function render(el: AiChatElement, instance: Instance) {
     const previous = memory.strings;
     memory.strings = strings;
     if (previous && previous !== strings) {
+      if (previous.working !== strings.working) {
+        for (const label of transcript.querySelectorAll("ai-chat-pending-label")) label.textContent = strings.working;
+      }
       for (const [tag, key] of Object.entries(partWords) as [Part, (typeof partWords)[Part]][]) {
         if (previous[key] === strings[key]) continue;
         for (const { element } of memory.shown) {
@@ -588,6 +614,11 @@ function render(el: AiChatElement, instance: Instance) {
     messages.forEach((data, index) => {
       let shown = memory.shown[index];
       if (shown && shown.data === data && index !== followUpsAt && !shown.keys["follow-ups"]) return;
+      // The reply shown early becomes the real one, so nothing jumps as its first word arrives.
+      if (!shown && memory.early && data.role === "assistant") {
+        memory.shown[index] = shown = memory.early;
+        memory.early = null;
+      }
       if (!shown || shown.data.role !== data.role) {
         const fresh = messageElement(data);
         if (data.streaming) fresh.element.streaming = true;
@@ -598,6 +629,20 @@ function render(el: AiChatElement, instance: Instance) {
       patch(shown, data, index, index === followUpsAt);
     });
     for (const old of memory.shown.splice(messages.length)) old.element.remove();
+
+    // A turn under way with no reply yet (a runner adds it with the model's first chunk): show
+    // one early, with only the Working… line in it, so people see something is happening.
+    const early = status === "streaming" && messages.at(-1)?.role === "user";
+    if (early && !memory.early) {
+      const data: ChatMessage = { role: "assistant", text: "", streaming: true };
+      const shown = (memory.early = messageElement(data));
+      shown.element.streaming = true;
+      transcript.append(shown.element);
+      patch(shown, data, messages.length, false);
+    } else if (!early && memory.early) {
+      memory.early.element.remove();
+      memory.early = null;
+    }
 
     // Only the newest turn can be retried, so earlier replies drop Retry.
     const lastUser = lastIndex(messages, (message) => message.role === "user");
@@ -677,6 +722,10 @@ const parts = createParts(chat, {
     api: ["send", "answer", "stop", "retry", "rate", "unlock", "clear", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked"],
     render: (el, instance) => render(el as unknown as AiChatElement, instance),
   },
+  pending: { tag: "ai-chat-pending" },
+  "pending-indicator": { tag: "ai-chat-pending-indicator" },
+  "pending-label": { tag: "ai-chat-pending-label" },
+  stopped: { tag: "ai-chat-stopped", display: "block" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
@@ -731,5 +780,9 @@ adoptStyles(styles);
 declare global {
   interface HTMLElementTagNameMap {
     "ai-chat": AiChatElement;
+    "ai-chat-pending": HTMLElement;
+    "ai-chat-pending-indicator": HTMLElement;
+    "ai-chat-pending-label": HTMLElement;
+    "ai-chat-stopped": HTMLElement;
   }
 }
