@@ -1,0 +1,104 @@
+/*
+ * <ai-card-list> styles, in the `ai-card-list` layer so unlayered page rules win.
+ */
+@layer ai-card-list {
+  ai-card-list {
+    --_ai-card-list-good: var(--ai-card-list-good, var(--ui-success, light-dark(#1f6b3a, #7fd69c)));
+    --_ai-card-list-warning: var(--ai-card-list-warning, var(--ui-warning, light-dark(#8a5300, #f0b35a)));
+    --_ai-card-list-error: var(--ai-card-list-error, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
+    --_ai-card-list-muted: var(--ai-card-list-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-card-list-border: var(--ai-card-list-border, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
+    --_ai-card-list-background: var(--ai-card-list-background, var(--ui-background, Canvas));
+    --_ai-card-list-accent: var(--ai-card-list-accent, var(--ui-primary, CanvasText));
+    --_ai-card-list-radius: var(--ai-card-list-radius, 0.875rem);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 36rem;
+    overflow: hidden;
+    border: 1px solid var(--_ai-card-list-border);
+    border-radius: var(--_ai-card-list-radius);
+    background: var(--_ai-card-list-background);
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  ai-card-list [data-slot="card-list-heading"] {
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--_ai-card-list-border);
+    font-weight: 600;
+  }
+
+  ai-card-list [data-slot="card-list-item"] + [data-slot="card-list-item"] {
+    border-top: 1px solid var(--_ai-card-list-border);
+  }
+
+  ai-card-list [data-slot="card-list-item"] button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  ai-card-list [data-slot="card-list-item"] button:hover {
+    background: color-mix(in srgb, CanvasText 5%, var(--_ai-card-list-background));
+  }
+
+  ai-card-list [data-slot="card-list-item"] button:focus-visible {
+    outline: 2px solid var(--_ai-card-list-accent);
+    outline-offset: -2px;
+  }
+
+  ai-card-list [data-slot="card-list-item-words"] {
+    min-width: 0;
+  }
+
+  ai-card-list [data-slot="card-list-item-title"] {
+    overflow-wrap: anywhere;
+  }
+
+  ai-card-list [data-slot="card-list-item-text"] {
+    color: var(--_ai-card-list-muted);
+    font-size: 0.8125rem;
+    overflow-wrap: anywhere;
+  }
+
+  ai-card-list [data-slot="card-list-item-status"] {
+    flex: none;
+    color: var(--_ai-card-list-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  ai-card-list [data-tone="good"] [data-slot="card-list-item-status"] {
+    color: var(--_ai-card-list-good);
+  }
+
+  ai-card-list [data-tone="warning"] [data-slot="card-list-item-status"] {
+    color: var(--_ai-card-list-warning);
+  }
+
+  ai-card-list [data-tone="error"] [data-slot="card-list-item-status"] {
+    color: var(--_ai-card-list-error);
+  }
+
+  /* Read by screen readers, not shown. */
+  ai-card-list [data-slot="card-list-item-tone"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

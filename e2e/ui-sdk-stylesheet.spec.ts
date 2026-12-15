@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   await page.addStyleTag({ path: webCss });
 });
 
-const components = "ai-composer, ai-thinking, ai-tool-call, ai-plan, uc-form";
+const components = "ai-composer, ai-thinking, ai-tool-call, ai-plan, ai-card, uc-form";
 
 /**
  * Each trigger inside a component: whether it holds an icon anywhere, whether that icon is a direct
@@ -45,7 +45,7 @@ test("no trigger gets a second arrow from ui-sdk's stylesheet", async ({ page })
     expect(where).toContain(part);
   }
   expect(found.filter((trigger) => trigger.icon && trigger.drawn)).toEqual([]);
-  for (const where of ["ai-composer model-trigger", "ai-composer thinking-trigger"]) {
+  for (const where of ["ai-composer model-trigger", "ai-composer thinking-trigger", "ai-card collapsible-trigger"]) {
     expect(found.find((trigger) => trigger.where === where)).toMatchObject({ own: true, drawn: false });
   }
 });

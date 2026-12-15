@@ -18,6 +18,8 @@ const tags = [
   "ai-approval",
   "ai-plan",
   "ai-notice",
+  "ai-card",
+  "ai-card-list",
   "ai-chat",
   "ai-chat-list",
   "uc-data-table",
