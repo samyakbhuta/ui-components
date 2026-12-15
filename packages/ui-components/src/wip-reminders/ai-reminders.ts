@@ -314,7 +314,7 @@ function render(el: HTMLElement, instance: Instance) {
         let itemPart = items.get(item.id);
         items.delete(item.id);
         if (!itemPart) itemPart = buildItem(item);
-        const target = previous ? previous.nextElementSibling : list.firstElementChild;
+        const target: Element | null = previous ? previous.nextElementSibling : list.firstElementChild;
         if (target !== itemPart) (previous ? previous.after(itemPart) : list.prepend(itemPart));
         fillItem(itemPart, item, askable, s, instance);
         previous = itemPart;
