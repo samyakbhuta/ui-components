@@ -7,6 +7,7 @@ import type { QuestionAnswer } from "../ai-question/question.ts";
 import type {
   ChatAnswer,
   ChatCardKind,
+  ChatCardList,
   ChatChunk,
   ChatMessage,
   ChatModel,
@@ -17,6 +18,7 @@ import type {
   ChatRunnerReason,
   ChatRunnerState,
   ChatStatus,
+  ChatStatusCard,
   ChatStrings,
   ChatWaiting,
 } from "./types.ts";
@@ -58,7 +60,17 @@ export const copyMessage = (message: ChatMessage): ChatMessage => ({
   plan: message.plan ? { ...message.plan } : undefined,
   questions: message.questions ? { ...message.questions } : undefined,
   notice: message.notice ? { ...message.notice, actions: message.notice.actions?.map((action) => ({ ...action })) } : undefined,
+  cards: message.cards?.map(copyCard),
 });
+
+/** A deep enough copy of a status card or list. */
+export function copyCard<T extends ChatStatusCard | ChatCardList>(card: T): T {
+  if (card.type === "cards") return { ...card, items: ((card as ChatCardList).items ?? []).map((item) => ({ ...item })) };
+  const copy = { ...card } as ChatStatusCard;
+  if (copy.facts) copy.facts = copy.facts.map((fact) => ({ ...fact }));
+  if (copy.actions) copy.actions = copy.actions.map((action) => ({ ...action }));
+  return copy as T;
+}
 
 /** Drops the keys left undefined, so a copy compares equal to what was saved. */
 const clean = (message: ChatMessage): ChatMessage => {
@@ -245,6 +257,11 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
             }
             case "suggestions": {
               write(ensureReply(), (message) => ({ ...message, suggestions: [...chunk.suggestions] }));
+              break;
+            }
+            case "card":
+            case "cards": {
+              write(ensureReply(), (message) => ({ ...message, cards: [...(message.cards ?? []), copyCard(chunk)] }));
               break;
             }
             case "notice": {

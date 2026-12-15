@@ -12,7 +12,7 @@ test("every guide and every component's README becomes a page", () => {
   expect(sources).toContain("docs/making-ai-chat-your-own.md");
   expect(sources).toContain("docs/editing-records.md");
   expect(sources).toContain("docs/market-components.md");
-  expect(pages.filter((page) => page.group === "Components")).toHaveLength(14);
+  expect(pages.filter((page) => page.group === "Components")).toHaveLength(16);
   expect(pages.filter((page) => page.group === "Market components").map((page) => page.name)).toEqual([
     "<market-price>",
     "<market-sparkline>",

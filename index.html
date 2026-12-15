@@ -460,6 +460,16 @@ const save = (messages: ChatMessage[]) =&gt; localStorage.setItem("chat", JSON.s
             <p>Something that stops the chat and needs action, like a usage limit: when it resets, and buttons like Upgrade plan.</p>
           </li>
           <li>
+            <a href="/experiments/ai-composer.html#card"><code>&lt;ai-card&gt;</code></a>
+            <a class="home-api" href="/guides/components/ai-card.html" aria-label="ai-card API">API</a>
+            <p>A status card for something the model set up, like a reminder: its status, a few facts and buttons like Pause.</p>
+          </li>
+          <li>
+            <a href="/experiments/ai-composer.html#card"><code>&lt;ai-card-list&gt;</code></a>
+            <a class="home-api" href="/guides/components/ai-card-list.html" aria-label="ai-card-list API">API</a>
+            <p>Status cards in short, like your reminders, each row opening the card.</p>
+          </li>
+          <li>
             <a href="/experiments/ai-composer.html#chat"><code>&lt;ai-chat&gt;</code></a>
             <a class="home-api" href="/guides/components/ai-chat.html" aria-label="ai-chat API">API</a>
             <p>A whole chat in one tag: give it a model that streams, and it runs the conversation, with Stop, Retry, tools, questions and approvals.</p>

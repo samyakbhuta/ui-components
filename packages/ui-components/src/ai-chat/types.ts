@@ -2,6 +2,8 @@
 // Types only, so the primitive and the runner can share them without importing each other.
 import type { ChangeDetails, ChangeSource } from "@ui-sdk/core";
 import type { ApprovalDecisionDetail, ApprovalStrings } from "../ai-approval/approval.ts";
+import type { CardAction, CardFact, CardStrings, CardTone } from "../ai-card/card.ts";
+import type { CardListItem, CardListStrings } from "../ai-card-list/card-list.ts";
 import type { ComposerPrompt } from "../ai-composer/composer.ts";
 import type { MessageAttachment, MessageFeedback, MessageStrings } from "../ai-message/message.ts";
 import type { NoticeAction, NoticeStrings, NoticeTone } from "../ai-notice/notice.ts";
@@ -75,6 +77,42 @@ export type ChatNotice = {
   lock?: boolean;
 };
 
+/**
+ * A status card, like a reminder the model set: a heading, a status, a few facts and up to three
+ * actions. `yield` it and carry on: it doesn't wait. A press fires `cardaction` on the chat, and
+ * `updateCard(id, …)` changes the card in place, like its status from On to Paused.
+ */
+export type ChatStatusCard = {
+  type: "card";
+  /** Names the card, for `updateCard()` and in `cardaction`. Keep it unique in the chat. */
+  id?: string;
+  heading: string;
+  /** The status word in the badge, like "On". */
+  status?: string;
+  /** `neutral` (the default), `good`, `paused`, `warning` or `error`. */
+  tone?: CardTone;
+  /** A line under the heading. */
+  text?: string;
+  /** The `label: value` rows. */
+  facts?: CardFact[];
+  /** Up to three buttons. */
+  actions?: CardAction[];
+  /** Technical text, like an error code, folded under Details. */
+  details?: string;
+};
+
+/**
+ * Status cards in short, like "Your reminders · 3", each row a title, a line and a status word.
+ * `yield` it and carry on. Opening a row fires `cardopen` on the chat.
+ */
+export type ChatCardList = {
+  type: "cards";
+  /** Names the list, for `updateCard()` and in `cardopen`. Each row's `value` names it too. */
+  id?: string;
+  heading?: string;
+  items: CardListItem[];
+};
+
 /** One piece of a reply, as the model yields it. A string is text to add. */
 export type ChatChunk =
   | string
@@ -89,7 +127,9 @@ export type ChatChunk =
   | ChatApproval
   | ChatPlan
   | ChatQuestions
-  | ChatNotice;
+  | ChatNotice
+  | ChatStatusCard
+  | ChatCardList;
 
 /** The answer to a set of questions: one per question, in order. */
 export type ChatQuestionsAnswer = { answers: QuestionAnswer[] };
@@ -139,6 +179,8 @@ export type ChatMessage = {
   questions?: ChatQuestions & { answers?: QuestionAnswer[] };
   /** `unlocked` is true once its lock was lifted, so a saved chat doesn't lock again. */
   notice?: ChatNotice & { unlocked?: boolean };
+  /** Status cards and lists of them, in the order they came. */
+  cards?: (ChatStatusCard | ChatCardList)[];
 };
 
 /** What was sent: the composer's prompt. */
@@ -166,9 +208,10 @@ export type ChatWaiting = { index: number; kind: ChatCardKind };
 
 /**
  * Why the conversation changed: a reply ended (finished, stopped or failed), a card it asked
- * started waiting, a card was answered, a reply was rated, a notice's lock was lifted, or it was cleared.
+ * started waiting, a card was answered, a reply was rated, a notice's lock was lifted, a status
+ * card was updated, or it was cleared.
  */
-export type ChatChangeReason = "reply" | "waiting" | "answer" | "feedback" | "unlock" | "clear";
+export type ChatChangeReason = "reply" | "waiting" | "answer" | "feedback" | "unlock" | "card" | "clear";
 
 /** Every word `<ai-chat>` shows or announces. Override any of them through `strings`. */
 export type ChatStrings = {
@@ -206,6 +249,8 @@ export type ChatStrings = {
   plan?: Partial<PlanStrings>;
   questions?: Partial<QuestionsStrings>;
   notice?: Partial<NoticeStrings>;
+  card?: Partial<CardStrings>;
+  cardList?: Partial<CardListStrings>;
 };
 
 /** Why a runner's conversation changed: the reasons `chatchange` reports, and the ones it doesn't. */
@@ -243,9 +288,9 @@ export type ChatRunner = {
   retry(index?: number, options?: { source?: ChangeSource; model?: string }): boolean;
   /**
    * Replaces the conversation. With `"replace"` (the default) or `"clear"`, any reply coming in
-   * stops; with `"feedback"` or `"unlock"` it carries on, since only a finished message changed.
+   * stops; with `"feedback"`, `"unlock"` or `"card"` it carries on, since only a finished message changed.
    */
-  setMessages(messages: ChatMessage[], options?: { reason?: "replace" | "clear" | "feedback" | "unlock"; source?: ChangeSource }): void;
+  setMessages(messages: ChatMessage[], options?: { reason?: "replace" | "clear" | "feedback" | "unlock" | "card"; source?: ChangeSource }): void;
 };
 
 /** A change the chat reports, typed by its value and reasons. */
