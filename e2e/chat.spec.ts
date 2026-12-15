@@ -60,7 +60,7 @@ test("Stop ends a reply and says so @theme", async ({ page }) => {
   await chat.getByRole("button", { name: "What are custom elements?" }).click();
   await chat.getByRole("button", { name: "Stop" }).click();
   await idle(page);
-  const stopped = chat.locator("[data-part='stopped']");
+  const stopped = chat.locator("ai-chat-stopped");
   await expect(stopped).toHaveText("Stopped");
   const colours = await stopped.evaluate((element) => {
     const probe = document.body.appendChild(document.createElement("div"));
@@ -83,7 +83,7 @@ test("a reply shows Working… until its first word arrives @theme", async ({ pa
     };
     element.send("Hi");
   });
-  const working = chat.locator("ai-message:not([from='user'])").last().locator("[data-part='pending']");
+  const working = chat.locator("ai-message:not([from='user'])").last().locator("ai-chat-pending");
   await expect(working).toHaveText("Working…");
   const colours = await working.evaluate((element) => {
     const probe = document.body.appendChild(document.createElement("div"));

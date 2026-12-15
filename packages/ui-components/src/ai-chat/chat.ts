@@ -330,6 +330,11 @@ export const chat = definePrimitive({
     root: slot({
       attrs: (state) => ({ "data-status": state.status }),
     }),
+    // A reply with nothing in it yet: a pulsing indicator, hidden from screen readers, and strings.working.
+    pending: slot({}),
+    "pending-indicator": slot({ attrs: () => ({ "aria-hidden": "true" }) }),
+    "pending-label": slot({}),
+    stopped: slot({}),
   }),
   // Everything people do happens in the parts inside, which are ui-sdk parts an agent can use.
   agent: { actions: [], shown: () => false },

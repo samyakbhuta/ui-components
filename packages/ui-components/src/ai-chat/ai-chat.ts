@@ -498,19 +498,13 @@ function render(el: AiChatElement, instance: Instance) {
       !data.questions &&
       !data.plan &&
       !data.notice;
-    const pending = element.querySelector<HTMLElement>(':scope > [data-part="pending"]');
+    const pending = element.querySelector(":scope > ai-chat-pending");
     if (empty && !pending) {
-      const line = document.createElement("p");
-      line.dataset.part = "pending";
+      const line = document.createElement("ai-chat-pending");
       line.slot = "header";
-      const dots = document.createElement("span");
-      dots.dataset.part = "pending-dots";
-      dots.setAttribute("aria-hidden", "true");
-      dots.append(...Array.from({ length: 3 }, () => document.createElement("span")));
-      const label = document.createElement("span");
-      label.dataset.part = "pending-label";
+      const label = document.createElement("ai-chat-pending-label");
       label.textContent = words().working;
-      line.append(dots, label);
+      line.append(document.createElement("ai-chat-pending-indicator"), label);
       element.prepend(line);
     } else if (!empty) pending?.remove();
 
@@ -548,8 +542,7 @@ function render(el: AiChatElement, instance: Instance) {
       footer(shown, "notice", json(definition), () => noticeElement(data));
     } else footer(shown, "notice", null, () => document.createElement("div"));
     footer(shown, "stopped", data.stopped ? words().stopped : null, () => {
-      const note = document.createElement("p");
-      note.dataset.part = "stopped";
+      const note = document.createElement("ai-chat-stopped");
       note.textContent = words().stopped;
       return note;
     });
@@ -603,7 +596,7 @@ function render(el: AiChatElement, instance: Instance) {
     memory.strings = strings;
     if (previous && previous !== strings) {
       if (previous.working !== strings.working) {
-        for (const label of transcript.querySelectorAll('[data-part="pending-label"]')) label.textContent = strings.working;
+        for (const label of transcript.querySelectorAll("ai-chat-pending-label")) label.textContent = strings.working;
       }
       for (const [tag, key] of Object.entries(partWords) as [Part, (typeof partWords)[Part]][]) {
         if (previous[key] === strings[key]) continue;
@@ -729,6 +722,10 @@ const parts = createParts(chat, {
     api: ["send", "answer", "stop", "retry", "rate", "unlock", "clear", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked"],
     render: (el, instance) => render(el as unknown as AiChatElement, instance),
   },
+  pending: { tag: "ai-chat-pending" },
+  "pending-indicator": { tag: "ai-chat-pending-indicator" },
+  "pending-label": { tag: "ai-chat-pending-label" },
+  stopped: { tag: "ai-chat-stopped", display: "block" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
@@ -783,5 +780,9 @@ adoptStyles(styles);
 declare global {
   interface HTMLElementTagNameMap {
     "ai-chat": AiChatElement;
+    "ai-chat-pending": HTMLElement;
+    "ai-chat-pending-indicator": HTMLElement;
+    "ai-chat-pending-label": HTMLElement;
+    "ai-chat-stopped": HTMLElement;
   }
 }

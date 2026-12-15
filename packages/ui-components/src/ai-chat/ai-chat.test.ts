@@ -86,7 +86,8 @@ test("Stop ends the reply, keeps what arrived, says it stopped, and aborts the m
   chat.stop();
   await idle();
   expect(signal!.aborted).toBe(true);
-  expect(replies()[0].querySelector("[data-part='stopped']")!.textContent).toBe("Stopped");
+  expect(replies()[0].querySelector("ai-chat-stopped")!.textContent).toBe("Stopped");
+  expect(replies()[0].querySelector("ai-chat-stopped")!.getAttribute("data-slot")).toBe("chat-stopped");
   expect(chat.messages[1]).toMatchObject({ role: "assistant", text: "Partly", stopped: true });
 });
 
@@ -940,9 +941,14 @@ test("a reply shows Working… until its first word, thought or tool call arrive
   });
   chat.send("Hi");
   await settle();
-  const pending = () => replies()[0].querySelector('[data-part="pending"]');
+  const pending = () => replies()[0].querySelector("ai-chat-pending");
   expect(pending()?.textContent).toBe("Working…");
-  expect(pending()!.querySelector('[data-part="pending-dots"]')!.getAttribute("aria-hidden")).toBe("true");
+  // Parts from the chat primitive's slots, with the indicator hidden from screen readers.
+  expect(pending()!.getAttribute("data-slot")).toBe("chat-pending");
+  const indicator = pending()!.querySelector("ai-chat-pending-indicator")!;
+  expect(indicator.getAttribute("data-slot")).toBe("chat-pending-indicator");
+  expect(indicator.getAttribute("aria-hidden")).toBe("true");
+  expect(pending()!.querySelector("ai-chat-pending-label")!.getAttribute("data-slot")).toBe("chat-pending-label");
   // Its words come from strings, also for a line already showing.
   chat.strings = { working: "En cours…" };
   await settle();
@@ -959,7 +965,7 @@ test("a reply shows Working… until its first word, thought or tool call arrive
 
 test("Working… goes as soon as thinking or a tool call arrives, and doesn't show on a finished reply", async () => {
   const { chat, replies } = await mount("<ai-chat></ai-chat>", (c) => (c.runner = null));
-  const pending = () => replies()[0].querySelector('[data-part="pending"]');
+  const pending = () => replies()[0].querySelector("ai-chat-pending");
   chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true }];
   await settle();
   expect(pending()).not.toBeNull();
@@ -987,5 +993,5 @@ test("Stop before the first word takes the waiting reply away", async () => {
   chat.stop();
   await idle();
   await settle();
-  expect(chat.querySelector('[data-part="pending"]')).toBeNull();
+  expect(chat.querySelector("ai-chat-pending")).toBeNull();
 });
