@@ -80,6 +80,10 @@
       "types": "./dist/ai-card-list.d.ts",
       "default": "./dist/ai-card-list.js"
     },
+    "./ai-reminders": {
+      "types": "./dist/ai-reminders.d.ts",
+      "default": "./dist/ai-reminders.js"
+    },
     "./ai-chat": {
       "types": "./dist/ai-chat.d.ts",
       "default": "./dist/ai-chat.js"
