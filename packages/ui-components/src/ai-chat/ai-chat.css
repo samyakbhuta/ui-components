@@ -34,6 +34,56 @@
     font-size: 0.8125rem;
   }
 
+  /* A reply with nothing in it yet: three dots that pulse in turn, and strings.working. */
+  ai-chat [data-part="pending"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    color: var(--_ai-chat-muted);
+    font-size: 0.875rem;
+  }
+
+  ai-chat [data-part="pending-dots"] {
+    display: inline-flex;
+    gap: 0.1875rem;
+  }
+
+  ai-chat [data-part="pending-dots"] > span {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.35;
+    animation: ai-chat-pending 1.2s ease-in-out infinite;
+  }
+
+  ai-chat [data-part="pending-dots"] > span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  ai-chat [data-part="pending-dots"] > span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes ai-chat-pending {
+    0%,
+    80%,
+    100% {
+      opacity: 0.35;
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ai-chat [data-part="pending-dots"] > span {
+      animation: none;
+      opacity: 0.6;
+    }
+  }
+
   /*
    * floating: the message box sits over the bottom of the conversation, which scrolls on under it.
    * The chat measures the box into --ai-chat-composer-height and pads the conversation by it, so

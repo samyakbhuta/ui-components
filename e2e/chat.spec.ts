@@ -72,6 +72,33 @@ test("Stop ends a reply and says so @theme", async ({ page }) => {
   expect(contrastRatio(colours.text, colours.canvas)).toBeGreaterThanOrEqual(4.5);
 });
 
+test("a reply shows Working… until its first word arrives @theme", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  await page.evaluate(() => {
+    const element = document.querySelector("#chat ai-chat") as HTMLElement & { model: unknown; send(text: string): void };
+    const ready = new Promise<void>((resolve) => ((window as unknown as { firstWord: () => void }).firstWord = resolve));
+    element.model = async function* () {
+      await ready;
+      yield "Here it is.";
+    };
+    element.send("Hi");
+  });
+  const working = chat.locator("ai-message:not([from='user'])").last().locator("[data-part='pending']");
+  await expect(working).toHaveText("Working…");
+  const colours = await working.evaluate((element) => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.background = "Canvas";
+    const canvas = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { text: getComputedStyle(element).color, canvas };
+  });
+  expect(contrastRatio(colours.text, colours.canvas)).toBeGreaterThanOrEqual(4.5);
+  await page.evaluate(() => (window as unknown as { firstWord: () => void }).firstWord());
+  await idle(page);
+  await expect(working).toHaveCount(0);
+  await expect(chat.locator("ai-message:not([from='user'])").last()).toContainText("Here it is.");
+});
+
 test("on a phone, the chat fits without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.locator("#chat ai-chat").getByRole("button", { name: "What are custom elements?" }).click();

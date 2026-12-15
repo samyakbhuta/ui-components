@@ -1,7 +1,7 @@
 # `<ai-chat>`
 
 A whole chat in one tag. Give it a `model`, a function that streams a reply, and it runs the conversation:
-- your messages, and the replies streaming in;
+- your messages, and the replies streaming in, with a **Working…** line until the first word, thought or tool call arrives;
 - **Stop**, **Retry**, and errors;
 - thinking, tool calls, cited sources and follow-up questions;
 - questions, approvals and plans that wait for the person.
@@ -218,6 +218,8 @@ myBackend.onUpdate((messages, busy) => {
 });
 ```
 
+While `status` is `streaming` and the last message is the person's, or the reply is still empty, the chat shows **Working…** in the reply until something arrives in it.
+
 Answers to cards are written into `messages` for you, firing `chatchange` with `"answer"`, and `chatanswer` says which card. Stop and Retry fire `chatstop` and `chatretry`; ratings, unlocking and clearing fire `chatchange`.
 
 ## Limits and other notices
@@ -360,6 +362,7 @@ An `<ai-composer>` or `<ai-transcript>` written inside is used instead of a new 
 | String | Default |
 | --- | --- |
 | `stopped` | `Stopped` |
+| `working` | `Working…`: in a reply, after three pulsing dots, until anything arrives in it |
 | `error` | `Something went wrong. Press Retry to try again.`: for errors with no message |
 | `noModel` | `No model is connected. Set the chat's model property.` |
 | `starters` | `Suggestions`: the starters' accessible name |
@@ -438,7 +441,7 @@ In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a f
 
 The CSS sits in the `ai-chat` cascade layer.
 - **Custom properties:** `--ai-chat-gap`, the space between the conversation and the composer (`0.75rem`), and `--ai-chat-muted`. `--ai-chat-max-width` keeps the messages and the composer to a centred column (`100%`), and `--ai-chat-inset` is the least room on each side of it (`0.75rem`). The conversation still scrolls the chat's full width, so give the chat the whole pane and set a column width: the scrollbar then sits at the pane's edge, clear of the messages, even where it is drawn over the content (macOS, phones).
-- **Parts:** `[data-part="starters"]`, `follow-ups` and `stopped`.
+- **Parts:** `[data-part="starters"]`, `follow-ups`, `stopped`, and `pending`, the Working… line in a reply that has nothing in it yet, with its `pending-dots` and `pending-label`. The dots stop pulsing with reduced motion.
 - `ai-chat[waiting]` styles a chat that's waiting on the person.
 
 Set its custom properties on `ai-chat` itself, or once on an element around it, like `:root`. Custom properties for the parts inside, like `--ai-composer-accent` or `--ai-message-bubble`, can go on `ai-chat` too, to style just that chat.

@@ -929,3 +929,63 @@ test("drop-target hands the composer where files can be dropped: the chat, the p
   await settle();
   expect(chat.composer.dropTarget).toBeUndefined();
 });
+
+test("a reply shows Working… until its first word, thought or tool call arrives", async () => {
+  let release!: () => void;
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      await new Promise<void>((resolve) => (release = resolve));
+      yield "Hello";
+    };
+  });
+  chat.send("Hi");
+  await settle();
+  const pending = () => replies()[0].querySelector('[data-part="pending"]');
+  expect(pending()?.textContent).toBe("Working…");
+  expect(pending()!.querySelector('[data-part="pending-dots"]')!.getAttribute("aria-hidden")).toBe("true");
+  // Its words come from strings, also for a line already showing.
+  chat.strings = { working: "En cours…" };
+  await settle();
+  expect(pending()?.textContent).toBe("En cours…");
+  // The runner adds the reply with the first chunk; it takes over the one already showing.
+  expect(chat.messages).toHaveLength(1);
+  const early = replies()[0];
+  release();
+  await idle();
+  expect(replies()).toEqual([early]);
+  expect(pending()).toBeNull();
+  expect(replies()[0].text).toBe("Hello");
+});
+
+test("Working… goes as soon as thinking or a tool call arrives, and doesn't show on a finished reply", async () => {
+  const { chat, replies } = await mount("<ai-chat></ai-chat>", (c) => (c.runner = null));
+  const pending = () => replies()[0].querySelector('[data-part="pending"]');
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true }];
+  await settle();
+  expect(pending()).not.toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, thinking: { text: "", done: false } }];
+  await settle();
+  expect(pending()).toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, tools: [{ id: "1", name: "search", input: {}, running: true }] }];
+  await settle();
+  expect(pending()).toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", stopped: true }];
+  await settle();
+  expect(pending()).toBeNull();
+});
+
+test("Stop before the first word takes the waiting reply away", async () => {
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* ({ signal }) {
+      await new Promise((resolve) => signal.addEventListener("abort", resolve));
+      yield "never";
+    };
+  });
+  chat.send("Hi");
+  await settle();
+  expect(replies()).toHaveLength(1);
+  chat.stop();
+  await idle();
+  await settle();
+  expect(chat.querySelector('[data-part="pending"]')).toBeNull();
+});

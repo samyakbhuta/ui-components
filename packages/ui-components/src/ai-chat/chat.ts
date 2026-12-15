@@ -23,6 +23,7 @@ import type {
 
 export const defaultChatStrings: ChatStrings = {
   stopped: "Stopped",
+  working: "Working…",
   error: "Something went wrong. Press Retry to try again.",
   noModel: "No model is connected. Set the chat's model property.",
   starters: "Suggestions",
