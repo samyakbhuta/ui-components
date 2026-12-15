@@ -1,34 +1,24 @@
 import { createChange, definePrimitive, dispatch, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
+import type { CardAction, CardFact, CardStrings, CardTone } from "../ai-card/card.ts";
 
-/** The colour of an item's status word. The word itself says the status. */
-export type ReminderTone = "neutral" | "good" | "paused" | "warning" | "error";
-
-/** A button on an item or a message, which fires `reminderaction`. */
-export type ReminderAction = {
-  value: string;
-  label: string;
-  /** The main action, shown solid. Only the first one on an item counts. */
-  primary?: boolean;
-  disabled?: boolean;
-  /**
-   * What pressing it does, asked of the person before an AI agent may press it
-   * (`data-agent-confirm`), like "Stops this reminder for good". Without it, agents press freely.
-   */
-  confirm?: string;
-};
-
-/** One thing in a section, like a reminder or an automation. Kept by `id`, so an update changes it in place. */
+/**
+ * One thing in a section, like a reminder or an automation, shown as a compact `<ai-card>`: the
+ * same fields as the card, plus its `id`. Kept by `id`, so an update changes it in place.
+ */
 export type ReminderItem = {
   id: string;
-  title: string;
-  /** The status word, like "On", "Paused" or "Didn't go out". */
+  heading: string;
+  /** The status word in the badge, like "On", "Paused" or "Didn't go out". */
   status?: string;
-  /** Its colour: `neutral` (the default), `good`, `paused`, `warning` or `error`. */
-  tone?: ReminderTone | string;
-  /** A line or two under the title, like "Every day at 6:00 PM". Text only. */
-  lines?: string[];
+  /** The badge's colour: `neutral` (the default), `good`, `paused`, `warning` or `error`. */
+  tone?: CardTone | string;
+  /** A line under the heading, like "Every day at 6:00 PM". Text only. */
+  text?: string;
+  facts?: CardFact[];
   /** Up to three buttons. Any more are left out. */
-  actions?: ReminderAction[];
+  actions?: CardAction[];
+  /** Technical text folded under Details. */
+  details?: string;
   /** Leaves out "Ask about this" on this item, with `askable`. */
   noAsk?: boolean;
 };
@@ -46,7 +36,7 @@ export type ReminderSection = {
 export type ReminderMessage = {
   heading?: string;
   text?: string;
-  actions?: ReminderAction[];
+  actions?: CardAction[];
 };
 
 /** The link at the foot of the panel, like "Open dormouse". */
@@ -75,6 +65,8 @@ export type ReminderStrings = {
   ask: string;
   /** Added to the footer link's name when it opens in a new tab. */
   newTab: string;
+  /** The cards' own words, like "Details". */
+  card: Partial<CardStrings>;
 };
 
 export const defaultReminderStrings: ReminderStrings = {
@@ -85,6 +77,7 @@ export const defaultReminderStrings: ReminderStrings = {
   empty: "Nothing here yet.",
   ask: "Ask about this",
   newTab: "(opens in a new tab)",
+  card: {},
 };
 
 /** What `reminderaction` carries as its value: the item's `id`, or null for a message's button, and the action's `value`. */
@@ -120,11 +113,7 @@ export type RemindersOptions = {
 /** The words in use: the defaults with any from `strings` on top. */
 export const reminderStrings = (options: Pick<RemindersOptions, "strings">): ReminderStrings => ({ ...defaultReminderStrings, ...options.strings });
 
-const tones: ReminderTone[] = ["neutral", "good", "paused", "warning", "error"];
 const sides: ReminderSide[] = ["auto", "end", "bottom"];
-
-/** An item's tone, `neutral` when it's missing or unknown. */
-export const reminderTone = (tone: unknown): ReminderTone => (tones.includes(tone as ReminderTone) ? (tone as ReminderTone) : "neutral");
 
 /** The sections with their items cut to three actions, and sections without items left out. */
 const shownSections = (sections: ReminderSection[] | undefined) =>
@@ -238,6 +227,8 @@ export const reminders = definePrimitive({
       attrs: (state) => ({ "aria-hidden": "true", hidden: state.needsYou > 0 ? undefined : "" }),
     }),
     "button-label": slot({}),
+    // The bar a bottom sheet shows at its top edge, to say it drags.
+    grip: slot({ attrs: () => ({ "aria-hidden": "true" }) }),
     header: slot({}),
     body: slot({
       attrs: (state) => ({ "aria-busy": state.loading ? "true" : undefined, "data-view": reminderView(state) }),
@@ -262,23 +253,18 @@ export const reminders = definePrimitive({
     "section-heading": slot({ role: "heading", attrs: () => ({ "aria-level": "3" }) }),
     "section-label": slot({}),
     "section-count": slot({}),
-    items: slot({ role: "list" }),
+    // Not a list: the agent bridge reads a list item's whole text as each control's context,
+    // so every button in a card would match every other's name. Each card is a named group.
+    items: slot({}),
     item: slot<{ value: string }>({
-      role: "listitem",
       props: { value: "key" },
-      attrs: (state, part) => {
-        const item = state.sections.flatMap((section) => section.items).find((entry) => entry.id === part.key);
-        return { "data-tone": reminderTone(item?.tone) };
-      },
     }),
-    "item-title": slot({}),
-    "item-status": slot({}),
-    "item-text": slot({}),
-    "item-actions": slot({}),
+    // "Ask about this", under the card, since a card holds three buttons at most.
+    "item-ask": slot({}),
     footer: slot({
       attrs: (state) => ({ hidden: state.footer ? undefined : "" }),
     }),
   }),
-  // Its trigger, folds and buttons are ui-sdk parts an agent can press, each marked for a person when it says so.
+  // Its trigger, folds, cards and buttons are ui-sdk parts an agent can press, each marked for a person when it says so.
   agent: { actions: [] },
 });

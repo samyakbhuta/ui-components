@@ -38,6 +38,7 @@ import type { AiApprovalElement, ApprovalDecisionDetail, ApprovalEvents, Approva
 import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrings } from "./ai-questions/ai-questions.ts";
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
 import type { AiCardElement, CardAction, CardEvents, CardFact, CardStrings, CardTone } from "./ai-card/ai-card.ts";
+import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, PlanStrings } from "./ai-plan/ai-plan.ts";
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
@@ -294,6 +295,22 @@ export interface AiCardListProps {
   debug?: boolean;
 }
 
+export interface AiRemindersProps {
+  sections?: ReminderSection[];
+  needsYou?: number | string;
+  loading?: boolean;
+  setup?: ReminderMessage | null;
+  empty?: ReminderMessage | null;
+  footer?: ReminderLink | null;
+  askable?: boolean;
+  side?: ReminderSide;
+  strings?: Partial<ReminderStrings>;
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 export interface AiNoticeProps {
   heading?: string;
   tone?: NoticeTone;
@@ -496,6 +513,7 @@ export interface CustomElements {
   "ai-notice": { element: AiNoticeElement; props: AiNoticeProps; events: NoticeEvents };
   "ai-card": { element: AiCardElement; props: AiCardProps; events: CardEvents };
   "ai-card-list": { element: AiCardListElement; props: AiCardListProps; events: CardListEvents };
+  "ai-reminders": { element: AiRemindersElement; props: AiRemindersProps; events: RemindersEvents };
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
   "uc-data-table": { element: UcDataTableElement; props: UcDataTableProps; events: DataTableEvents };

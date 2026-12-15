@@ -1,8 +1,0 @@
-/*
- * <ai-reminders> styles, in the `ai-reminders` layer so unlayered page rules win. To be written once #99 lands.
- */
-@layer ai-reminders {
-  ai-reminders [hidden]:not([hidden="until-found"]) {
-    display: none !important;
-  }
-}

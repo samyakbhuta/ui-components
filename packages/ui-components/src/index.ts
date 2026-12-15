@@ -13,6 +13,7 @@ export * from "./ai-plan.ts";
 export * from "./ai-notice.ts";
 export * from "./ai-card.ts";
 export * from "./ai-card-list.ts";
+export * from "./ai-reminders.ts";
 export * from "./ai-chat.ts";
 export * from "./ai-transcript.ts";
 export * from "./uc-data-table.ts";

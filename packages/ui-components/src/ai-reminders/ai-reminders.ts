@@ -1,15 +1,16 @@
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/collapsible";
 import "@ui-sdk/web/drawer";
+import "../ai-card/ai-card.ts";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
-import { needsPerson } from "../../src/agent.ts";
-import { remember } from "../../src/memory.ts";
-import { adoptStyles } from "../../src/styles.ts";
-import { showTip, withTooltip } from "../../src/tooltip.ts";
+import { needsPerson } from "../agent.ts";
+import { remember } from "../memory.ts";
+import { adoptStyles } from "../styles.ts";
+import { showTip, withTooltip } from "../tooltip.ts";
+import type { AiCardElement, CardAction, CardActionDetail } from "../ai-card/ai-card.ts";
 import {
   reminders,
-  type ReminderAction,
   type ReminderActionValue,
   type ReminderItem,
   type ReminderLink,
@@ -20,9 +21,8 @@ import {
 } from "./reminders.ts";
 import styles from "./ai-reminders.css?inline";
 
-export { defaultReminderStrings, reminders, reminderTone } from "./reminders.ts";
+export { defaultReminderStrings, reminders } from "./reminders.ts";
 export type {
-  ReminderAction,
   ReminderActionValue,
   ReminderItem,
   ReminderLink,
@@ -30,7 +30,6 @@ export type {
   ReminderSection,
   ReminderSide,
   ReminderStrings,
-  ReminderTone,
   RemindersOptions,
 } from "./reminders.ts";
 
@@ -146,7 +145,7 @@ function button(label: string, press: (source: ChangeSource) => void, options: {
 }
 
 /** The buttons of one item or message, with only the first primary one shown solid. */
-function actionButtons(actions: ReminderAction[], press: (action: string, source: ChangeSource) => void) {
+function actionButtons(actions: CardAction[], press: (action: string, source: ChangeSource) => void) {
   let primary = false;
   return actions.map((action) => {
     const main = Boolean(action.primary) && !primary;
@@ -155,45 +154,45 @@ function actionButtons(actions: ReminderAction[], press: (action: string, source
   });
 }
 
-/** Builds one item's parts. Its words are filled in by `fillItem`. */
-function buildItem(item: ReminderItem) {
+/** Builds one item: a compact `<ai-card>`, whose presses become this element's `reminderaction`, and a place for "Ask about this". */
+function buildItem(item: ReminderItem, instance: Instance) {
   const part = make("ai-reminders-item", { value: item.id });
-  part.append(make("ai-reminders-item-title"), make("ai-reminders-item-status"), make("ai-reminders-item-actions"));
+  const card = make("ai-card", { compact: "" }) as AiCardElement;
+  card.addEventListener("cardaction", (event) => {
+    const { value, source } = event.detail as CardActionDetail;
+    if (!instance.api.act(item.id, value, { event, source })) event.preventDefault();
+  });
+  part.append(card, make("ai-reminders-item-ask"));
   return part;
 }
 
-/** Keeps an item's words and buttons in line with its data, rebuilding the buttons only when they changed. */
+/** Keeps an item's card and its "Ask about this" in line with its data. The card keeps its own buttons where it can, so focus stays put. */
 function fillItem(part: HTMLElement, item: ReminderItem, askable: boolean, strings: ReminderStrings, instance: Instance) {
-  const memory = remember(part, () => ({ actions: "" }));
-  const title = part.querySelector(":scope > ai-reminders-item-title")!;
-  const status = part.querySelector<HTMLElement>(":scope > ai-reminders-item-status")!;
-  const actions = part.querySelector(":scope > ai-reminders-item-actions")!;
-  setText(title, item.title);
-  setText(status, item.status ?? "");
-  status.hidden = !item.status;
-
-  const lines = (item.lines ?? []).filter(Boolean);
-  const texts = [...part.querySelectorAll(":scope > ai-reminders-item-text")];
-  while (texts.length > lines.length) texts.pop()!.remove();
-  while (texts.length < lines.length) {
-    const text = make("ai-reminders-item-text");
-    actions.before(text);
-    texts.push(text);
+  const memory = remember(part, () => ({ card: "", ask: "" }));
+  const card = part.querySelector<AiCardElement>(":scope > ai-card")!;
+  const key = JSON.stringify([item, strings.card]);
+  if (key !== memory.card) {
+    memory.card = key;
+    card.heading = item.heading;
+    card.status = item.status ?? "";
+    card.tone = (item.tone ?? "neutral") as AiCardElement["tone"];
+    card.text = item.text ?? "";
+    card.facts = item.facts ?? [];
+    card.actions = item.actions ?? [];
+    card.details = item.details ?? "";
+    card.strings = strings.card;
   }
-  lines.forEach((line, index) => setText(texts[index], line));
 
-  const ask = askable && !item.noAsk;
-  const key = JSON.stringify([item.actions, ask, strings.ask]);
-  if (key === memory.actions) return;
-  memory.actions = key;
-  const buttons = actionButtons(item.actions ?? [], (action, source) => instance.api.act(item.id, action, { source }));
-  if (ask) {
-    const askButton = button(strings.ask, (source) => instance.api.ask(item.id, { source }), { value: "ask" });
-    askButton.dataset.ask = "";
-    buttons.push(askButton);
-  }
-  actions.replaceChildren(...buttons);
-  (actions as HTMLElement).hidden = buttons.length === 0;
+  const ask = part.querySelector<HTMLElement>(":scope > ai-reminders-item-ask")!;
+  const shown = askable && !item.noAsk;
+  const askKey = JSON.stringify([shown, strings.ask, item.heading]);
+  if (askKey === memory.ask) return;
+  memory.ask = askKey;
+  const askButton = shown ? button(strings.ask, (source) => instance.api.ask(item.id, { source }), { value: "ask" }) : null;
+  // Every item has one, so its name says which.
+  askButton?.querySelector("button")!.setAttribute("aria-label", `${strings.ask}: ${item.heading}`);
+  ask.replaceChildren(...(askButton ? [askButton] : []));
+  ask.hidden = !shown;
 }
 
 /** Builds one section: a heading that folds it, through ui-sdk's Collapsible, over its list of items. */
@@ -248,13 +247,13 @@ function render(el: HTMLElement, instance: Instance) {
 
     const footer = make("ai-reminders-footer");
     footer.append(document.createElement("a"));
-    content.append(header, body, footer);
+    content.append(make("ai-reminders-grip"), header, body, footer);
     drawer.append(trigger, make("ui-drawer-backdrop", { hidden: "" }), content);
 
     drawer.addEventListener("openchange", (event) => {
-      const { value, reason } = (event as CustomEvent<{ value: boolean; reason: string; event?: Event }>).detail;
+      const { value, reason, event: cause } = (event as CustomEvent<{ value: boolean; reason: string; event?: Event }>).detail;
       if (value) placeDrawer(drawer, instance.get().side);
-      if (!instance.api.setOpen(value, { reason, event, source: reason === "imperative" ? "virtual" : undefined })) event.preventDefault();
+      if (!instance.api.setOpen(value, { reason, event: cause, source: cause ? undefined : "virtual" })) event.preventDefault();
       // A controlled panel the app didn't open, or close, goes back after the drawer's handler.
       queueMicrotask(sync);
     });
@@ -293,6 +292,12 @@ function render(el: HTMLElement, instance: Instance) {
     // Sections and items are kept by id, so an update changes them in place and focus stays where it was.
     const body = part("ai-reminders-body");
     const existing = new Map([...body.querySelectorAll<HTMLElement>(":scope > ai-reminders-section")].map((section) => [section.getAttribute("value")!, section]));
+    // Moving an element drops its focus, and a card's new buttons replace the pressed one, so
+    // focus goes back to the same item: the same button if it's still there, else its first.
+    const focused = document.activeElement instanceof HTMLElement && body.contains(document.activeElement) ? document.activeElement : null;
+    const focusedItem = focused?.closest("ai-reminders-item")?.getAttribute("value") ?? null;
+    // Kept across sections too, so an item that moves, like one just paused, keeps focus.
+    const allItems = new Map([...body.querySelectorAll<HTMLElement>("ai-reminders-item")].map((item) => [item.getAttribute("value")!, item]));
     let after: Element = part("ai-reminders-message");
     for (const section of sections) {
       let sectionPart = existing.get(section.id);
@@ -308,20 +313,27 @@ function render(el: HTMLElement, instance: Instance) {
       if (collapsible.open !== open) collapsible.open = open;
 
       const list = sectionPart.querySelector("ai-reminders-items")!;
-      const items = new Map([...list.querySelectorAll<HTMLElement>(":scope > ai-reminders-item")].map((item) => [item.getAttribute("value")!, item]));
       let previous: Element | null = null;
       for (const item of section.items) {
-        let itemPart = items.get(item.id);
-        items.delete(item.id);
-        if (!itemPart) itemPart = buildItem(item);
+        let itemPart = allItems.get(item.id);
+        allItems.delete(item.id);
+        if (!itemPart) itemPart = buildItem(item, instance);
         const target: Element | null = previous ? previous.nextElementSibling : list.firstElementChild;
         if (target !== itemPart) (previous ? previous.after(itemPart) : list.prepend(itemPart));
         fillItem(itemPart, item, askable, s, instance);
         previous = itemPart;
       }
-      for (const gone of items.values()) gone.remove();
     }
+    for (const gone of allItems.values()) gone.remove();
     for (const gone of existing.values()) gone.remove();
+    if (focused && focusedItem !== null) {
+      queueMicrotask(() => {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const item = [...body.querySelectorAll<HTMLElement>("ai-reminders-item")].find((entry) => entry.getAttribute("value") === focusedItem);
+        const target = focused.isConnected && item?.contains(focused) ? focused : item?.querySelector<HTMLElement>("button:not([disabled])");
+        target?.focus({ preventScroll: true });
+      });
+    }
 
     const footerKey = JSON.stringify([footer, s.newTab]);
     if (footerKey !== memory.footer) {
@@ -372,6 +384,7 @@ const parts = createParts(reminders, {
   },
   "button-label": { tag: "ai-reminders-button-label", display: "contents" },
   count: { tag: "ai-reminders-count", display: "block" },
+  grip: { tag: "ai-reminders-grip", display: "block" },
   header: { tag: "ai-reminders-header", display: "block" },
   body: { tag: "ai-reminders-body", display: "block" },
   status: { tag: "ai-reminders-status", display: "block" },
@@ -385,10 +398,7 @@ const parts = createParts(reminders, {
   "section-count": { tag: "ai-reminders-section-count", display: "block" },
   items: { tag: "ai-reminders-items", display: "block" },
   item: { tag: "ai-reminders-item", display: "block" },
-  "item-title": { tag: "ai-reminders-item-title", display: "block" },
-  "item-status": { tag: "ai-reminders-item-status", display: "block" },
-  "item-text": { tag: "ai-reminders-item-text", display: "block" },
-  "item-actions": { tag: "ai-reminders-item-actions", display: "block" },
+  "item-ask": { tag: "ai-reminders-item-ask", display: "block" },
   footer: { tag: "ai-reminders-footer", display: "block" },
 });
 

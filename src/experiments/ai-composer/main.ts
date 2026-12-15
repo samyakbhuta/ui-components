@@ -20,6 +20,8 @@ import "@samyakbhuta/ui-components/ai-card";
 import "@samyakbhuta/ui-components/ai-card-list";
 import type { CardAction, CardTone } from "@samyakbhuta/ui-components/ai-card";
 import type { CardListItem } from "@samyakbhuta/ui-components/ai-card-list";
+import "@samyakbhuta/ui-components/ai-reminders";
+import type { ReminderItem, ReminderSection } from "@samyakbhuta/ui-components/ai-reminders";
 import "@samyakbhuta/ui-components/ai-chat";
 import { describeAttachments } from "../../attachment-demo.ts";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
@@ -124,6 +126,9 @@ function logEvents(root: HTMLElement) {
     "noticeexpire",
     "cardaction",
     "cardopen",
+    "reminderaction",
+    "reminderask",
+    "collapsedchange",
     "messagequote",
     "quoteschange",
     "quoteopen",
@@ -984,6 +989,55 @@ list.addEventListener("cardopen", (event) => open(event.detail.value))`,
         if (next) Object.assign(failed, reminderStates[next], { details: "" });
       });
       root.querySelector<HTMLElementTagNameMap["ai-card-list"]>(".sample-cards")!.items = sampleReminders;
+    },
+  },
+  {
+    id: "reminders",
+    group: "Replies",
+    title: "<ai-reminders>",
+    intro:
+      "A Reminders button for an app's header, with a count of what needs the person, and the panel it opens: from the side on a wide screen, leaving the page usable, and from the bottom on a phone. Each item is a compact card. The panel changes nothing by itself: your app handles the press and sets the new data. Open it and press Pause.",
+    html: `<ai-reminders class="sample-reminders" askable></ai-reminders>`,
+    script: `panel.needsYou = 1 // the bubble, and "Reminders, 1 needs you"
+panel.sections = [
+  { id: "needs-you", heading: "Needs you", items: [{ id: "2min", heading: "2Min reminder", status: "Didn't go out", tone: "warning", actions }] },
+  { id: "coming-up", heading: "Coming up", items: [{ id: "water", heading: "Water the plants", status: "On", tone: "good", text: "Today, 6:00 PM" }] },
+  { id: "done", heading: "Recently done", collapsed: true, items: [/* … */] },
+]
+panel.footer = { label: "Open dormouse", href: "https://example.com", newTab: true }
+panel.addEventListener("openchange", (event) => event.detail.value && refresh())
+panel.addEventListener("reminderaction", (event) => act(event.detail.value.item, event.detail.value.action))
+panel.addEventListener("reminderask", (event) => chat.send(\`Tell me about \${event.detail.value}\`))`,
+    setup: (root) => {
+      const panel = root.querySelector<HTMLElementTagNameMap["ai-reminders"]>(".sample-reminders")!;
+      const items: Record<string, ReminderItem & { state: string }> = {
+        "2min": { id: "2min", heading: "2Min reminder", text: "Couldn't reach your phone at 5:22 PM", details: "ECONNRESET at notify() · run 7191846a", ...reminderStates.stopped, status: "Didn't go out", state: "stopped" },
+        water: { id: "water", heading: "Water the plants", text: "Every day · next today, 6:00 PM", ...reminderStates.on, state: "on" },
+        pomodoro: { id: "pomodoro", heading: "Do Pomodoro", text: "Every 25 min · next 5:44 PM", ...reminderStates.on, state: "on" },
+        news: { id: "news", heading: "Morning news", text: "Tomorrow, 12:00 PM", ...reminderStates.paused, state: "paused" },
+        bill: { id: "bill", heading: "Pay the electricity bill", text: "Done yesterday", status: "Done", tone: "neutral", state: "done" },
+      };
+      const show = () => {
+        const all = Object.values(items);
+        const pick = (state: string) => all.filter((item) => item.state === state);
+        panel.needsYou = pick("stopped").length;
+        const sections: ReminderSection[] = [
+          { id: "needs-you", heading: "Needs you", items: pick("stopped") },
+          { id: "coming-up", heading: "Coming up", items: pick("on") },
+          { id: "paused", heading: "Paused", items: pick("paused") },
+          { id: "done", heading: "Recently done", collapsed: true, items: pick("done") },
+        ];
+        panel.sections = sections;
+      };
+      panel.footer = { label: "Open dormouse", href: "#reminders" };
+      panel.addEventListener("reminderaction", (event) => {
+        const { item, action } = event.detail.value;
+        const next = item && nextReminderState[action];
+        if (!item || !next) return;
+        Object.assign(items[item], reminderStates[next], { state: next, details: undefined });
+        show();
+      });
+      show();
     },
   },
   {
