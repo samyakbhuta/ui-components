@@ -23,6 +23,12 @@
     font: var(--_ai-composer-font);
   }
 
+  /* With attachments on, the box sits in ui-sdk's File Input, which its stylesheet caps at 24rem.
+     The box fills the composer instead. */
+  ai-composer > [data-slot="file-input"] {
+    max-width: none;
+  }
+
   ai-composer [data-part="card"] {
     display: grid;
     gap: 0.5rem;
