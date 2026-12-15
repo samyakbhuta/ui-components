@@ -86,7 +86,8 @@ test("Stop ends the reply, keeps what arrived, says it stopped, and aborts the m
   chat.stop();
   await idle();
   expect(signal!.aborted).toBe(true);
-  expect(replies()[0].querySelector("[data-part='stopped']")!.textContent).toBe("Stopped");
+  expect(replies()[0].querySelector("ai-chat-stopped")!.textContent).toBe("Stopped");
+  expect(replies()[0].querySelector("ai-chat-stopped")!.getAttribute("data-slot")).toBe("chat-stopped");
   expect(chat.messages[1]).toMatchObject({ role: "assistant", text: "Partly", stopped: true });
 });
 
@@ -928,4 +929,69 @@ test("drop-target hands the composer where files can be dropped: the chat, the p
   chat.dropTarget = undefined;
   await settle();
   expect(chat.composer.dropTarget).toBeUndefined();
+});
+
+test("a reply shows Working… until its first word, thought or tool call arrives", async () => {
+  let release!: () => void;
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      await new Promise<void>((resolve) => (release = resolve));
+      yield "Hello";
+    };
+  });
+  chat.send("Hi");
+  await settle();
+  const pending = () => replies()[0].querySelector("ai-chat-pending");
+  expect(pending()?.textContent).toBe("Working…");
+  // Parts from the chat primitive's slots, with the indicator hidden from screen readers.
+  expect(pending()!.getAttribute("data-slot")).toBe("chat-pending");
+  const indicator = pending()!.querySelector("ai-chat-pending-indicator")!;
+  expect(indicator.getAttribute("data-slot")).toBe("chat-pending-indicator");
+  expect(indicator.getAttribute("aria-hidden")).toBe("true");
+  expect(pending()!.querySelector("ai-chat-pending-label")!.getAttribute("data-slot")).toBe("chat-pending-label");
+  // Its words come from strings, also for a line already showing.
+  chat.strings = { working: "En cours…" };
+  await settle();
+  expect(pending()?.textContent).toBe("En cours…");
+  // The runner adds the reply with the first chunk; it takes over the one already showing.
+  expect(chat.messages).toHaveLength(1);
+  const early = replies()[0];
+  release();
+  await idle();
+  expect(replies()).toEqual([early]);
+  expect(pending()).toBeNull();
+  expect(replies()[0].text).toBe("Hello");
+});
+
+test("Working… goes as soon as thinking or a tool call arrives, and doesn't show on a finished reply", async () => {
+  const { chat, replies } = await mount("<ai-chat></ai-chat>", (c) => (c.runner = null));
+  const pending = () => replies()[0].querySelector("ai-chat-pending");
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true }];
+  await settle();
+  expect(pending()).not.toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, thinking: { text: "", done: false } }];
+  await settle();
+  expect(pending()).toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, tools: [{ id: "1", name: "search", input: {}, running: true }] }];
+  await settle();
+  expect(pending()).toBeNull();
+  chat.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", stopped: true }];
+  await settle();
+  expect(pending()).toBeNull();
+});
+
+test("Stop before the first word takes the waiting reply away", async () => {
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* ({ signal }) {
+      await new Promise((resolve) => signal.addEventListener("abort", resolve));
+      yield "never";
+    };
+  });
+  chat.send("Hi");
+  await settle();
+  expect(replies()).toHaveLength(1);
+  chat.stop();
+  await idle();
+  await settle();
+  expect(chat.querySelector("ai-chat-pending")).toBeNull();
 });
