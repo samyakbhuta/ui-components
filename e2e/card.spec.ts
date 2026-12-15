@@ -1,4 +1,4 @@
-import { contrastRatio, expect, sidewaysOverflow, test } from "./fixtures";
+import { ask, contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
@@ -88,4 +88,35 @@ test("in a chat, a reminder card's Pause changes it in place", async ({ page }) 
   await card.getByRole("button", { name: "Pause" }).click();
   await expect(card.locator("[data-slot='card-status']")).toHaveText("Paused");
   await expect(card.getByRole("button", { name: "Resume" })).toBeVisible();
+});
+
+test.describe("in the chat shell", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/experiments/chat-shell.html");
+    await skipThinking(page);
+  });
+
+  test("a reminder card's Pause changes it, and the chat keeps it after a reload", async ({ page }) => {
+    await page.getByRole("button", { name: "Remind me to water the plants" }).click();
+    await waitForReply(page);
+    const card = page.locator("ai-card");
+    await expect(card).toHaveAccessibleName("Water the plants");
+    await card.getByRole("button", { name: "Pause" }).click();
+    await expect(card.locator("[data-slot='card-status']")).toHaveText("Paused");
+    await page.reload();
+    await expect(page.locator("ai-card [data-slot='card-status']")).toHaveText("Paused");
+    await expect(page.locator("ai-card").getByRole("button", { name: "Resume" })).toBeVisible();
+  });
+
+  test("the list of reminders opens one as a card", async ({ page }) => {
+    await ask(page, "What reminders do I have?");
+    const list = page.locator("ai-card-list");
+    await expect(list).toHaveAccessibleName("Your reminders · 3");
+    await list.getByRole("button", { name: /Morning news/ }).click();
+    await waitForReply(page);
+    await expect(page.locator("ai-message[from='user']").last()).toContainText("Show me Morning news");
+    const card = page.locator("ai-card").last();
+    await expect(card).toHaveAccessibleName("Morning news");
+    await expect(card.locator("[data-slot='card-status']")).toHaveText("Paused");
+  });
 });

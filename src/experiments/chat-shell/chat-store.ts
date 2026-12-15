@@ -1,3 +1,4 @@
+import type { ChatCardList, ChatStatusCard } from "@samyakbhuta/ui-components/ai-chat";
 import { quotesToMarkdown } from "@samyakbhuta/ui-components/ai-composer";
 
 /**
@@ -47,6 +48,8 @@ export type StoredMessage = {
   plan?: StoredPlan;
   /** A notice in the reply, like the usage limit. */
   notice?: StoredNotice;
+  /** Status cards in the reply, like a reminder that was set, and lists of them, as `<ai-chat>` keeps them. */
+  cards?: StoredCard[];
   /** Which scripted conversation of the pretend model the reply belongs to, so Retry continues it. */
   script?: StoredScript;
 };
@@ -78,6 +81,9 @@ export type StoredPlan = {
   decision?: { decision: "accept" | "reject" | "revise"; mode: string | null; feedback: string | null };
 };
 
+/** An `<ai-card>` or `<ai-card-list>`, in the shape of `<ai-chat>`'s `card` and `cards` chunks. */
+export type StoredCard = ChatStatusCard | ChatCardList;
+
 /** An `<ai-notice>`: what it said, when it resets, its buttons, and whether a way round it was chosen. */
 export type StoredNotice = {
   heading: string;
@@ -96,6 +102,8 @@ export type StoredScript = {
   party?: "ask" | "accepted" | "rejected" | "revised";
   gift?: "ask" | "answered";
   limit?: "ask" | "smaller-model" | "extra";
+  /** Setting a reminder, listing them, or showing one (its value in `reason`). */
+  reminders?: "set" | "list" | "show";
   /** What was typed: with Deny, what to do instead; with Revise, what to change. */
   reason?: string;
   /** The mode a plan was accepted with. */
@@ -247,6 +255,7 @@ export function chatToMarkdown(chat: StoredChat, { exportedAt = new Date(), loca
     }
     if (message.plan) parts.push("", ...planToMarkdown(message.plan));
     if (message.notice) parts.push("", ...noticeToMarkdown(message.notice));
+    for (const card of message.cards ?? []) parts.push("", ...cardToMarkdown(card));
     if (message.sources?.length) parts.push("", ...message.sources.map((source, index) => `[${index + 1}]: ${source.url} "${source.title.replace(/"/g, "'")}"`));
     versions?.forEach((text, index) => {
       if (index + 1 !== version) parts.push("", `*Version ${index + 1} of ${versions.length}:*`, "", text.trim() || "*(no text)*");
@@ -313,6 +322,21 @@ function planToMarkdown(plan: StoredPlan) {
     "",
     outcome,
   ];
+}
+
+/** A status card as a quote: its heading and status, then its facts; a list as its heading and rows. */
+function cardToMarkdown(card: StoredCard) {
+  const line = (text: string) => text.replace(/\n/g, " ");
+  if (card.type === "cards") {
+    return [
+      ...(card.heading ? [`**${line(card.heading)} · ${card.items.length}**`, ""] : []),
+      ...card.items.map((item) => `- ${line(item.title)}${item.text ? ` (${line(item.text)})` : ""}${item.status ? `: ${line(item.status)}` : ""}`),
+    ];
+  }
+  const lines = [`> **${line(card.heading)}**${card.status ? ` · ${line(card.status)}` : ""}`];
+  if (card.text) lines.push(">", `> ${line(card.text)}`);
+  if (card.facts?.length) lines.push(">", ...card.facts.map((fact) => `> ${line(fact.label)}: ${line(fact.value)}`));
+  return lines;
 }
 
 /** A notice: its heading and message, quoted, and when it resets. */
