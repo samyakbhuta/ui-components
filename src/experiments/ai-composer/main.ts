@@ -16,6 +16,10 @@ import "@samyakbhuta/ui-components/ai-approval";
 import "@samyakbhuta/ui-components/ai-plan";
 import "@samyakbhuta/ui-components/ai-notice";
 import type { NoticeAction } from "@samyakbhuta/ui-components/ai-notice";
+import "@samyakbhuta/ui-components/ai-card";
+import "@samyakbhuta/ui-components/ai-card-list";
+import type { CardAction, CardTone } from "@samyakbhuta/ui-components/ai-card";
+import type { CardListItem } from "@samyakbhuta/ui-components/ai-card-list";
 import "@samyakbhuta/ui-components/ai-chat";
 import { describeAttachments } from "../../attachment-demo.ts";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
@@ -118,6 +122,8 @@ function logEvents(root: HTMLElement) {
     "statuschange",
     "noticeaction",
     "noticeexpire",
+    "cardaction",
+    "cardopen",
     "messagequote",
     "quoteschange",
     "quoteopen",
@@ -175,6 +181,44 @@ const giftQuestions = [
   { question: "What's your budget?", options: ["Under £20", "£20 to £50", "Over £50"], skippable: true },
 ];
 
+/** A reminder's buttons for each state, as the card demo and the chat demo change them. */
+const reminderStates: Record<string, { status: string; tone: CardTone; actions: CardAction[] }> = {
+  on: {
+    status: "On",
+    tone: "good",
+    actions: [
+      { value: "pause", label: "Pause" },
+      { value: "stop", label: "Stop", confirm: "Stops this reminder" },
+      { value: "change", label: "Change" },
+    ],
+  },
+  paused: {
+    status: "Paused",
+    tone: "paused",
+    actions: [
+      { value: "resume", label: "Resume", primary: true },
+      { value: "stop", label: "Stop", confirm: "Stops this reminder" },
+    ],
+  },
+  stopped: {
+    status: "Stopped",
+    tone: "warning",
+    actions: [
+      { value: "restart", label: "Start it again", primary: true },
+      { value: "delete", label: "Delete", confirm: "Deletes this reminder" },
+    ],
+  },
+};
+
+/** What a press moves a reminder to. */
+const nextReminderState: Record<string, string> = { pause: "paused", resume: "on", restart: "on", stop: "stopped" };
+
+const sampleReminders: CardListItem[] = [
+  { value: "water", title: "Water the plants", text: "Next: today, 6:00 PM", status: "On", tone: "good" },
+  { value: "pomodoro", title: "Do Pomodoro", text: "Every 25 min · next 5:44 PM", status: "On", tone: "good" },
+  { value: "news", title: "Morning news", text: "Tomorrow, 12:00 PM", status: "Paused", tone: "paused" },
+];
+
 /** The usage limit's ways round it, as the docs and the chat demo offer them. */
 const limitActions: NoticeAction[] = [
   { value: "upgrade", label: "Upgrade plan", href: "#notice", primary: true },
@@ -213,6 +257,26 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
     const city = yield { type: "question", question: "Which city should the trip start in?", options: ["Paris", "Rome", "Lisbon"], other: true, skippable: true };
     const name = city && "labels" in city ? city.labels[0] : "Lisbon";
     yield* stream(`**${name}** it is. Saturday: a long walk and lunch. Sunday: a museum, then the train home.`);
+    return;
+  }
+  if (/\bremind me\b/i.test(asked)) {
+    yield* stream("Done. I'll remind you every evening.");
+    yield {
+      type: "card",
+      id: `water-${Date.now()}`,
+      heading: "Water the plants",
+      ...reminderStates.on,
+      facts: [
+        { label: "When", value: "Every day at 6:00 PM" },
+        { label: "Next", value: "Today, 6:00 PM" },
+        { label: "Until", value: "You tap Done" },
+      ],
+    };
+    return;
+  }
+  if (/\breminders\b/i.test(asked)) {
+    yield* stream("Here they are.");
+    yield { type: "cards", id: "reminders", heading: "Your reminders", items: sampleReminders };
     return;
   }
   if (/\blimit\b/i.test(asked)) {
@@ -877,16 +941,62 @@ notice.addEventListener("noticeaction", (event) => {
     },
   },
   {
+    id: "card",
+    group: "Replies",
+    title: "<ai-card> and <ai-card-list>",
+    intro:
+      "A status card for something the model set up, like a reminder: a heading, a status with a tone, a few facts, up to three buttons and folded details. The card doesn't change by itself: your app handles the press and sets the new status. Press Pause, then Resume. The list shows cards in short, each row opening.",
+    html: `<ai-card class="sample-card" heading="Water the plants"></ai-card>
+<ai-card class="sample-failed" heading="2Min reminder" status="Stopped" tone="warning"></ai-card>
+<ai-card-list class="sample-cards" heading="Your reminders"></ai-card-list>`,
+    script: `card.status = "On"
+card.tone = "good" // neutral, good, paused, warning or error
+card.facts = [{ label: "When", value: "Every day at 6:00 PM" }, { label: "Next", value: "Today, 6:00 PM" }]
+card.actions = [{ value: "pause", label: "Pause" }, { value: "stop", label: "Stop", confirm: "Stops this reminder" }]
+card.details = "ECONNRESET at notify() · run 7191846a" // folded under Details
+card.addEventListener("cardaction", (event) => {
+  if (event.detail.value === "pause") Object.assign(card, { status: "Paused", tone: "paused", actions: pausedActions })
+})
+list.items = [{ value: "water", title: "Water the plants", text: "Next: today, 6:00 PM", status: "On", tone: "good" }]
+list.addEventListener("cardopen", (event) => open(event.detail.value))`,
+    setup: (root) => {
+      const card = root.querySelector<HTMLElementTagNameMap["ai-card"]>(".sample-card")!;
+      Object.assign(card, reminderStates.on);
+      card.facts = [
+        { label: "When", value: "Every day at 6:00 PM" },
+        { label: "Next", value: "Today, 6:00 PM" },
+        { label: "Until", value: "You tap Done" },
+      ];
+      card.addEventListener("cardaction", (event) => {
+        const next = nextReminderState[event.detail.value];
+        if (next) Object.assign(card, reminderStates[next]);
+      });
+      const failed = root.querySelector<HTMLElementTagNameMap["ai-card"]>(".sample-failed")!;
+      failed.facts = [
+        { label: "What", value: "Every 2 minutes until you tap Done" },
+        { label: "Stopped", value: "Today, 5:22 PM" },
+        { label: "Why", value: "Couldn't reach your phone" },
+      ];
+      failed.actions = reminderStates.stopped.actions;
+      failed.details = "ECONNRESET at notify(), line 15 · run 7191846a";
+      failed.addEventListener("cardaction", (event) => {
+        const next = nextReminderState[event.detail.value];
+        if (next) Object.assign(failed, reminderStates[next], { details: "" });
+      });
+      root.querySelector<HTMLElementTagNameMap["ai-card-list"]>(".sample-cards")!.items = sampleReminders;
+    },
+  },
+  {
     id: "chat",
     group: "Whole chats",
     title: "<ai-chat>",
     intro:
-      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with +, by pasting, or by dropping it anywhere on the chat (drop-target='chat'), and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
+      "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to remind you to water the plants for a status card whose buttons work, or what reminders you have for a list. Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with +, by pasting, or by dropping it anywhere on the chat (drop-target='chat'), and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
     html: `<ai-chat class="sample-chat" floating drop-target="chat" style="height: 34rem">
   <p slot="empty">Ask anything, attach a file, or try a suggestion.</p>
   <ai-composer attachments accept="image/*,application/pdf,text/*,.md,.csv,.json" max-files="5" max-size="10000000"></ai-composer>
 </ai-chat>`,
-    script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Show me the usage limit"]
+    script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit"]
 chat.model = async function* ({ messages, prompt, signal }) {
   yield { type: "model", name: "Pretend 1.0" } // shown beside each reply's time
   const file = await readAttachment(prompt.files[0]) // { name, type, size, data (base64), url, text? }
@@ -898,15 +1008,24 @@ chat.model = async function* ({ messages, prompt, signal }) {
   const city = yield { type: "question", question: "Which city?", options: ["Paris", "Rome"] }
   const decision = yield { type: "approval", name: "run_command", input: "rm -rf dist" }
   const review = yield { type: "plan", heading: "Surprise party", plan, accepts: [{ value: "auto", label: "auto mode" }] }
+  yield { type: "card", id: "water", heading: "Water the plants", status: "On", tone: "good", facts, actions } // doesn't wait
+  yield { type: "cards", id: "reminders", heading: "Your reminders", items }
   yield { type: "notice", heading: "You've reached your usage limit", resetsAt, actions } // locks the box
 }
+chat.addEventListener("cardaction", (event) => {
+  if (event.detail.value === "pause") chat.updateCard(event.detail.card, { status: "Paused", tone: "paused", actions: pausedActions })
+})
 chat.addEventListener("noticeaction", (event) => {
   if (event.detail.value === "extra") chat.unlock()
 })`,
     setup: (root) => {
       const chat = root.querySelector<HTMLElementTagNameMap["ai-chat"]>(".sample-chat")!;
-      chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Show me the usage limit"];
+      chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit"];
       chat.model = pretendChatModel;
+      chat.addEventListener("cardaction", (event) => {
+        const next = nextReminderState[event.detail.value];
+        if (next) chat.updateCard(event.detail.card, reminderStates[next]);
+      });
       chat.addEventListener("noticeaction", (event) => {
         const notice = event.target as HTMLElementTagNameMap["ai-notice"];
         const { value } = event.detail;

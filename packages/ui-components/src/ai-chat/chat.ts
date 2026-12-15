@@ -5,9 +5,11 @@ import type { MessageFeedback } from "../ai-message/message.ts";
 import type { PlanDecisionDetail } from "../ai-plan/plan.ts";
 import type { QuestionAnswer } from "../ai-question/question.ts";
 import type { Suggestion } from "../ai-suggestions/suggestions.ts";
-import { copyMessage, createChatRunner, lastIndex, openCard, waitingOn, withAnswer } from "./runner.ts";
+import type { CardListItem } from "../ai-card-list/card-list.ts";
+import { copyCard, copyMessage, createChatRunner, lastIndex, openCard, waitingOn, withAnswer } from "./runner.ts";
 import type {
   ChatAnswer,
+  ChatCardList,
   ChatChangeReason,
   ChatMessage,
   ChatModel,
@@ -17,6 +19,7 @@ import type {
   ChatRunnerChange,
   ChatRunnerState,
   ChatStatus,
+  ChatStatusCard,
   ChatStrings,
   ChatWaiting,
 } from "./types.ts";
@@ -38,6 +41,32 @@ export const defaultChatStrings: ChatStrings = {
       ? `Sending is paused until ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(resetsAt)}.`
       : "Sending is paused. See the notice above.",
 };
+
+/** What `updateCard()` changes: any of a card's fields, a list's heading and items, or one row's fields. */
+export type ChatCardChanges = Partial<Omit<ChatStatusCard, "type" | "id">> & Partial<Omit<ChatCardList, "type" | "id">> & Partial<Omit<CardListItem, "value">>;
+
+/** The cards with the one named `id` changed, newest first, or null when none is. */
+function updatedCards(cards: (ChatStatusCard | ChatCardList)[], id: string, changes: ChatCardChanges) {
+  for (let at = cards.length - 1; at >= 0; at--) {
+    const card = cards[at];
+    const next = cards.slice();
+    if (card.id === id) {
+      const { type: _type, id: _id, ...rest } = changes as ChatCardChanges & { type?: string; id?: string };
+      next[at] = copyCard({ ...card, ...rest } as typeof card);
+      return next;
+    }
+    if (card.type === "cards") {
+      const row = card.items.findIndex((item) => item.value === id);
+      if (row < 0) continue;
+      const items = card.items.map((item) => ({ ...item }));
+      const { title, text, status, tone } = changes;
+      items[row] = { ...items[row], ...Object.fromEntries(Object.entries({ title, text, status, tone }).filter(([, value]) => value !== undefined)) };
+      next[at] = { ...card, items };
+      return next;
+    }
+  }
+  return null;
+}
 
 /** What sent a prompt: the composer's Send, or code. */
 export type ChatSendReason = "submit" | "imperative";
@@ -88,7 +117,7 @@ export type ChatOptions = {
 };
 
 /** The reasons a runner reports that are worth saving, so `chatchange` passes them on. */
-const saved = new Set<string>(["reply", "waiting", "feedback", "unlock", "clear"]);
+const saved = new Set<string>(["reply", "waiting", "feedback", "unlock", "card", "clear"]);
 
 const statuses: ChatStatus[] = ["idle", "streaming", "waiting"];
 const statusOf = (value: unknown): ChatStatus => (statuses.includes(value as ChatStatus) ? (value as ChatStatus) : "idle");
@@ -225,7 +254,7 @@ export const chat = definePrimitive({
     context.onDestroy(() => unsubscribe?.());
 
     /** A change to the conversation people made: through the runner when there is one. */
-    const commit = (messages: ChatMessage[], reason: "feedback" | "unlock" | "clear", source: ChangeSource) => {
+    const commit = (messages: ChatMessage[], reason: "feedback" | "unlock" | "card" | "clear", source: ChangeSource) => {
       if (runner) runner.setMessages(messages, { reason, source });
       else change("messages", messages, { reason, source });
     };
@@ -317,6 +346,24 @@ export const chat = definePrimitive({
         messages[index] = { ...messages[index], notice: { ...messages[index].notice!, unlocked: true } };
         commit(messages, "unlock", options.source ?? "programmatic");
         return true;
+      },
+
+      /**
+       * Changes a status card in place, like its status from On to Paused: the newest card or list
+       * whose `id` is this, or the newest list row whose `value` is. Returns false when there's none.
+       */
+      updateCard(id: string, changes: ChatCardChanges, options: { source?: ChangeSource } = {}) {
+        const messages = context.store.get().messages.slice();
+        for (let index = messages.length - 1; index >= 0; index--) {
+          const cards = messages[index].cards;
+          if (!cards) continue;
+          const next = updatedCards(cards, id, changes);
+          if (!next) continue;
+          messages[index] = { ...messages[index], cards: next };
+          commit(messages, "card", options.source ?? "programmatic");
+          return true;
+        }
+        return false;
       },
 
       /** Empties the conversation. */

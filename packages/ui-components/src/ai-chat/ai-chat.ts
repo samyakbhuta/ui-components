@@ -1,4 +1,6 @@
 import "../ai-approval/ai-approval.ts";
+import "../ai-card/ai-card.ts";
+import "../ai-card-list/ai-card-list.ts";
 import "../ai-composer/ai-composer.ts";
 import "../ai-message/ai-message.ts";
 import "../ai-notice/ai-notice.ts";
@@ -14,6 +16,8 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import type { AiApprovalElement } from "../ai-approval/ai-approval.ts";
+import type { AiCardElement, CardActionDetail } from "../ai-card/ai-card.ts";
+import type { AiCardListElement, CardOpenDetail } from "../ai-card-list/ai-card-list.ts";
 import type { AiComposerElement, ComposerPrompt } from "../ai-composer/ai-composer.ts";
 import type { AiMessageElement } from "../ai-message/ai-message.ts";
 import { type AiNoticeElement, type NoticeActionDetail, resetDate } from "../ai-notice/ai-notice.ts";
@@ -27,24 +31,26 @@ import type { AiToolCallElement } from "../ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement } from "../ai-transcript/ai-transcript.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
-import { chat, lockedBy, typedAnswer, type ChatAnswerReason, type ChatAnswerValue, type ChatPressReason, type ChatSendReason } from "./chat.ts";
+import { chat, lockedBy, typedAnswer, type ChatAnswerReason, type ChatCardChanges, type ChatAnswerValue, type ChatPressReason, type ChatSendReason } from "./chat.ts";
 import { lastIndex } from "./runner.ts";
 import type {
   ChatAnswer,
   ChatCardKind,
+  ChatCardList,
   ChatChangeReason,
   ChatMessage,
   ChatModel,
   ChatPrompt,
   ChatRunner,
   ChatStatus,
+  ChatStatusCard,
   ChatStrings,
   ChatWaiting,
 } from "./types.ts";
 import styles from "./ai-chat.css?inline";
 
 export { chat, defaultChatStrings } from "./chat.ts";
-export type { ChatAnswerReason, ChatAnswerValue, ChatOptions, ChatPressReason, ChatSendReason } from "./chat.ts";
+export type { ChatAnswerReason, ChatAnswerValue, ChatCardChanges, ChatOptions, ChatPressReason, ChatSendReason } from "./chat.ts";
 export { createChatRunner } from "./runner.ts";
 export { attachmentKind, attachmentType, readAttachment, storeAttachment } from "./attachments.ts";
 export type { AttachmentData, AttachmentKind } from "./attachments.ts";
@@ -77,7 +83,16 @@ export type ChatEvents = {
   chatretry: CustomEvent<ChatRetryDetail>;
   /** A notice's button or link was pressed, passed on from the `<ai-notice>`. Cancelable. */
   noticeaction: CustomEvent<NoticeActionDetail>;
+  /** A status card's button was pressed, passed on from the `<ai-card>` with which card. Cancelable. */
+  cardaction: CustomEvent<ChatCardActionDetail>;
+  /** A row of a list of cards was opened, passed on from the `<ai-card-list>` with which list. Cancelable. */
+  cardopen: CustomEvent<ChatCardOpenDetail>;
 };
+
+/** What the chat's `cardaction` carries: the action's `value`, the card's `id`, and the message's `index`. */
+export type ChatCardActionDetail = CardActionDetail & { card: string; index: number };
+/** What the chat's `cardopen` carries: the row's `value`, the list's `id`, and the message's `index`. */
+export type ChatCardOpenDetail = CardOpenDetail & { list: string; index: number };
 
 /** Every event `<ai-chat>` takes listeners for: its own and the usual HTML ones. */
 export interface ChatElementEventMap extends HTMLElementEventMap, ChatEvents {}
@@ -128,6 +143,11 @@ export interface AiChatElement extends HTMLElement {
   clear(): void;
   /** Unlocks the message box a notice locked. Returns false when it wasn't locked. */
   unlock(): boolean;
+  /**
+   * Changes a status card in place, like `updateCard("water", { status: "Paused", tone: "paused" })`:
+   * the newest card or list with this `id`, or list row with this `value`. Returns false when there's none.
+   */
+  updateCard(id: string, changes: ChatCardChanges): boolean;
   api: {
     /** Sends a prompt; while a card waits, what's typed answers it. */
     send(prompt: ChatPrompt): boolean;
@@ -137,6 +157,7 @@ export interface AiChatElement extends HTMLElement {
     retry(index?: number): boolean;
     rate(index: number, feedback: "good" | "bad" | null): boolean;
     unlock(): boolean;
+    updateCard(id: string, changes: ChatCardChanges): boolean;
     clear(): void;
     /** The card the conversation waits on, or null. */
     getWaiting(): ChatWaiting | null;
@@ -167,6 +188,8 @@ const partWords = {
   "ai-plan": "plan",
   "ai-questions": "questions",
   "ai-notice": "notice",
+  "ai-card": "card",
+  "ai-card-list": "cardList",
 } as const;
 type Part = keyof typeof partWords;
 
@@ -400,6 +423,77 @@ function render(el: AiChatElement, instance: Instance) {
     return card;
   }
 
+  /**
+   * Puts the status cards in place. A card already shown is changed in place, not made again, so
+   * a press that updates it keeps focus on the button.
+   */
+  function statusCards(shown: Shown, cards: (ChatStatusCard | ChatCardList)[]) {
+    const tags = { card: "ai-card", cards: "ai-card-list" } as const;
+    cards.forEach((data, at) => {
+      const name = `card:${at}`;
+      let element = shown.cards.get(name);
+      if (element?.localName !== tags[data.type]) {
+        element?.remove();
+        element = data.type === "card" ? statusCard(shown, at) : cardList(shown, at);
+        element.slot = "footer";
+        shown.cards.set(name, element);
+        // Before Stopped and the follow-ups, which stay last.
+        const after = [...shown.cards.entries()].find(([key]) => key === "stopped" || key === "follow-ups")?.[1];
+        shown.element.insertBefore(element, after?.parentNode === shown.element ? after : null);
+      }
+      const key = json(data);
+      if (shown.keys[name] === key) return;
+      shown.keys[name] = key;
+      if (data.type === "card") {
+        const card = element as AiCardElement;
+        card.heading = data.heading ?? "";
+        card.status = data.status ?? "";
+        card.tone = data.tone ?? "neutral";
+        card.text = data.text ?? "";
+        card.facts = data.facts ?? [];
+        card.actions = data.actions ?? [];
+        card.details = data.details ?? "";
+      } else {
+        const list = element as AiCardListElement;
+        list.heading = data.heading ?? "";
+        list.items = data.items ?? [];
+      }
+    });
+    for (const [name, element] of shown.cards) {
+      if (!name.startsWith("card:") || Number(name.slice(5)) < cards.length) continue;
+      element.remove();
+      shown.cards.delete(name);
+      delete shown.keys[name];
+    }
+  }
+
+  /** The card's own data, as the chat holds it now: it may have been updated since the card was made. */
+  const cardData = (element: Element, at: number) => {
+    const index = indexOf(element);
+    return { index, data: memory.shown[index]?.data.cards?.[at] };
+  };
+
+  // ui-sdk events don't bubble, so the chat passes card events on, saying which card: apps listen on the chat.
+  function statusCard(_shown: Shown, at: number) {
+    const card = part("ai-card");
+    card.addEventListener("cardaction", (event) => {
+      const { index, data } = cardData(card, at);
+      const passed = new CustomEvent("cardaction", { detail: { ...event.detail, card: data?.id ?? "", index }, cancelable: true });
+      if (!el.dispatchEvent(passed)) event.preventDefault();
+    });
+    return card;
+  }
+
+  function cardList(_shown: Shown, at: number) {
+    const list = part("ai-card-list");
+    list.addEventListener("cardopen", (event) => {
+      const { index, data } = cardData(list, at);
+      const passed = new CustomEvent("cardopen", { detail: { ...event.detail, list: data?.id ?? "", index }, cancelable: true });
+      if (!el.dispatchEvent(passed)) event.preventDefault();
+    });
+    return list;
+  }
+
   /** Puts a footer part in place: made again when its key changes, removed when there's none. */
   function footer(shown: Shown, name: string, key: string | null, make: () => HTMLElement) {
     if (shown.keys[name] === (key ?? "")) return;
@@ -497,7 +591,8 @@ function render(el: AiChatElement, instance: Instance) {
       !data.approval &&
       !data.questions &&
       !data.plan &&
-      !data.notice;
+      !data.notice &&
+      !data.cards?.length;
     const pending = element.querySelector(":scope > ai-chat-pending");
     if (empty && !pending) {
       const line = document.createElement("ai-chat-pending");
@@ -541,6 +636,7 @@ function render(el: AiChatElement, instance: Instance) {
       const { unlocked: _unlocked, ...definition } = data.notice;
       footer(shown, "notice", json(definition), () => noticeElement(data));
     } else footer(shown, "notice", null, () => document.createElement("div"));
+    statusCards(shown, data.cards ?? []);
     footer(shown, "stopped", data.stopped ? words().stopped : null, () => {
       const note = document.createElement("ai-chat-stopped");
       note.textContent = words().stopped;
@@ -719,7 +815,7 @@ const parts = createParts(chat, {
       status: { get: (api) => api.getStatus(), set: (api, value) => api.setStatus(value as ChatStatus) },
       alwaysAllowed: { get: (api) => api.getAlwaysAllowed(), set: (api, value) => api.setAlwaysAllowed(value as string[]) },
     },
-    api: ["send", "answer", "stop", "retry", "rate", "unlock", "clear", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked"],
+    api: ["send", "answer", "stop", "retry", "rate", "unlock", "updateCard", "clear", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked"],
     render: (el, instance) => render(el as unknown as AiChatElement, instance),
   },
   pending: { tag: "ai-chat-pending" },
@@ -763,6 +859,7 @@ if (AiChatElement) {
     retry: (chat) => apiOf(chat)?.retry() ?? false,
     clear: (chat) => apiOf(chat)?.clear(),
     unlock: (chat) => apiOf(chat)?.unlock() ?? false,
+    updateCard: (chat, id: string, changes: ChatCardChanges) => apiOf(chat)?.updateCard(id, changes) ?? false,
   };
   for (const [name, method] of Object.entries(methods)) {
     Object.defineProperty(AiChatElement.prototype, name, {

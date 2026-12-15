@@ -995,3 +995,106 @@ test("Stop before the first word takes the waiting reply away", async () => {
   await settle();
   expect(chat.querySelector("ai-chat-pending")).toBeNull();
 });
+
+test("a status card shows in the reply without waiting, passes its presses on, and updates in place", async () => {
+  const user = userEvent.setup();
+  const { chat, changes, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      yield "Done. I'll remind you every evening.";
+      yield {
+        type: "card",
+        id: "water",
+        heading: "Water the plants",
+        status: "On",
+        tone: "good",
+        facts: [
+          { label: "When", value: "Every day at 6:00 PM" },
+          { label: "Next", value: "Today, 6:00 PM" },
+        ],
+        actions: [
+          { value: "pause", label: "Pause" },
+          { value: "stop", label: "Stop" },
+        ],
+      };
+      yield " Anything else?";
+    };
+  });
+  const pressed: string[] = [];
+  chat.addEventListener("cardaction", (event) => {
+    pressed.push(`${event.detail.card} ${event.detail.value} ${event.detail.index}`);
+    chat.updateCard(event.detail.card, { status: "Paused", tone: "paused", actions: [{ value: "resume", label: "Resume", primary: true }] });
+  });
+  await send(chat, "Remind me to water the plants every evening at 6");
+  await idle();
+  expect(chat.waiting).toBe(false);
+  const card = replies()[0].querySelector("ai-card")!;
+  expect(card.slot).toBe("footer");
+  expect(within(chat).getByRole("group", { name: "Water the plants" })).toBe(card);
+  expect(card.status).toBe("On");
+  expect(chat.messages[1]).toMatchObject({ text: "Done. I'll remind you every evening. Anything else?", cards: [{ type: "card", id: "water", status: "On" }] });
+
+  await user.click(within(card).getByRole("button", { name: "Pause" }));
+  await settle();
+  expect(pressed).toEqual(["water pause 1"]);
+  // The same card, changed: the app saves it from chatchange.
+  expect(replies()[0].querySelector("ai-card")).toBe(card);
+  expect(card.status).toBe("Paused");
+  expect(card.tone).toBe("paused");
+  within(card).getByRole("button", { name: "Resume" });
+  expect(changes.at(-1)![1].cards![0]).toMatchObject({ status: "Paused", tone: "paused" });
+  expect(chat.updateCard("nothing", { status: "On" })).toBe(false);
+});
+
+test("a list of cards shows its rows, passes opens on, and a row updates by its value", async () => {
+  const user = userEvent.setup();
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      yield {
+        type: "cards",
+        id: "reminders",
+        heading: "Your reminders",
+        items: [
+          { value: "water", title: "Water the plants", text: "Next: today, 6:00 PM", status: "On", tone: "good" },
+          { value: "news", title: "Morning news", text: "Tomorrow, 12:00 PM", status: "Paused", tone: "paused" },
+        ],
+      };
+    };
+  });
+  const opened: string[] = [];
+  chat.addEventListener("cardopen", (event) => opened.push(`${event.detail.list} ${event.detail.value}`));
+  await send(chat, "What reminders do I have?");
+  await idle();
+  const list = replies()[0].querySelector("ai-card-list")!;
+  expect(within(chat).getByRole("group", { name: "Your reminders · 2" })).toBe(list);
+  await user.click(within(list).getByRole("button", { name: /Morning news/ }));
+  expect(opened).toEqual(["reminders news"]);
+  expect(chat.updateCard("news", { status: "On", tone: "good" })).toBe(true);
+  await settle();
+  expect(replies()[0].querySelector("ai-card-list")).toBe(list);
+  expect(within(list).getByRole("button", { name: /Morning news/ }).textContent).toContain("On");
+  expect(chat.messages[1].cards![0]).toMatchObject({ items: [{ value: "water" }, { value: "news", status: "On", tone: "good" }] });
+});
+
+test("a saved chat shows its cards again, with words from chat.strings", async () => {
+  const saved: ChatMessage[] = [
+    { role: "user", text: "Show me" },
+    {
+      role: "assistant",
+      text: "It stopped.",
+      cards: [{ type: "card", id: "late", heading: "2Min reminder", status: "Stopped", tone: "warning", details: "ECONNRESET · run 7191846a" }],
+    },
+  ];
+  const { chat, view } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.strings = { card: { details: "Details for whoever runs it" } };
+    c.messages = saved;
+  });
+  const card = chat.querySelector("ai-card")!;
+  expect(card.heading).toBe("2Min reminder");
+  expect(card.tone).toBe("warning");
+  view.getByRole("button", { name: "Details for whoever runs it" });
+  expect(chat.messages).toEqual(saved);
+  // A card taken away is taken away.
+  chat.messages = [saved[0], { ...saved[1], cards: [] }];
+  await settle();
+  expect(chat.querySelector("ai-card")).toBeNull();
+});

@@ -18,6 +18,10 @@ import type { PlanElementEventMap } from "@samyakbhuta/ui-components/ai-plan";
 import "@samyakbhuta/ui-components/ai-notice";
 import { type NoticeElementEventMap, resetDate } from "@samyakbhuta/ui-components/ai-notice";
 import "@samyakbhuta/ui-components/ai-questions";
+import "@samyakbhuta/ui-components/ai-card";
+import "@samyakbhuta/ui-components/ai-card-list";
+import type { CardElementEventMap } from "@samyakbhuta/ui-components/ai-card";
+import type { CardListElementEventMap } from "@samyakbhuta/ui-components/ai-card-list";
 import type { Source } from "@samyakbhuta/ui-components/ai-sources";
 import "@samyakbhuta/ui-components/ai-transcript";
 import {
@@ -41,6 +45,7 @@ import {
   type StoredMessage,
   type StoredApproval,
   type StoredPlan,
+  type StoredCard,
   type StoredNotice,
   type StoredQuestionSet,
   type StoredPrompt,
@@ -94,8 +99,109 @@ export const suggestions = [
   "Clean up my project's build folder",
   "Plan a surprise birthday party",
   "Help me pick a gift",
+  "Remind me to water the plants",
   "Show me the usage limit",
 ];
+
+/** Asking for a reminder, or what reminders there are, makes the pretend assistant answer with status cards. */
+const reminding = (text: string) => /\bremind me\b/i.test(text);
+const listingReminders = (text: string) => /\breminders\b/i.test(text);
+/** Opening a row of the list asks for that reminder by name. */
+const showingReminder = (text: string) => pretendReminders.find((reminder) => text.trim() === `Show me ${reminder.heading}`);
+
+type ReminderState = "on" | "paused" | "stopped";
+
+/** A reminder's status and buttons in each state. A press moves it to another, as a real reminders app would. */
+const reminderStates: Record<ReminderState, Pick<Extract<StoredCard, { type: "card" }>, "status" | "tone" | "actions">> = {
+  on: {
+    status: "On",
+    tone: "good",
+    actions: [
+      { value: "pause", label: "Pause" },
+      { value: "stop", label: "Stop", confirm: "Stops this reminder" },
+    ],
+  },
+  paused: {
+    status: "Paused",
+    tone: "paused",
+    actions: [
+      { value: "resume", label: "Resume", primary: true },
+      { value: "stop", label: "Stop", confirm: "Stops this reminder" },
+    ],
+  },
+  stopped: {
+    status: "Stopped",
+    tone: "warning",
+    actions: [{ value: "resume", label: "Start it again", primary: true }],
+  },
+};
+
+/** What each button moves a reminder to. */
+export const reminderPresses: Record<string, ReminderState> = { pause: "paused", resume: "on", stop: "stopped" };
+
+/** The pretend reminders, as status cards. */
+const pretendReminders: (Extract<StoredCard, { type: "card" }> & { state: ReminderState; line: string })[] = [
+  {
+    type: "card",
+    id: "water",
+    heading: "Water the plants",
+    state: "on",
+    line: "Next: today, 6:00 PM",
+    facts: [
+      { label: "When", value: "Every day at 6:00 PM" },
+      { label: "Next", value: "Today, 6:00 PM" },
+      { label: "Until", value: "You tap Done" },
+    ],
+  },
+  {
+    type: "card",
+    id: "pomodoro",
+    heading: "Do Pomodoro",
+    state: "on",
+    line: "Every 25 min · next 5:44 PM",
+    facts: [
+      { label: "When", value: "Every 25 minutes" },
+      { label: "Next", value: "Today, 5:44 PM" },
+    ],
+  },
+  {
+    type: "card",
+    id: "news",
+    heading: "Morning news",
+    state: "paused",
+    line: "Tomorrow, 12:00 PM",
+    facts: [{ label: "When", value: "Every day at 12:00 PM" }],
+  },
+];
+
+/** A pretend reminder's card, in its starting state. */
+function reminderCard(id: string): StoredCard {
+  const { state, line: _line, ...card } = pretendReminders.find((reminder) => reminder.id === id)!;
+  return { ...card, facts: card.facts?.map((fact) => ({ ...fact })), ...reminderStates[state] };
+}
+
+/** The cards a reply about reminders shows, and what it says before them. */
+export function reminderReply(step: NonNullable<StoredScript["reminders"]>, value?: string): { text: string; cards: StoredCard[] } {
+  if (step === "set") return { text: "Done. I'll remind you every evening.", cards: [reminderCard("water")] };
+  if (step === "show" && value) return { text: "Here it is.", cards: [reminderCard(value)] };
+  return {
+    text: "Here are your reminders. Open one to see it in full.",
+    cards: [
+      {
+        type: "cards",
+        id: "reminders",
+        heading: "Your reminders",
+        items: pretendReminders.map((reminder) => ({
+          value: reminder.id!,
+          title: reminder.heading,
+          text: reminder.line,
+          status: reminderStates[reminder.state].status,
+          tone: reminderStates[reminder.state].tone,
+        })),
+      },
+    ],
+  };
+}
 
 /** Asking about the usage limit makes the pretend assistant hit one, with <ai-notice>. */
 const limiting = (text: string) => /\blimit\b/i.test(text);
@@ -628,6 +734,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
           approval: approvalOf(message),
           plan: planOf(message),
           notice: noticeOf(message),
+          cards: cardsOf(message),
           questionSet: questionSetOf(message),
           script: scripts.get(message),
         };
@@ -729,6 +836,51 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       actions: notice.actions.length ? notice.actions.map((action) => ({ ...action })) : undefined,
       unlocked: notice.hasAttribute("data-unlocked") || undefined,
     };
+  }
+
+  /** The status cards in a reply, in order, as `<ai-chat>` would keep them. */
+  function cardsOf(message: AiMessageElement): StoredCard[] | undefined {
+    const cards = [...message.querySelectorAll("ai-card, ai-card-list")].map((element): StoredCard => {
+      if (element.localName === "ai-card-list") {
+        const list = element as HTMLElementTagNameMap["ai-card-list"];
+        return { type: "cards", id: list.dataset.id, heading: list.heading || undefined, items: list.items.map((item) => ({ ...item })) };
+      }
+      const card = element as HTMLElementTagNameMap["ai-card"];
+      return {
+        type: "card",
+        id: card.dataset.id,
+        heading: card.heading,
+        status: card.status || undefined,
+        tone: card.tone,
+        text: card.text || undefined,
+        facts: card.facts.length ? card.facts.map((fact) => ({ ...fact })) : undefined,
+        actions: card.actions.length ? card.actions.map((action) => ({ ...action })) : undefined,
+        details: card.details || undefined,
+      };
+    });
+    return cards.length ? cards : undefined;
+  }
+
+  function cardFor(stored: StoredCard) {
+    if (stored.type === "cards") {
+      const list = document.createElement("ai-card-list");
+      list.slot = "footer";
+      if (stored.id) list.dataset.id = stored.id;
+      list.heading = stored.heading ?? "";
+      list.items = stored.items;
+      return list;
+    }
+    const card = document.createElement("ai-card");
+    card.slot = "footer";
+    if (stored.id) card.dataset.id = stored.id;
+    card.heading = stored.heading;
+    card.status = stored.status ?? "";
+    card.tone = stored.tone ?? "neutral";
+    card.text = stored.text ?? "";
+    card.facts = stored.facts ?? [];
+    card.actions = stored.actions ?? [];
+    card.details = stored.details ?? "";
+    return card;
   }
 
   function noticeFor(stored: StoredNotice) {
@@ -887,6 +1039,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     if (stored.questionSet) message.append(questionSetFor(stored.questionSet));
     if (stored.plan) message.append(planFor(stored.plan));
     if (stored.notice) message.append(noticeFor(stored.notice));
+    for (const card of stored.cards ?? []) message.append(cardFor(card));
     if (stored.script) scripts.set(message, stored.script);
     if (stored.meta) message.append(meta(stored.meta));
     if (stored.createdAt) message.time = stored.createdAt;
@@ -1021,6 +1174,8 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
               ? giftReply(script.gift === "answered" ? giftAnswers() : undefined)
             : script?.limit
               ? limitReply(script.limit)
+            : script?.reminders
+              ? reminderReply(script.reminders, script.reason).text
             : pretendReply(detail);
       const end = failing(detail.text) ? Math.floor(text.length / 3) : text.length;
       for (let index = 0; index < end; index += 6) {
@@ -1030,6 +1185,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
       if (end < text.length) message.error = "The connection dropped. Press Retry to try again.";
       else {
         if (citing(detail.text)) message.append(sourcesFor(pretendSources));
+        if (script?.reminders) for (const card of reminderReply(script.reminders, script.reason).cards) message.append(cardFor(card));
         const asking = script?.trip && tripQuestions[script.trip]
           ? questionFor(tripQuestions[script.trip])
           : script?.cleanup === "ask" && !preapproved
@@ -1125,7 +1281,13 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
               ? { gift: "ask" }
               : limiting(detail.text)
                 ? { limit: "ask" }
-                : undefined,
+                : reminding(detail.text)
+                  ? { reminders: "set" }
+                  : showingReminder(detail.text)
+                    ? { reminders: "show", reason: showingReminder(detail.text)!.id }
+                    : listingReminders(detail.text)
+                      ? { reminders: "list" }
+                      : undefined,
     );
   });
 
@@ -1299,6 +1461,34 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
     syncLock();
     const detail = message ? asked.get(message) : undefined;
     queueMicrotask(() => (detail ? startReply(detail, undefined, { limit: value === "extra" ? "extra" : "smaller-model" }) : save()));
+    },
+    { capture: true },
+  );
+
+  // A reminder card's buttons: a real app would ask its reminders service, then show the new state.
+  transcript.addEventListener(
+    "cardaction",
+    (pressed) => {
+      const event = pressed as CardElementEventMap["cardaction"];
+      const card = event.target as HTMLElementTagNameMap["ai-card"];
+      const next = reminderPresses[event.detail.value];
+      if (!next) return;
+      Object.assign(card, reminderStates[next]);
+      save();
+    },
+    { capture: true },
+  );
+
+  // Opening a row of the list asks for that reminder, as a person might.
+  transcript.addEventListener(
+    "cardopen",
+    (opened) => {
+      const event = opened as CardListElementEventMap["cardopen"];
+      const list = event.target as HTMLElementTagNameMap["ai-card-list"];
+      const item = list.items.find((row) => row.value === event.detail.value);
+      if (!item || composer.busy || composer.disabled) return;
+      composer.value = `Show me ${item.title}`;
+      composer.api.submit();
     },
     { capture: true },
   );

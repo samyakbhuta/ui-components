@@ -54,6 +54,8 @@ It returns an async generator (or any async iterable) of chunks, or a promise of
 | `{ type: "approval", name, label?, description?, input?, always?, reason? }` | An [`<ai-approval>`](../ai-approval/README.md). The model waits, and the decision comes back as the value of the `yield`. |
 | `{ type: "plan", heading?, summary?, plan?, href?, accepts? }` | An [`<ai-plan>`](../ai-plan/README.md): a plan to review, with `plan` as Markdown. The model waits, and the decision comes back as the value of the `yield`. |
 | `{ type: "notice", heading, text?, tone?, resetsAt?, actions?, dismissible?, lock? }` | An [`<ai-notice>`](../ai-notice/README.md): something that stops the chat and needs action, like a usage limit. The message box locks until `resetsAt` (an ISO time), until it's dismissed, or until you call `unlock()`. `lock: false` doesn't lock; an `info` notice locks only with `lock: true`. Yield it and return. See [Limits and other notices](#limits-and-other-notices). |
+| `{ type: "card", id?, heading, status?, tone?, text?, facts?, actions?, details? }` | An [`<ai-card>`](../ai-card/README.md): a status card, like a reminder the model set, with up to three buttons. It doesn't wait: yield it and carry on. A press fires `cardaction` on the chat with the card's `id`; `updateCard(id, changes)` changes it in place. |
+| `{ type: "cards", id?, heading?, items }` | An [`<ai-card-list>`](../ai-card-list/README.md): status cards in short, like "Your reminders · 3", each row `{ value, title, text?, status?, tone? }`. It doesn't wait. Opening a row fires `cardopen` on the chat. |
 
 ## Questions and approvals
 
@@ -154,13 +156,14 @@ The themes float the box for every chat, with or without the attribute.
 | `retry()` | Asks again for the newest turn, as Retry does. Returns `false` when there's nothing to retry. |
 | `clear()` | Empties the conversation. |
 | `unlock()` | Unlocks the message box a notice locked, like once people choose a way round a limit. Returns `false` when it wasn't locked. |
+| `updateCard(id, changes)` | Changes a status card in place, like `updateCard("water", { status: "Paused", tone: "paused" })`: the newest card or list whose `id` is this, or the newest list row whose `value` is. `changes` holds any of the card's fields (`heading`, `status`, `tone`, `text`, `facts`, `actions`, `details`), a list's `heading` and `items`, or a row's `title`, `text`, `status` and `tone`. Fires `chatchange` with `"card"`. Returns `false` when there's no such card. |
 | `api.send(prompt)` | Sends a `ComposerPrompt`, as Send does. While a question, an approval or a plan waits, the text answers it. |
 | `api.answer(index, answer)` | Answers the card in the message at `index`, as pressing it does. |
 | `api.retry(index?)` | Asks again for the reply at `index`, or the newest. |
 | `api.rate(index, feedback)` | Rates the reply at `index`, `"good"`, `"bad"` or `null`. |
 | `api.getWaiting()` | The card the conversation waits on, as `{ index, kind }`, or `null`. |
 | `api.getRunner()` | The runner in use, or `null`. |
-| `api.stop()`, `api.clear()`, `api.unlock()` | The same as the methods on the element. |
+| `api.stop()`, `api.clear()`, `api.unlock()`, `api.updateCard(id, changes)` | The same as the methods on the element. |
 
 ## Events
 
@@ -168,13 +171,15 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 
 | Event | `value` | When |
 | --- | --- | --- |
-| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"` or `"clear"`; and `"answer"` when there's no runner. Text streaming in doesn't fire it. |
+| `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"`, `"card"` (`updateCard()` changed a status card) or `"clear"`; and `"answer"` when there's no runner. Text streaming in doesn't fire it. |
 | `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry. Stop doesn't fire it. |
 | `chatsend` | the `ComposerPrompt` | A prompt is about to be sent. `reason` is `"submit"` or `"imperative"`. Cancelable: `preventDefault()` keeps it from the runner. Without a runner, add the message yourself. A typed answer to a waiting card fires `chatanswer` instead. |
 | `chatanswer` | `{ index, answer }` | A card is about to be answered: pressed (`"press"`), typed in the box (`"typed"`) or from code (`"imperative"`). Cancelable. |
 | `chatstop` | `null` | Stop was pressed (`"press"`), or `stop()` called (`"imperative"`). |
 | `chatretry` | the reply's index | Retry was pressed, or `retry()` called. Cancelable. |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
+| `cardaction` | `{ value, reason, source, card, index }` | A button on a status card was pressed. `value` is the action's, `card` is the card's `id` and `index` is its message's. The chat passes it on from the `<ai-card>`. Cancelable. |
+| `cardopen` | `{ value, reason, source, list, index }` | A row of a list of cards was opened. `value` is the row's, `list` is the list's `id` and `index` is its message's. The chat passes it on from the `<ai-card-list>`. Cancelable. |
 
 The composer's own events, like `promptsubmit`, don't bubble either: listen on `chat.composer`.
 
@@ -400,6 +405,8 @@ chat.strings = {
 | `plan` | Plans. See [`<ai-plan>`'s](../ai-plan/README.md#translation). |
 | `questions` | Sets of questions: the arrows, Continue and the summary. See [`<ai-questions>`'s](../ai-questions/README.md#translation). |
 | `notice` | Notices: the reset line, Dismiss and the tone's word. See [`<ai-notice>`'s](../ai-notice/README.md#translation). |
+| `card` | Status cards: Details and the tone's word. See [`<ai-card>`'s](../ai-card/README.md#translation). |
+| `cardList` | Lists of cards: the heading with its count. See [`<ai-card-list>`'s](../ai-card-list/README.md#translation). |
 
 Leave a key out and that part keeps its own defaults. The composer and the transcript have theirs through `chat.composer.strings` and `chat.transcript.strings`.
 
