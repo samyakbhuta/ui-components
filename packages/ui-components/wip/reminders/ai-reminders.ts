@@ -3,10 +3,10 @@ import "@ui-sdk/web/collapsible";
 import "@ui-sdk/web/drawer";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
-import { needsPerson } from "../agent.ts";
-import { remember } from "../memory.ts";
-import { adoptStyles } from "../styles.ts";
-import { showTip, withTooltip } from "../tooltip.ts";
+import { needsPerson } from "../../src/agent.ts";
+import { remember } from "../../src/memory.ts";
+import { adoptStyles } from "../../src/styles.ts";
+import { showTip, withTooltip } from "../../src/tooltip.ts";
 import {
   reminders,
   type ReminderAction,
