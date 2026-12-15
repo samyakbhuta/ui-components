@@ -42,6 +42,29 @@ jobs:
           name: Browser tests
           command: circleci testsuite run "e2e"
 
+  # The package allows any @ui-sdk/web in its range, so apps often run a newer one than the
+  # lockfile's. This checks the components with ui-sdk's newest stylesheet (issue 98).
+  test-newest-ui-sdk:
+    docker:
+      - image: cimg/base:current-24.04
+    environment:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - checkout
+      - node:
+          with:
+            node-version: "22"
+      - node/install-packages
+      - run:
+          name: Install the newest ui-sdk
+          command: npm install --no-save @ui-sdk/web@beta @ui-sdk/core@beta && npm ls @ui-sdk/web @ui-sdk/core
+      - playwright/install:
+          with:
+            browsers: chromium
+      - run:
+          name: Browser tests with ui-sdk's stylesheet
+          command: npx playwright test ui-sdk-stylesheet.spec.ts
+
   publish:
     docker:
       - image: cimg/base:stable
@@ -80,6 +103,7 @@ workflows:
   checks:
     jobs:
       - test
+      - test-newest-ui-sdk
 
   release:
     jobs:

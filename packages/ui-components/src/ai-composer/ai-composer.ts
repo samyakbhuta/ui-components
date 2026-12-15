@@ -237,6 +237,9 @@ function buildKeyOf(state: ComposerState) {
 /** The parts, as markup. Every word in it is escaped. */
 function markup(state: ComposerState, id: string) {
   const s = state.strings;
+  // The menus' arrow is the trigger button's own child, which is how ui-sdk's stylesheet tells
+  // that a trigger has an icon of its own and draws no second arrow.
+  const chevron = state.icons.chevron.replace(/^\s*<svg\b/, '<svg data-part="chevron" aria-hidden="true"');
   const select = (part: "model" | "thinking", name: string) => {
     const options = state.lists[part];
     if (options.length === 0) return "";
@@ -256,7 +259,7 @@ function markup(state: ComposerState, id: string) {
           <button type="button" data-part="${part}-trigger" data-button="ghost">
             <span data-part="select-name" aria-hidden="true">${escape(name)}</span>
             <ui-select-value></ui-select-value>
-            <span data-part="chevron" aria-hidden="true">${state.icons.chevron}</span>
+            ${chevron}
           </button>
         </ui-select-trigger>
         <ui-select-content data-part="popup">${items}</ui-select-content>
@@ -288,7 +291,7 @@ function markup(state: ComposerState, id: string) {
         <ui-menu-trigger>
           <button type="button" data-part="options-trigger" data-button="ghost">
             <span data-part="options-summary" aria-hidden="true"></span>
-            <span data-part="chevron" aria-hidden="true">${state.icons.chevron}</span>
+            ${chevron}
           </button>
         </ui-menu-trigger>
         <ui-menu-content data-part="popup">

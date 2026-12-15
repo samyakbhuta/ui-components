@@ -472,13 +472,10 @@
   }
 
   ai-composer [data-part="chevron"] {
-    display: inline-flex;
-    color: var(--_ai-composer-muted);
-  }
-
-  ai-composer [data-part="chevron"] svg {
+    flex: none;
     width: 0.875rem;
     height: 0.875rem;
+    color: var(--_ai-composer-muted);
   }
 
   /* While listening: a red Stop button with a ring that pulses, like a recorder. */
