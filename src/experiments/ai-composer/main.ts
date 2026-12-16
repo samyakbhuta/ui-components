@@ -247,7 +247,7 @@ const manyModels: ComposerOption[] = ["Nova", "Atlas", "Orbit", "Quill", "Ember"
     return {
       value: `${family}-${size}`.toLowerCase(),
       label: `${family} ${size}`,
-      description: free ? `Free, ${32 * 2 ** step}K context` : `$${(index + 1) * (step + 1)} / M tokens${step === 3 ? ", good at code" : ""}`,
+      description: free ? (step === 0 ? "Free" : `${32 * 2 ** step}K context`) : `$${(index + 1) * (step + 1)} / M tokens${step === 3 ? ", good at code" : ""}`,
       group: free ? "Free" : "Paid",
     };
   }),
@@ -521,10 +521,10 @@ composer.models = [
     group: "Message box",
     title: "A long Model list with search and groups",
     intro:
-      "Past 10 models, the Model menu gets a search field that matches names and descriptions; model-search turns it on or off yourself. Options with a group show under its heading. On a narrow box, Options holds a Model row that opens the same search.",
+      "Past 10 models, the Model menu gets a search field that matches names and descriptions; model-search turns it on or off yourself. Options with a group show under its heading, and a description that only repeats it, like “Free”, is left out. On a phone, each description sits at the end of its name’s line. On a narrow box, Options holds a Model row that opens the same search.",
     html: `<ai-composer default-model="nova-mini"></ai-composer>`,
     script: `composer.models = [
-  { value: "nova-mini", label: "Nova Mini", description: "Fast, 128K context", group: "Free" },
+  { value: "nova-mini", label: "Nova Mini", description: "Free", group: "Free" },
   { value: "atlas-small", label: "Atlas Small", description: "Good at code", group: "Free" },
   // …
   { value: "atlas-large", label: "Atlas Large", description: "$3 / M tokens", group: "Paid" },
