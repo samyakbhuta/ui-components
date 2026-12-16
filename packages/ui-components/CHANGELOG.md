@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A Markdown table in `<ai-message>` no longer breaks its words letter by letter on a phone ([#123](https://github.com/samyakbhuta/ui-components/issues/123)). Cells break only between words, so a table wider than the message scrolls sideways in its own box, like a code block, and a long prose cell wraps at about 20rem.
+
 ## 0.1.0-beta.7 (2026-12-16)
 
 - Saved chats from the package ([#96](https://github.com/samyakbhuta/ui-components/issues/96)): `createChatStore()` keeps chats in `localStorage` (or any storage), newest first, with the open one remembered across reloads and changes from other tabs followed, and `connectChats({ chat, list, store })` keeps an `<ai-chat>` and an `<ai-chat-list>` in step with it. A new chat is saved once it's sent and named from its first line; switching chats or leaving the page mid-reply stops the reply and saves it as stopped; renames and deletions are saved; a chat waiting on a question, approval or plan says "Needs your answer" in the list. Both come from `@samyakbhuta/ui-components/ai-chat-list`, with `chatTitle()` and `newChatId()`.
