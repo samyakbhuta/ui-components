@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Saved chats keep their attachments ([#122](https://github.com/samyakbhuta/ui-components/issues/122)). A `File` turned into `{}` in JSON, so after a reload a chat's pictures and files were empty. `connectChats()` now saves each attachment through `storeAttachment()` as `{ name, type, size, url }`: at once by name, type and size, then again with the file as a `data:` address once it's read. The new `maxAttachmentSize` option (1 MB by default) sets the biggest file saved with its contents. `store.put()` now returns `false` when storage is full or blocked, and `connectChats()` then saves the chat with its attachments by name, type and size.
+
 ## 0.1.0-beta.7 (2026-12-16)
 
 - Saved chats from the package ([#96](https://github.com/samyakbhuta/ui-components/issues/96)): `createChatStore()` keeps chats in `localStorage` (or any storage), newest first, with the open one remembered across reloads and changes from other tabs followed, and `connectChats({ chat, list, store })` keeps an `<ai-chat>` and an `<ai-chat-list>` in step with it. A new chat is saved once it's sent and named from its first line; switching chats or leaving the page mid-reply stops the reply and saves it as stopped; renames and deletions are saved; a chat waiting on a question, approval or plan says "Needs your answer" in the list. Both come from `@samyakbhuta/ui-components/ai-chat-list`, with `chatTitle()` and `newChatId()`.

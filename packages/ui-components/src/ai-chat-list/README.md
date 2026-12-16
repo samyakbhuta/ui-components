@@ -48,13 +48,20 @@ connectChats({ chat: document.querySelector("ai-chat")!, list: document.querySel
 - shows the saved chats in the list, newest first, and highlights the open one;
 - opens a chat when it's chosen, and an empty one on **New chat**;
 - saves a new chat once it's sent, named from its first line, and every change after that (`chatchange`), with its Always allow choices;
+- saves attachments as plain data with `storeAttachment()`, so pictures and files come back after a reload (see below);
 - stops a reply that's coming in when people switch chats or leave the page, and saves it as stopped;
 - saves renames and deletions, and opens an empty chat when the open one is deleted;
 - reopens the chat that was open after a reload;
 - marks a chat whose last reply waits on a question, an approval or a plan with "Needs your answer";
 - follows changes made in another tab.
 
-It returns `{ open(id), save(), disconnect() }`: `open(null)` starts a new chat from your own button. Options: `title(messages)` names a new chat, and `waitingStatus` changes "Needs your answer" (`""` shows none). Export stays yours: add `export` to `actions` and handle `chatexport` with `store.get(id)`.
+It returns `{ open(id), save(), disconnect() }`: `open(null)` starts a new chat from your own button. Options: `title(messages)` names a new chat, `waitingStatus` changes "Needs your answer" (`""` shows none), and `maxAttachmentSize` sets the biggest file saved with its contents (1 MB by default). Export stays yours: add `export` to `actions` and handle `chatexport` with `store.get(id)`.
+
+### Attachments
+
+A `File` turns into `{}` in JSON, so `connectChats()` saves each attachment as `{ name, type, size, url }` from [`storeAttachment()`](../ai-chat/README.md), with the file as a `data:` address. Reading a file takes a moment, so a chat is saved at once with its new files by name, type and size, then again once they're read. A file over `maxAttachmentSize` keeps its name, type and size only, so it still shows in the message. When storage is full (`store.put()` returns `false`), the chat is saved again with its attachments by name, type and size.
+
+The open chat keeps the `File`s it was sent. A reopened chat has the plain ones, which `<ai-message>` shows and `readAttachment()` reads back for a model. `localStorage` holds about 5 MB for a site, so a few big pictures fill it; lower `maxAttachmentSize` to keep more chats.
 
 ### The store
 
@@ -64,7 +71,7 @@ It returns `{ open(id), save(), disconnect() }`: `open(null)` starts a new chat 
 | --- | --- |
 | `list()` | Every chat, newest first. |
 | `get(id)` | One chat, or `undefined`. |
-| `put(chat)` | Adds a chat, or replaces the one with its `id`. |
+| `put(chat)` | Adds a chat, or replaces the one with its `id`. Returns `false` when storage is full or blocked; the chat is then kept for the page. |
 | `rename(id, title)` | Returns `false` when there's no such chat or the name is empty. |
 | `remove(id)` | Returns `false` when there's no such chat. |
 | `openId` | The open chat's id, or `null`. Kept across reloads. |
