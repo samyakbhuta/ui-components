@@ -72,7 +72,7 @@ Send stays disabled until there's an answer to send:
 
 Typing in the Other box chooses Other, and Enter there sends.
 
-Once sent, the question shows "Answered: Rome" and moves focus there, since Send is gone. Screen readers hear it too. The choices stay checked and readable, but can't change.
+Once sent, the question shows "You answered: Rome" and moves focus there, since Send is gone. Screen readers hear it too. The choices stay checked and readable, but can't change.
 
 ## Attributes
 
@@ -155,7 +155,7 @@ function askUser(call: { question: string; options: string[]; multiple?: boolean
 | `send` | `Send answer` |
 | `skip` | `Skip` |
 | `multipleHint(max)` | `Choose all that apply.`, or `Choose up to ${max}.` |
-| `answered(labels)` | `Answered: ${labels.join(", ")}` |
+| `answered(labels)` | `You answered: ${labels.join(", ")}` |
 | `skipped` | `Skipped` |
 
 ## Safety
