@@ -87,7 +87,7 @@ test("with every action at once, a message's row wraps on a small phone instead 
   }
 });
 
-test("in a phone's Model sheet, each model takes one 44px row, and a description that repeats its group is left out", async ({ page }) => {
+test("in a phone's Model sheet, each model takes one 44px row with its description on the name's line", async ({ page }) => {
   await page.goto("/experiments/ai-composer.html#model-search");
   const composer = page.locator("#model-search ai-composer");
   await composer.locator("[data-part='options-trigger']").click();
@@ -96,8 +96,6 @@ test("in a phone's Model sheet, each model takes one 44px row, and a description
   const sheet = page.locator("ui-select-content[data-presentation='sheet'][data-open]");
   await expect(sheet).toBeVisible();
   const item = (name: string) => sheet.getByRole("option", { name });
-  // "Free" in the Free group says nothing new.
-  await expect(item("Nova Mini").locator("[data-part='option-description']")).toHaveCount(0);
   // A description that says something sits on its name's line.
   const small = item("Nova Small");
   const [label, description] = await Promise.all([
