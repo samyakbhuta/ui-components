@@ -68,7 +68,7 @@ test.describe("on the docs page", () => {
     expect(Math.abs(field!.x - legend!.x)).toBeLessThanOrEqual(1);
     await box.fill("my-site.example.com");
     await box.press("Enter");
-    await expect(question.locator("[data-part='answer']")).toHaveText("Answered: my-site.example.com");
+    await expect(question.locator("[data-part='answer']")).toHaveText("You answered: my-site.example.com");
     await expect(question.locator("[data-part='answer']")).toBeFocused();
   });
 

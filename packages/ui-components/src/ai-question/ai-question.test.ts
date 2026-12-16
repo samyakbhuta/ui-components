@@ -304,7 +304,7 @@ test("text-only: a saved answer shows in the box, and choices added later bring 
     q.answer = { value: "Oslo", labels: ["Oslo"], other: "Oslo" };
   });
   expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("Oslo");
-  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("Answered: Oslo");
+  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("You answered: Oslo");
 
   question.answer = null;
   question.options = ["Paris", "Rome"];
