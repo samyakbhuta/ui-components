@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- At 320px wide, like an iPhone SE or a small Android, `<ai-composer>`'s bar keeps to one row with Send at its end ([#124](https://github.com/samyakbhuta/ui-components/issues/124)). Below `42rem` the bar no longer wraps even when only one of Mode, Model and Thinking is offered (so nothing folds into Options): a long model name, like "NVIDIA: Nemotron 3.5 Lightning", is cut short with an ellipsis, and stays whole in the menu and in the select's value for screen readers. The composer was about 50px taller there.
+- `<ai-appearance>`'s looks take two columns where the picker is narrower than `19.75rem`, like in a 320 or 375px phone's sheet, so "Terminal" no longer breaks onto two lines. A 390px phone's sheet still shows one row of four. `--ai-appearance-columns` still wins.
+
 ## 0.1.0-beta.7 (2026-12-16)
 
 - Saved chats from the package ([#96](https://github.com/samyakbhuta/ui-components/issues/96)): `createChatStore()` keeps chats in `localStorage` (or any storage), newest first, with the open one remembered across reloads and changes from other tabs followed, and `connectChats({ chat, list, store })` keeps an `<ai-chat>` and an `<ai-chat-list>` in step with it. A new chat is saved once it's sent and named from its first line; switching chats or leaving the page mid-reply stops the reply and saves it as stopped; renames and deletions are saved; a chat waiting on a question, approval or plan says "Needs your answer" in the list. Both come from `@samyakbhuta/ui-components/ai-chat-list`, with `chatTitle()` and `newChatId()`.

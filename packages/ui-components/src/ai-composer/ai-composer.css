@@ -953,20 +953,42 @@
     }
   }
 
-  /* Narrower, like a phone or a small tablet: Mode, Model and Thinking fold into one menu, so Send stays on the row. */
+  /* Narrower, like a phone or a small tablet: the bar keeps to one row, so Send stays at its end.
+     A lone Model or Thinking menu shrinks and cuts its choice short with an ellipsis; the full
+     name stays in the menu and in the button's accessible name. */
   @container (max-width: 42rem) {
-    ai-composer:has([data-part="options"]) [data-part="bar"] {
+    ai-composer [data-part="bar"] {
       flex-wrap: nowrap;
       min-width: 0;
     }
 
-    ai-composer:has([data-part="options"]) [data-part="end"] {
-      flex: 1;
+    ai-composer [data-part="end"] {
+      flex: 1 1 auto;
       flex-wrap: nowrap;
       justify-content: flex-end;
       min-width: 0;
     }
 
+    /* Only the menus give way: Attach, voice and Send keep their size. */
+    ai-composer [data-part="bar"] :is([data-button="icon"], [data-part="send-button"]) {
+      flex-shrink: 0;
+    }
+
+    ai-composer :is([data-part="model-trigger"], [data-part="thinking-trigger"]) {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    ai-composer :is([data-part="model-trigger"], [data-part="thinking-trigger"]) ui-select-value {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* Where two or more of Mode, Model and Thinking are offered, they fold into one menu. */
+  @container (max-width: 42rem) {
     ai-composer [data-part="options"] {
       display: flex;
       flex: 0 1 auto;
