@@ -56,6 +56,22 @@ test.describe("on the docs page", () => {
     for (const piece of ['"reason":"press"', '"source":"mouse"', '"value":{"value":["Museums","Beaches"],"labels":["Museums","Beaches"],"other":null}']) await expect(log).toContainText(piece);
   });
 
+  test("a text-only question is just a box: the URL keyboard, Enter sends, and it lines up with the question", async ({ page }) => {
+    const question = page.locator("#question ai-question[text-only]");
+    await expect(question.getByRole("radio")).toHaveCount(0);
+    const box = question.getByRole("textbox", { name: "site address" });
+    await expect(box).toHaveAttribute("placeholder", "my-site.example.com");
+    await expect(box).toHaveAttribute("inputmode", "url");
+    await expect(question.getByRole("button", { name: "Send" })).toBeDisabled();
+    const legend = await question.locator("[data-part='legend']").boundingBox();
+    const field = await box.boundingBox();
+    expect(Math.abs(field!.x - legend!.x)).toBeLessThanOrEqual(1);
+    await box.fill("my-site.example.com");
+    await box.press("Enter");
+    await expect(question.locator("[data-part='answer']")).toHaveText("Answered: my-site.example.com");
+    await expect(question.locator("[data-part='answer']")).toBeFocused();
+  });
+
   test("its text, controls and borders are readable @theme", async ({ page }) => {
     const question = page.locator("#question .plans-question");
     await question.getByRole("checkbox", { name: "Food" }).click();

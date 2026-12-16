@@ -214,11 +214,14 @@ function render(el: HTMLElement, instance: Instance) {
       ...items.map((item) => {
         const question = document.createElement("ai-question");
         question.question = item.question;
-        question.options = item.options;
+        question.options = item.options ?? [];
         question.multiple = item.multiple ?? false;
         question.other = item.other ?? false;
         question.max = item.max ?? null;
         question.skippable = item.skippable ?? false;
+        question.placeholder = item.placeholder ?? "";
+        question.label = item.label ?? "";
+        question.inputMode = item.inputMode ?? "";
         const slide = document.createElement("ui-carousel-item");
         slide.append(question);
         return slide;

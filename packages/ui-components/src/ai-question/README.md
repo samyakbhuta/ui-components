@@ -28,6 +28,26 @@ question.addEventListener("answerchange", (event) => {
 });
 ```
 
+## A question answered by typing
+
+When the model needs a short typed answer, like an address, a name or a date, turn on `other` and give no choices. The question shows just a text box: no radio, no "Other". The question names the box, unless `label` gives it a name of its own.
+
+```html
+<ai-question
+  question="What's your dormouse's address? It's the link you open it with."
+  other
+  placeholder="plants-mouse.up.railway.app"
+  label="dormouse address"
+  input-mode="url"
+></ai-question>
+```
+
+Send is enabled once something is typed, and Enter sends. The answer has the usual shape, with the typed text in `value`, `labels` and `other`: `{ value: "plants-mouse.up.railway.app", labels: ["plants-mouse.up.railway.app"], other: "plants-mouse.up.railway.app" }`.
+
+`input-mode` picks the keyboard a phone shows, with ui-sdk's [`inputHints`](https://ui-sdk.dev/docs/core#inputhints): `url` and `email` also turn off capitals and corrections. Without it, the box is treated as a short message. `placeholder`, `label` and `input-mode` work on the Other box beside choices too.
+
+The element has `text-only` while it's like this, for styling. Setting `options` later brings the choices back.
+
 ## Telling people the agent is waiting on them
 
 Until it's answered, the question says so in three ways:
@@ -61,17 +81,21 @@ Once sent, the question shows "Answered: Rome" and moves focus there, since Send
 | `question` | none | The question, shown above the choices. It names the group of choices. |
 | `multiple` | off | Checkboxes, for choosing several, instead of radio buttons. A hint under the question says "Choose all that apply." |
 | `max` | no limit | With `multiple`, the most choices allowed. Once that many are chosen, the rest are disabled, and the hint says "Choose up to 2." |
-| `other` | off | Adds a last "Other" choice with a text box. |
+| `other` | off | Adds a last "Other" choice with a text box. With no choices, the text box alone. |
+| `placeholder` | `strings.otherPlaceholder` | The text box's placeholder, for this question. |
+| `label` | `strings.otherLabel`, or the question when text-only | The text box's accessible name, for this question. |
+| `input-mode` | none | The keyboard a phone shows for the text box: `url`, `email`, `tel`, `numeric`, `decimal`, `search` or `text`. |
 | `skippable` | off | Adds a Skip button. |
 | `disabled` | off | Locks every choice and button. |
 | `answered` | set by the element | Present once the question has been answered or skipped. Style it, don't set it; use `answer` instead. |
+| `text-only` | set by the element | Present with `other` and no choices, when the question is just a text box. |
 
 ## Properties
 
 | Property | Type | What it holds |
 | --- | --- | --- |
 | `options` | `QuestionOption[]` | The choices: strings, or `{ value, label?, description?, disabled? }`. A `<ul>` or `<ol>` written inside the element is the starting list. |
-| `question`, `multiple`, `other`, `max`, `skippable`, `disabled` | | The same as the attributes. |
+| `question`, `multiple`, `other`, `max`, `skippable`, `placeholder`, `label`, `inputMode`, `disabled` | | The same as the attributes. |
 | `value` | `string \| string[] \| null` | What's chosen so far: a value, or a list with `multiple`. A typed answer stands in for Other. Set it to choose from script. |
 | `otherText` | `string` | What's typed in the Other box. |
 | `answer` | `QuestionAnswer \| null` | The answer once sent, `{ skipped: true }` once skipped, or `null`. Set it to show a saved answer, like when a chat opens again. `null` makes the question answerable again. Setting it doesn't fire `answerchange`. |

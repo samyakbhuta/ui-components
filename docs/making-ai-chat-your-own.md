@@ -470,7 +470,7 @@ A model can stop and ask a question, or ask permission before it does something.
 ```
 
 **What's new:**
-- `yield { type: "question", … }` shows a question with choices. `other: true` adds an **Other** choice with a text box.
+- `yield { type: "question", … }` shows a question with choices. `other: true` adds an **Other** choice with a text box. With `other: true` and no `options`, it shows just the text box, and `placeholder`, `label` and `inputMode` set its words and phone keyboard.
 - `yield { type: "approval", … }` asks permission to use a tool, showing the `input` it would get. `reason: true` adds a box to say what to do instead.
 - The chat **waits** at that `yield`. When the person answers, the answer comes back as the value of the `yield`, so `const answer = yield {…}` puts it in `answer`:
   - for a question, `answer.labels` has the chosen choices' names, and `answer.value` their values;
