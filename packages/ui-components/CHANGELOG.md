@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.6 (2026-12-16)
 
 - Built on ui-sdk `0.1.0-beta.25`, up from `0.1.0-beta.18`; the peer dependencies now ask for `^0.1.0-beta.25`, and the starters and install commands pin it. Since beta.25, a ui-sdk Tooltip that repeats an icon button's `aria-label` leaves the name to the `aria-label` instead of also pointing `aria-labelledby` at itself, so screen readers still hear each name once.
 - New `<ai-reminders>` ([#102](https://github.com/samyakbhuta/ui-components/issues/102)): a Reminders button for an app's header and the panel it opens, so people see their reminders without leaving the chat. The button is a bell with a label and, with `needs-you`, a count of what needs the person in a warning-coloured bubble, said in its name ("Reminders, 2 need you"). The panel is ui-sdk's Drawer: from the end side, leaving the page usable (`modal-above`), and a bottom sheet that swipes away on a small touch screen, where ui-sdk's `presentation="auto"` popups show one too, read with ui-sdk's `matchesSheet()` as it opens (`side`, `auto` by default). It shows the app's `sections`, each folding with ui-sdk's Collapsible, of compact `<ai-card>`s kept by `id`, so new data changes an item in place and focus stays on it; `setup`, `empty`, `loading` and a `footer` link. A card's press fires `reminderaction` with the item's `id`, and `askable` adds "Ask about this" (`reminderask`). It's a ui-sdk primitive, `reminders`, every element a slot part.
