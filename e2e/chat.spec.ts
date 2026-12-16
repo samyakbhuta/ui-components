@@ -35,7 +35,7 @@ test("a question waits: the box says how to answer, typing answers it, and the r
   await prompt.fill("lisbon");
   await prompt.press("Enter");
   await idle(page);
-  await expect(chat.locator("ai-question [data-part='answer']")).toHaveText("Answered: Lisbon");
+  await expect(chat.locator("ai-question [data-part='answer']")).toHaveText("You answered: Lisbon");
   await expect(chat.locator("ai-message:not([from='user'])").last()).toContainText("Lisbon it is.");
   await expect(prompt).toHaveAttribute("placeholder", "Ask anything…");
 });
