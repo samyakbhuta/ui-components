@@ -113,6 +113,7 @@ The composer has the `listening` attribute meanwhile, for your own styles.
 | `voice-lang` | the nearest `lang`, then the browser's language | The language people speak in, like `fr-FR`. |
 | `listening` | set by the element | Present while voice input listens. Style it, don't set it. |
 | `default-mode`, `default-model`, `default-thinking` | the first choice that isn't disabled | The choice each control starts on. |
+| `model-search` | `auto` | A search field at the top of the Model menu, which matches each model's label and description. `auto` shows it past 10 models; `model-search` (or `true`) always, `false` never. See [A long model list](#a-long-model-list). |
 | `label` | `Prompt` | The prompt's accessible name. It also names the group around the composer, which tells two composers apart. |
 | `placeholder` | `Ask anything…` | The prompt's placeholder. |
 | `hint` | depends on `submit-on` | The line under the box. `hint=""` hides it. |
@@ -147,7 +148,7 @@ Every attribute can change at any time, and what people have typed, attached and
 | `quotes` | `ComposerQuote[]` | The quote cards, in order, as `{ text, from?, id?, source?, at? }`. Set `value` first and then `quotes`, and quotes with `at` go back between the words. `source` says which card the words came from, like "Plan: Surprise party", and shows above them. Set it to restore them, or `[]` to clear them. |
 | `pasteAsFile` | `boolean \| number` | The same as `paste-as-file`: `true` for the default of 2,000 characters, or a number. `false` turns it off. Reads back as the attribute's words. |
 
-`ComposerOption` is `{ value, label, description?, disabled? }`. A `description` shows under the label in the Model and Thinking menus, and as a tooltip on a mode. A `disabled` option shows but can't be chosen.
+`ComposerOption` is `{ value, label, description?, disabled?, group? }`. A `description` shows under the label in the Model and Thinking menus, and as a tooltip on a mode. A `disabled` option shows but can't be chosen. Models and thinking levels with a `group`, like `"Free"` or `"Paid"`, show under that heading in their menu, the groups in the order they first come, after any without one; the narrow composer's Options menu and the Mode control leave groups out.
 
 Properties and attributes set before the element is on the page, or straight after, are all applied together. Like ui-sdk's options, the lists, `strings`, `icons`, `speechRecognizer` and the attributes' properties read back `undefined` when unset.
 
@@ -259,7 +260,7 @@ Set its custom properties on `ai-composer` itself, or once on an element around 
 }
 ```
 
-For anything else, target the parts by `data-part`: `card`, `attachments` (the row of files, which scrolls sideways), `attachment` (with `data-kind="image"` or `"file"`), `attachment-thumb`, `attachment-preview` (an image's `img`), `attachment-icon` and `attachment-type` (the file icon and its type, like PDF), `attachment-text`, `attachment-name`, `attachment-size`, `attachment-remove`, `drop-overlay` (**Drop files to attach**: the drop zone over a `drop-target` area, with `target="document"` over the page), `drop-icon`, `drop-label`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `options` (the menu that holds them when narrow), `options-trigger`, `options-summary`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
+For anything else, target the parts by `data-part`: `card`, `attachments` (the row of files, which scrolls sideways), `attachment` (with `data-kind="image"` or `"file"`), `attachment-thumb`, `attachment-preview` (an image's `img`), `attachment-icon` and `attachment-type` (the file icon and its type, like PDF), `attachment-text`, `attachment-name`, `attachment-size`, `attachment-remove`, `drop-overlay` (**Drop files to attach**: the drop zone over a `drop-target` area, with `target="document"` over the page), `drop-icon`, `drop-label`, `quotes`, `quote`, `quote-source`, `quote-text`, `quote-remove`, `quote-note` and `note` (words written between quotes), `prompt` (the `ui-textarea`), `bar`, `start`, `end`, `attach`, `mode`, `model`, `thinking`, `options` (the menu that holds them when narrow), `options-trigger`, `options-summary`, `options-search-group`, `options-search` (the Model row in Options when Model has a search) and `options-search-hint`, `voice`, `send`, `send-button`, `popup`, `option-description`, `footer`, `status` and `hint`. ui-sdk's own `data-slot` and state attributes, like `[data-checked]` and `[data-highlighted]`, work too. The send button gets `data-busy` while it's Stop, and the card gets `data-dragging` while files are dragged over it.
 
 The composer is a size container: below `34rem` wide it hides the hint and the "Model" prefix. Below `42rem`, when it offers two or more of Mode, Model and Thinking, they fold into one **Options** button that shows what's chosen ("Auto · Sonnet 5.5 · Medium") and opens a menu with a group for each, so the bar keeps to one row and Send stays beside the prompt. The button is named "Options: Auto, Sonnet 5.5, Medium". Choices made there fire the same `modechange`, `modelchange` and `thinkingchange`, and can be cancelled the same way. It lays out right to left under `dir="rtl"`.
 
@@ -293,6 +294,8 @@ composer.strings = {
 | `stopVoice` | `Stop voice input`: the mic button's tooltip while listening |
 | `voiceError(error)` | what's shown when listening stops because something went wrong, by `error` code: `Microphone access is blocked. Allow it in your browser's site settings, then try again.`, `Didn't hear anything. Try again, a little closer to the microphone.`, `No microphone was found.`, `Voice input needs an internet connection.`, or `Voice input stopped.` for anything else |
 | `noMatches` | `No matches`: shown when `/` or `@` finds nothing |
+| `searchModels` | `Search models`: the Model menu's search field, with `model-search`, and the Model row in the narrow composer's Options menu |
+| `noModels` | `No models found`: shown when the Model search matches nothing |
 | `enterHint` | `Enter to send · Shift+Enter for a new line` |
 | `modEnterHint(modifier)` | `${modifier}+Enter to send · Enter for a new line` |
 | `fileRejected(file, reason, limits)` | `notes.exe wasn't attached: that type of file isn't accepted.` `reason` is `file-type`, `file-too-large` or `too-many-files`. |
@@ -452,6 +455,21 @@ composer.models = [
 composer.addEventListener("modelchange", (event) => localStorage.setItem("model", event.detail.value));
 composer.model = localStorage.getItem("model") ?? "haiku-5.5";
 ```
+
+### A long model list
+
+Past 10 models, like a router's list, the Model menu gets a search field at the top. Typing filters the models by label and description, so "code" finds a model described as "Good at code", and groups with nothing left hide. It's ui-sdk's Select search (`ui-select-input`), so the arrow keys still move through the models while the field keeps focus, Enter chooses, and screen readers hear how many match. Closing the menu empties the search.
+
+```ts
+composer.models = [
+  { value: "nova-mini", label: "Nova Mini", description: "Fast, 128K context", group: "Free" },
+  { value: "atlas-small", label: "Atlas Small", description: "Good at code", group: "Free" },
+  // …hundreds more
+  { value: "atlas-large", label: "Atlas Large", description: "$3 / M tokens", group: "Paid" },
+];
+```
+
+Set `model-search` to show the field on a shorter list, or `model-search="false"` to leave it out. Where the composer is narrow and Model folds into **Options**, a searchable Model is one row there, with the chosen model and "Search models…", that opens the same menu beside the Options button (a sheet on a phone); focus goes back to Options when it closes. Every model is still in the page, so for thousands, pass a shorter list, like the models people use most plus the one chosen.
 
 ## Files
 

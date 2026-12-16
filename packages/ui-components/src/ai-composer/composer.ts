@@ -10,6 +10,8 @@ export type ComposerOption = {
   description?: string;
   /** Shown but can't be chosen. */
   disabled?: boolean;
+  /** The Model menu's heading to show it under, like "Free" or "Paid". */
+  group?: string;
 };
 
 /** `/` commands: ui-sdk Trigger Menu data, so items can take `arguments` and `after: "submit"`. */
@@ -84,6 +86,10 @@ export type ComposerStrings = {
   thinking: string;
   /** The one button that holds Mode, Model and Thinking where the composer is narrow. */
   options: string;
+  /** The search field at the top of the Model menu, with `model-search`. */
+  searchModels: string;
+  /** Shown in the Model menu when the search matches nothing. */
+  noModels: string;
   voice: string;
   voiceUnsupported: string;
   listening: string;
@@ -126,6 +132,8 @@ export const defaultStrings: ComposerStrings = {
   model: "Model",
   thinking: "Thinking",
   options: "Options",
+  searchModels: "Search models",
+  noModels: "No models found",
   voice: "Voice input",
   voiceUnsupported: "Voice input isn't supported in this browser",
   listening: "Listening…",
@@ -354,6 +362,11 @@ export type ComposerOptions = {
   defaultMode?: string;
   defaultModel?: string;
   defaultThinking?: string;
+  /**
+   * A search field in the Model menu: `"auto"` (the default) shows it past 10 models, true always,
+   * false never.
+   */
+  modelSearch?: string | boolean;
   modes?: ComposerOption[];
   models?: ComposerOption[];
   thinkingLevels?: ComposerOption[];
@@ -398,6 +411,13 @@ const voiceOf = (value: unknown): "off" | "on" | "hide" =>
 const pasteLimitOf = (value: unknown) =>
   value === undefined || value === null || value === false || value === "false" ? 0 : count(value) || defaultPasteLimit;
 
+/** How many models the Model menu holds before `model-search="auto"` gives it a search field. */
+export const modelSearchThreshold = 10;
+
+/** `model-search`: whether the Model menu has a search field. */
+const modelSearchOf = (value: unknown, models: number) =>
+  value === true || value === "" || value === "true" ? true : value === false || value === "false" ? false : models > modelSearchThreshold;
+
 /** The options it shows, copied into state so a change to any of them renders again. */
 const shown = (options: ComposerOptions) => {
   const strings = { ...defaultStrings, ...options.strings } as ComposerStrings;
@@ -424,6 +444,7 @@ const shown = (options: ComposerOptions) => {
     disabled: options.disabled === true,
     defaults: { mode: words(options.defaultMode), model: words(options.defaultModel), thinking: words(options.defaultThinking) },
     lists: { mode: options.modes ?? [], model: options.models ?? [], thinking: options.thinkingLevels ?? [] },
+    modelSearch: modelSearchOf(options.modelSearch, options.models?.length ?? 0),
     commands: options.commands?.length ? options.commands : undefined,
     references: typeof options.references === "function" || options.references?.length ? options.references : undefined,
     strings,
@@ -525,6 +546,7 @@ export const composer = definePrimitive({
     defaultMode: "string",
     defaultModel: "string",
     defaultThinking: "string",
+    modelSearch: "string",
     modes: "value",
     models: "value",
     thinkingLevels: "value",

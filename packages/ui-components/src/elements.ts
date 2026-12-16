@@ -86,6 +86,8 @@ export interface AiComposerProps {
   defaultMode?: string;
   defaultModel?: string;
   defaultThinking?: string;
+  /** A search field in the Model menu: `"auto"` (the default) past 10 models, true always, false never. */
+  modelSearch?: boolean | "auto" | "true" | "false" | "";
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
   /** How quotes are added: cards above the text, or `> ` lines in it. */
@@ -101,6 +103,7 @@ export interface AiComposerProps {
   "default-mode"?: string;
   "default-model"?: string;
   "default-thinking"?: string;
+  "model-search"?: boolean | "auto" | "true" | "false" | "";
   label?: string;
   placeholder?: string;
   hint?: string;

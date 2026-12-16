@@ -37,6 +37,48 @@ test("@ search loads matches, and options can be disabled or described", async (
   await expect(page.getByRole("option", { name: /Haiku/ })).toContainText("Fastest");
 });
 
+test("a long Model list searches names and descriptions, under group headings", async ({ page }) => {
+  const section = example(page, "model-search");
+  await section.getByRole("combobox", { name: "Model" }).click();
+  const search = page.getByRole("combobox", { name: "Search models" });
+  await expect(search).toBeFocused();
+  await expect(page.getByRole("group", { name: "Free" })).toBeVisible();
+  await page.keyboard.type("good at code");
+  await expect(page.getByRole("group", { name: "Free" })).toBeHidden();
+  await expect(page.getByRole("group", { name: "Paid" }).getByRole("option")).toHaveCount(8);
+  await page.keyboard.press("Enter");
+  await expect(section.getByRole("combobox", { name: "Model" })).toContainText("Nova Large");
+  await expect(section.locator(".event-log")).toHaveText(/^modelchange .*"value":"nova-large"/);
+
+  await section.getByRole("combobox", { name: "Model" }).click();
+  await page.keyboard.type("zzz");
+  await expect(page.getByText("No models found")).toBeVisible();
+  // Closing empties the search.
+  await page.keyboard.press("Escape");
+  await section.getByRole("combobox", { name: "Model" }).click();
+  await expect(page.getByRole("combobox", { name: "Search models" })).toHaveValue("");
+});
+
+test("folded into Options, the Model row opens the same search, and focus comes back to Options", async ({ page }) => {
+  const section = example(page, "model-search");
+  const composer = section.locator("ai-composer");
+  await composer.evaluate((element) => (element.style.maxWidth = "22rem"));
+  await expect(composer.getByRole("combobox", { name: "Model" })).toBeHidden();
+  const options = composer.getByRole("button", { name: /^Options/ });
+  await options.click();
+  await page.getByRole("menuitem", { name: "Model: Nova Mini. Search models" }).click();
+  await expect(page.getByRole("combobox", { name: "Search models" })).toBeFocused();
+  // It opens beside the Options button, the trigger people pressed.
+  const popup = (await page.getByRole("listbox").boundingBox())!;
+  const button = (await options.boundingBox())!;
+  expect(popup.y).toBeGreaterThan(button.y + button.height - 1);
+  expect(Math.abs(popup.x - button.x)).toBeLessThan(button.width + 32);
+  await page.keyboard.type("fern l");
+  await page.keyboard.press("Enter");
+  await expect(options).toHaveAccessibleName("Options: Fern Large, Off");
+  await expect(options).toBeFocused();
+});
+
 test("the streaming example stops on Stop", async ({ page }) => {
   const section = example(page, "streaming");
   await section.getByRole("textbox").fill("Hi");

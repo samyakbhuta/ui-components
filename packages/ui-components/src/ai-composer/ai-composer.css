@@ -715,6 +715,125 @@
     color: color-mix(in srgb, CanvasText 70%, Canvas);
   }
 
+  /* A searchable Model menu: the field stays at the top while the list under it scrolls. */
+  ai-composer [data-search] > [data-part="popup"] {
+    display: flex;
+    flex-direction: column;
+    width: min(22rem, calc(100vw - 1rem));
+    overflow: hidden;
+  }
+
+  ai-composer [data-search] > [data-part="popup"][data-presentation="sheet"] {
+    width: auto;
+  }
+
+  /* ui-sdk puts the select-input slot on the input itself. */
+  ai-composer ui-select-input {
+    display: block;
+    flex: none;
+    padding: 0.125rem 0.125rem 0.375rem;
+  }
+
+  ai-composer [data-slot="select-input"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 0.625rem;
+    border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+    border-radius: 0.5rem;
+    background: Canvas;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  /* 16px, or iOS zooms the page in as the field takes focus. */
+  ai-composer [data-presentation="sheet"] [data-slot="select-input"] {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  ai-composer [data-slot="select-input"]:focus-visible {
+    outline: 2px solid var(--_ai-composer-accent);
+    outline-offset: -1px;
+  }
+
+  ai-composer [data-slot="select-list"] {
+    display: block;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  ai-composer [data-slot="select-group-label"] {
+    display: block;
+    padding: 0.5rem 0.625rem 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: color-mix(in srgb, CanvasText 70%, Canvas);
+  }
+
+  ai-composer [data-slot="select-empty"] {
+    display: none;
+  }
+
+  ai-composer [data-slot="select-empty"][data-empty] {
+    display: block;
+    padding: 0.5rem 0.625rem;
+    font-size: 0.875rem;
+    color: color-mix(in srgb, CanvasText 70%, Canvas);
+  }
+
+  ai-composer [data-slot="select-item-text"] mark {
+    background: none;
+    color: inherit;
+    font-weight: 700;
+  }
+
+  /* In Options, a searchable Model is one row with its choice, which opens the search. */
+  ai-composer [data-part="options-search-group"] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  ai-composer [data-part="options-search-group"] + [data-slot="menu-radio-group"],
+  ai-composer [data-slot="menu-radio-group"] + [data-part="options-search-group"] {
+    margin-top: 0.625rem;
+  }
+
+  ai-composer [data-part="options-search"] {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    margin-top: 0.375rem;
+    padding: 0 0.875rem;
+    border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    cursor: default;
+  }
+
+  ai-composer [data-part="options-search"][data-highlighted] {
+    background: color-mix(in srgb, CanvasText 10%, Canvas);
+  }
+
+  ai-composer [data-part="options-search"] [data-part="option-label"] {
+    font-weight: 600;
+  }
+
+  ai-composer [data-part="options-search-hint"] {
+    color: var(--_ai-composer-muted);
+    font-size: 0.8125rem;
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-part="options-search"] {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
   ai-composer [data-slot="trigger-menu-empty"][data-empty] {
     padding: 0.375rem 0.5rem;
     color: color-mix(in srgb, CanvasText 70%, Canvas);
@@ -856,6 +975,16 @@
     }
 
     ai-composer:has([data-part="options"]) :is([data-part="mode"], ui-select[data-part="model"], ui-select[data-part="thinking"]) {
+      display: none;
+    }
+
+    /* A searchable Model still opens from Options, so only its trigger hides: a popup inside a
+       hidden element has no box. */
+    ai-composer:has([data-part="options"]) ui-select[data-part="model"][data-search] {
+      display: contents;
+    }
+
+    ai-composer:has([data-part="options"]) [data-search] [data-part="model-trigger"] {
       display: none;
     }
   }
