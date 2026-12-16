@@ -275,7 +275,7 @@ function questionToMarkdown(question: StoredQuestion) {
   }
   if (answer && !("skipped" in answer) && answer.other !== null) lines.push(`- [x] Other: ${answer.other}`);
   else if (question.other) lines.push("- [ ] Other");
-  lines.push("", !answer ? "*Not answered.*" : "skipped" in answer ? "*Skipped.*" : `*Answered: ${answer.labels.join(", ")}*`);
+  lines.push("", !answer ? "*Not answered.*" : "skipped" in answer ? "*Skipped.*" : `*You answered: ${answer.labels.join(", ")}*`);
   return lines;
 }
 

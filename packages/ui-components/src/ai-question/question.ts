@@ -40,7 +40,7 @@ export const defaultQuestionStrings: QuestionStrings = {
   send: "Send answer",
   skip: "Skip",
   multipleHint: (max) => (max ? `Choose up to ${max}.` : "Choose all that apply."),
-  answered: (labels) => `Answered: ${labels.join(", ")}`,
+  answered: (labels) => `You answered: ${labels.join(", ")}`,
   skipped: "Skipped",
 };
 
