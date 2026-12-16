@@ -3,6 +3,8 @@
 ## Unreleased
 
 - At 320px wide, like an iPhone SE or a small Android, `<ai-composer>`'s bar keeps to one row with Send at its end ([#124](https://github.com/samyakbhuta/ui-components/issues/124)). Below `42rem` the bar no longer wraps even when only one of Mode, Model and Thinking is offered (so nothing folds into Options): a long model name, like "NVIDIA: Nemotron 3.5 Lightning", is cut short with an ellipsis, and stays whole in the menu and in the select's value for screen readers. The composer was about 50px taller there.
+- On a phone turned sideways, `<ai-composer>` leaves room for the conversation ([#125](https://github.com/samyakbhuta/ui-components/issues/125)). Where the window is `30rem` tall or less, the prompt sits on one row between Attach and Send, Mode, Model and Thinking fold into Options, and the box grows to `5rem` before it scrolls. On a 734×343 phone the box went from 102px tall, plus the hint, to 50px.
+- On a touch-only device (no mouse or trackpad), Return in `<ai-composer>` adds a line and only Send sends, as `submit-on="mod-enter"` does, since a touch keyboard has no Shift+Return. A hardware keyboard's Ctrl+Enter or ⌘+Enter still sends. The "Enter to send" hint is hidden there at any width, not only below `34rem`.
 - `<ai-appearance>`'s looks take two columns where the picker is narrower than `19.75rem`, like in a 320 or 375px phone's sheet, so "Terminal" no longer breaks onto two lines. A 390px phone's sheet still shows one row of four. `--ai-appearance-columns` still wins.
 
 ## 0.1.0-beta.7 (2026-12-16)

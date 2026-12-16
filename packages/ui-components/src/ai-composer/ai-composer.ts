@@ -189,6 +189,8 @@ type Instance = ReturnType<typeof composer>;
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+/** No mouse or trackpad, like a phone: Return adds a line and Send sends, since a touch keyboard has no Shift+Return. */
+const touchOnly = () => typeof matchMedia === "function" && !matchMedia("(any-pointer: fine)").matches;
 
 let instances = 0;
 
@@ -566,7 +568,7 @@ function render(el: HTMLElement, instance: Instance) {
     field.addEventListener("keydown", (event) => {
       if (!event.defaultPrevented && live().historyKey(event)) return;
       if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
-      const modEnter = memory.instance.get().modEnter;
+      const modEnter = memory.instance.get().modEnter || touchOnly();
       if (modEnter ? !(event.metaKey || event.ctrlKey) : event.shiftKey) return;
       // While the suggestion list is open, the menu takes Enter first and marks it handled.
       event.preventDefault();
@@ -767,7 +769,7 @@ function render(el: HTMLElement, instance: Instance) {
         return;
       }
       if (event.key !== "Enter" || event.isComposing) return;
-      const modEnter = memory.instance.get().modEnter;
+      const modEnter = memory.instance.get().modEnter || touchOnly();
       if (modEnter ? event.metaKey || event.ctrlKey : !event.shiftKey) {
         event.preventDefault();
         live().submit({ event, reason: "enter-key" });

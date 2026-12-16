@@ -15,11 +15,12 @@ if (typeof document !== "undefined") {
   Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
   document.elementFromPoint = () => null;
   document.elementsFromPoint = () => [];
-  // jsdom has no matchMedia. A menu with presentation="auto" asks it whether the screen is a small
-  // touch screen; answering no makes it a popover, as on a desktop.
+  // jsdom has no matchMedia. Answer as a desktop with a mouse: a menu with presentation="auto"
+  // asking about a small touch screen gets no, so it's a popover, and <ai-composer> asking for a
+  // fine pointer gets yes, so Enter sends.
   window.matchMedia ??= (media: string) =>
     ({
-      matches: false,
+      matches: /any-pointer:\s*fine/.test(media),
       media,
       onchange: null,
       addEventListener() {},
