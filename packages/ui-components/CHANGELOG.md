@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.6 (2026-12-16)
 
 - New `<ai-reminders>` ([#102](https://github.com/samyakbhuta/ui-components/issues/102)): a Reminders button for an app's header and the panel it opens, so people see their reminders without leaving the chat. The button is a bell with a label and, with `needs-you`, a count of what needs the person in a warning-coloured bubble, said in its name ("Reminders, 2 need you"). The panel is ui-sdk's Drawer: from the end side on a wide screen, leaving the page usable (`modal-above`), and a bottom sheet that swipes away on a narrow one (`side`, `auto` by default). It shows the app's `sections`, each folding with ui-sdk's Collapsible, of compact `<ai-card>`s kept by `id`, so new data changes an item in place and focus stays on it; `setup`, `empty`, `loading` and a `footer` link. A card's press fires `reminderaction` with the item's `id`, and `askable` adds "Ask about this" (`reminderask`). It's a ui-sdk primitive, `reminders`, every element a slot part.
 - New status cards ([#99](https://github.com/samyakbhuta/ui-components/issues/99)), for what a model set up or looked up, like a reminder, an automation or a bill, so people don't read it out of plain text. Both are ui-sdk primitives rendered with `createParts`, every element a slot part, and join ui-sdk's agent bridge.
