@@ -80,7 +80,8 @@ chat.model = async function* () {
   - the message box says how to answer;
   - what's typed answers the question (a choice's name chooses it, anything else is "Other"), or denies the approval with what was typed as the reason.
 - **Always allow:** a tool chosen with Always allow isn't asked about again. Its card shows "Always allowed", and the model gets `{ decision: "always" }` straight away. `alwaysAllowed` holds those tools, to save and restore.
-- **After a reload:** a saved question, approval or plan that wasn't answered asks the model again once it's answered. The answer is in the last message, as `question.answer`, `approval.decision` or `plan.decision`.
+- **After a reload:** when the last message of a restored conversation has a question, approval or plan that wasn't answered, the chat is waiting again (`status` is `"waiting"`), so what's typed answers it as above. Answering it, by pressing or typing, asks the model again. The answer is in the last message, as `question.answer`, `approval.decision` or `plan.decision`.
+- **Stop while it waits:** `stop()` marks that reply stopped, and the chat goes back to idle, so what's typed next is a new message.
 
 ### Plans
 
