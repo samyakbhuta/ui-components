@@ -8,57 +8,19 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "@fontsource-variable/jetbrains-mono";
-import studio from "@samyakbhuta/ui-components/themes/studio.css?inline";
-import terminal from "@samyakbhuta/ui-components/themes/terminal.css?inline";
-import paper from "@samyakbhuta/ui-components/themes/paper.css?inline";
+import { createAppearance, defaultAppearanceThemes } from "@samyakbhuta/ui-components/ai-appearance";
 import "./styles/theme-picker.css";
 
-export const THEMES: Record<string, string> = { studio, terminal, paper };
-export const THEME_STORAGE = "site:theme";
 const DEFAULT = "default";
 
-const isTheme = (name: string | null | undefined): name is string => !!name && name in THEMES;
+/**
+ * The site's appearance, from the package's own `createAppearance`: the choice is kept in
+ * localStorage as `site:theme` and `site:mode`, and every picker on a page shares it, the Select
+ * in each header and the `<ai-appearance>` demo alike.
+ */
+export const siteAppearance = createAppearance({ themes: defaultAppearanceThemes, storageKey: "site" });
 
-/** The theme this page should show: the address's `?theme=`, else the saved choice, else none. */
-export function chosenTheme(): string | null {
-  const asked = new URLSearchParams(location.search).get("theme");
-  if (asked === DEFAULT) return null;
-  if (isTheme(asked)) return asked;
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE);
-    return isTheme(saved) ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Puts a theme's stylesheet on the page, or takes it off with `null`, and marks `<html>` with its name. */
-export function applyTheme(name: string | null) {
-  let style = document.getElementById("site-theme");
-  if (!isTheme(name)) {
-    style?.remove();
-    delete document.documentElement.dataset.siteTheme;
-    return;
-  }
-  if (!style) style = document.head.appendChild(Object.assign(document.createElement("style"), { id: "site-theme" }));
-  style.textContent = THEMES[name];
-  document.documentElement.dataset.siteTheme = name;
-}
-
-function save(name: string | null) {
-  try {
-    if (name) localStorage.setItem(THEME_STORAGE, name);
-    else localStorage.removeItem(THEME_STORAGE);
-  } catch {
-    // Storage is blocked; the choice lasts until the page closes.
-  }
-  // A ?theme= in the address would win next time, so it follows the choice.
-  const url = new URL(location.href);
-  if (url.searchParams.has("theme")) {
-    url.searchParams.delete("theme");
-    history.replaceState(history.state, "", url);
-  }
-}
+const isTheme = (name: string | null | undefined): name is string => !!name && siteAppearance.themes.some((theme) => theme.value === name);
 
 // A palette, for where the picker shows as an icon alone.
 const PALETTE = `<svg class="theme-picker-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H16a5 5 0 0 0 5-5c0-4-4-7.2-9-7.2Z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg>`;
@@ -82,20 +44,30 @@ export function themePickerMarkup(className = "", { compact }: { compact?: strin
   </ui-select>`;
 }
 
-/** Shows the chosen theme, and wires every picker on the page to change it. */
+/** Shows the chosen theme, and wires every picker on the page to change it. `?theme=` picks one as the page opens. */
 export function setUpThemePicker(root: ParentNode = document) {
-  const current = chosenTheme();
-  applyTheme(current);
-  for (const picker of root.querySelectorAll<HTMLElement & { value: string | null }>(".theme-picker")) {
-    picker.value = current ?? DEFAULT;
+  const url = new URL(location.href);
+  const asked = url.searchParams.get("theme");
+  if (isTheme(asked)) siteAppearance.set({ theme: asked });
+  if (url.searchParams.has("theme")) {
+    url.searchParams.delete("theme");
+    history.replaceState(history.state, "", url);
+  }
+  siteAppearance.start();
+  const pickers = () => root.querySelectorAll<HTMLElement & { value: string | null }>(".theme-picker");
+  const show = () => {
+    const { theme } = siteAppearance.get();
+    // Pages read the tokens with their old colours as fallbacks, and style by this mark.
+    if (theme === DEFAULT) delete document.documentElement.dataset.siteTheme;
+    else document.documentElement.dataset.siteTheme = theme;
+    for (const picker of pickers()) if (picker.value !== theme) picker.value = theme;
+  };
+  show();
+  siteAppearance.subscribe(show);
+  for (const picker of pickers()) {
     picker.addEventListener("valuechange", (event) => {
       const value = String((event as CustomEvent<{ value: string }>).detail.value);
-      const name = isTheme(value) ? value : null;
-      applyTheme(name);
-      save(name);
-      for (const other of root.querySelectorAll<HTMLElement & { value: string | null }>(".theme-picker")) {
-        if (other !== picker) other.value = value;
-      }
+      if (isTheme(value)) siteAppearance.set({ theme: value });
     });
   }
 }

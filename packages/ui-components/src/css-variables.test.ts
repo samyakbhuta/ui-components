@@ -32,7 +32,7 @@ test("every custom property a README lists is one its component reads", () => {
 
 test("each colour property falls back to one of ui-sdk's --ui-* tokens before the browser's colours", () => {
   // Sizes, fonts and the syntax colours keep their own defaults; everything else reads a token.
-  const own = /-(radius|max-height|max-width|inset|gap|band|duration|thumbnail-size|font|recording-text|current|flash|width|height|stroke)$|-syntax-/;
+  const own = /-(radius|max-height|max-width|inset|gap|band|duration|thumbnail-size|font|recording-text|current|flash|width|height|stroke|columns)$|-syntax-/;
   for (const [name, css] of Object.entries(stylesheets)) {
     for (const [, privateName, value] of css.matchAll(/^\s*--_((?:ai|uc|market)-[a-z0-9-]+)\s*:\s*(.+);$/gm)) {
       if (own.test(privateName)) continue;

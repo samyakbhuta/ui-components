@@ -21,6 +21,7 @@ const tags = [
   "ai-card",
   "ai-card-list",
   "ai-reminders",
+  "ai-appearance",
   "ai-chat",
   "ai-chat-list",
   "uc-data-table",

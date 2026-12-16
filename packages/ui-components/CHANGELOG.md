@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New `<ai-appearance>` ([#110](https://github.com/samyakbhuta/ui-components/issues/110)): an appearance picker an app drops into its own menu or settings. The looks are tiles, each drawn in that theme's own colours and reading font ("Aa", its accent, two quiet bars and its name), as a ui-sdk Radio Group: Default (no theme), Studio, Terminal and Paper. Below them, Light, Dark or Device as a ui-sdk Segmented Control, Device by default. It applies the choice (the theme's stylesheet in `<head>`, `data-ai-theme` and `data-color-scheme` on `<html>`, and `color-scheme` on `:root`) and remembers it in `localStorage`. `appearancechange` fires with `{ value: { theme, mode }, reason, source }` and can be cancelled; `value` controls it. On a touch screen the tiles sit in one row of four, with 44px targets. Translatable strings, every element a slot part of the ui-sdk primitive `appearance`, and in ui-sdk's agent bridge.
+- New `createAppearance()` and `defaultAppearance()` from `@samyakbhuta/ui-components/ai-appearance`: the choice as ui-sdk's `createPreference` (the theme) and `createColorScheme` (the mode), each saved with `createLocalStorage`, shared by every picker on the page and across tabs. Add your own looks (`{ value, label, href?, css?, preview? }`), rename or leave some out. `script()` writes the inline script for `<head>` that applies a saved look before the first paint, so the page doesn't flash the wrong one. Its `color-scheme` rules also set the variables lightningcss reads where a bundler (Vite among them) rewrote `light-dark()`, so an explicit Dark works there too.
+
 ## 0.1.0-beta.6 (2026-12-16)
 
 - Built on ui-sdk `0.1.0-beta.25`, up from `0.1.0-beta.18`; the peer dependencies now ask for `^0.1.0-beta.25`, and the starters and install commands pin it. Since beta.25, a ui-sdk Tooltip that repeats an icon button's `aria-label` leaves the name to the `aria-label` instead of also pointing `aria-labelledby` at itself, so screen readers still hear each name once.

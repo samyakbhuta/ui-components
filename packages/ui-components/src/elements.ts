@@ -39,6 +39,7 @@ import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrin
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
 import type { AiCardElement, CardAction, CardEvents, CardFact, CardStrings, CardTone } from "./ai-card/ai-card.ts";
 import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
+import type { AiAppearanceElement, Appearance, AppearanceEvents, AppearanceStrings, AppearanceTheme, AppearanceValue } from "./ai-appearance/ai-appearance.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, PlanStrings } from "./ai-plan/ai-plan.ts";
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
@@ -287,6 +288,15 @@ export interface AiCardProps {
   debug?: boolean;
 }
 
+export interface AiAppearanceProps {
+  value?: AppearanceValue;
+  appearance?: Appearance | null;
+  themes?: readonly AppearanceTheme[];
+  strings?: Partial<AppearanceStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 export interface AiCardListProps {
   heading?: string;
   items?: CardListItem[];
@@ -514,6 +524,7 @@ export interface CustomElements {
   "ai-card": { element: AiCardElement; props: AiCardProps; events: CardEvents };
   "ai-card-list": { element: AiCardListElement; props: AiCardListProps; events: CardListEvents };
   "ai-reminders": { element: AiRemindersElement; props: AiRemindersProps; events: RemindersEvents };
+  "ai-appearance": { element: AiAppearanceElement; props: AiAppearanceProps; events: AppearanceEvents };
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
   "uc-data-table": { element: UcDataTableElement; props: UcDataTableProps; events: DataTableEvents };
