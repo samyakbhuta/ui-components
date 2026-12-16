@@ -12,7 +12,7 @@ test("the front page says what the package is, and leads to the chat demo and th
   await expect(page.getByRole("heading", { level: 1, name: "AI chat components" })).toBeVisible();
   // npm shows first, until another package manager is chosen.
   await expect(page.locator(".home-install-tabs .home-install:visible")).toHaveText(
-    "npm install @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.18 @ui-sdk/core@0.1.0-beta.18",
+    "npm install @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.25 @ui-sdk/core@0.1.0-beta.25",
   );
 
   await page.getByRole("link", { name: "Try the chat demo" }).click();
@@ -70,7 +70,7 @@ test("the install command copies for the chosen package manager, which is rememb
   await expect(copy).toHaveAccessibleName("Copy pnpm command");
   await copy.click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "pnpm add @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.18 @ui-sdk/core@0.1.0-beta.18",
+    "pnpm add @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.25 @ui-sdk/core@0.1.0-beta.25",
   );
   await expect(copy).toHaveAccessibleName("Copied pnpm command");
   await expect(page.locator(".copy-status")).toHaveText("Copied");
