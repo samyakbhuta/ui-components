@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, test, vi } from "vitest";
 import { createChatRunner } from "./runner.ts";
-import type { ChatChunk, ChatRunnerChange, ChatRunnerState } from "./types.ts";
+import type { ChatChunk, ChatMessage, ChatRunnerChange, ChatRunnerState } from "./types.ts";
 
 const prompt = (text: string) => ({ text, files: [], references: [] });
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -85,6 +85,44 @@ test("a question waits for answer(), which comes back from the yield; a card fro
   expect(saved.getState().messages.at(-1)!.text).toBe("You chose Rome");
 });
 
+test("a saved chat whose last reply has an open card rests as waiting, and Stop while waiting stops it", async () => {
+  const open: ChatMessage[] = [
+    { role: "user", text: "Plan a trip" },
+    { role: "assistant", text: "", question: { type: "question", question: "Which city?", options: ["Paris", "Rome"] } },
+  ];
+  // From the options, from setMessages, and back to idle once the card is answered or goes.
+  expect(createChatRunner({ messages: open }).getState().status).toBe("waiting");
+  const runner = createChatRunner({ model: async () => "You chose Rome" });
+  runner.setMessages(open);
+  expect(runner.getState().status).toBe("waiting");
+  runner.setMessages([open[0]]);
+  expect(runner.getState().status).toBe("idle");
+  runner.setMessages(open);
+  expect(runner.answer(1, { value: "Rome", labels: ["Rome"], other: null })).toBe(true);
+  expect(runner.getState().status).toBe("streaming");
+  await idle(runner);
+  expect(runner.getState().messages.at(-1)!.text).toBe("You chose Rome");
+  // An answered card, a stopped reply, or a card that isn't in the last message doesn't wait.
+  runner.setMessages([...open.slice(0, 1), { ...open[1], question: { ...open[1].question!, answer: { skipped: true } } }]);
+  expect(runner.getState().status).toBe("idle");
+  runner.setMessages([open[0], { ...open[1], stopped: true }]);
+  expect(runner.getState().status).toBe("idle");
+  runner.setMessages([...open, { role: "user", text: "Never mind" }]);
+  expect(runner.getState().status).toBe("idle");
+
+  // Stopped while the model waits on a card: the card's reply says it stopped, so nothing waits.
+  const live = createChatRunner({
+    model: async function* () {
+      yield { type: "question", question: "Which city?", options: ["Paris", "Rome"] } as ChatChunk;
+    },
+  });
+  live.send(prompt("Plan a trip"));
+  await waiting(live);
+  live.stop();
+  await idle(live);
+  expect(live.getState().messages[1]).toMatchObject({ stopped: true });
+});
+
 test("Always allow decides the same tool at once next time", async () => {
   const decisions: unknown[] = [];
   const runner = createChatRunner({
@@ -147,6 +185,30 @@ test("an error is written on the reply and reported; Retry asks again from the m
   await idle(runner);
   expect(runner.getState().messages.map((message) => message.text)).toEqual(["First", "Answer 2"]);
   expect(runner.getState().messages[1].error).toBeUndefined();
+});
+
+test("a thrown error's action is saved on the reply as plain data, and Retry drops it", async () => {
+  let calls = 0;
+  const runner = createChatRunner({
+    model: async () => {
+      calls++;
+      if (calls === 1) throw Object.assign(new Error("Connect an AI service to start."), { action: { value: "connect", label: "Connect AI", onSelect() {} } });
+      if (calls === 2) throw Object.assign(new Error("Still nothing."), { action: { label: "No value" } });
+      return "Hello";
+    },
+  });
+  runner.send(prompt("Hi"));
+  await idle(runner);
+  expect(runner.getState().messages[1]).toMatchObject({ error: "Connect an AI service to start.", errorAction: { value: "connect", label: "Connect AI" } });
+  expect(Object.keys(runner.getState().messages[1].errorAction!)).toEqual(["value", "label"]);
+  runner.retry();
+  await idle(runner);
+  expect(runner.getState().messages[1].error).toBe("Still nothing.");
+  expect(runner.getState().messages[1].errorAction).toBeUndefined();
+  runner.retry();
+  await idle(runner);
+  expect(runner.getState().messages[1]).toEqual(expect.objectContaining({ text: "Hello" }));
+  expect(runner.getState().messages[1].errorAction).toBeUndefined();
 });
 
 test("thinking and tools stream as plain data, and finish with the reply", async () => {

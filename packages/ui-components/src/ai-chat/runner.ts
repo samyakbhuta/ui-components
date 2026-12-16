@@ -2,6 +2,7 @@
 // anywhere, and the `chat` primitive (or your own view) shows what it writes.
 import type { ChangeSource } from "@ui-sdk/core";
 import type { ApprovalDecisionDetail } from "../ai-approval/approval.ts";
+import type { MessageErrorAction } from "../ai-message/message.ts";
 import type { PlanDecisionDetail } from "../ai-plan/plan.ts";
 import type { QuestionAnswer } from "../ai-question/question.ts";
 import type {
@@ -61,7 +62,18 @@ export const copyMessage = (message: ChatMessage): ChatMessage => ({
   questions: message.questions ? { ...message.questions } : undefined,
   notice: message.notice ? { ...message.notice, actions: message.notice.actions?.map((action) => ({ ...action })) } : undefined,
   cards: message.cards?.map(copyCard),
+  errorAction: message.errorAction ? { ...message.errorAction } : undefined,
 });
+
+/**
+ * The way out a thrown error offers, from its `action`, like
+ * `Object.assign(new Error("Connect an AI service to start"), { action: { value: "connect", label: "Connect AI" } })`.
+ */
+export function errorActionOf(error: unknown): MessageErrorAction | null {
+  const action = (error as { action?: { value?: unknown; label?: unknown } } | null)?.action;
+  if (!action || typeof action !== "object" || !action.value || !action.label) return null;
+  return { value: String(action.value), label: String(action.label) };
+}
 
 /** A deep enough copy of a status card or list. */
 export function copyCard<T extends ChatStatusCard | ChatCardList>(card: T): T {
@@ -105,7 +117,7 @@ export function withAnswer(message: ChatMessage, answer: ChatAnswer): ChatMessag
   }
 }
 
-/** The card the conversation waits on, while its status is `"waiting"`. */
+/** The card the conversation waits on, while its status is `"waiting"` (live, or restored from a saved chat). */
 export function waitingOn(messages: ChatMessage[], status: ChatStatus): ChatWaiting | null {
   if (status !== "waiting") return null;
   for (let index = messages.length - 1; index >= 0; index--) {
@@ -116,13 +128,23 @@ export function waitingOn(messages: ChatMessage[], status: ChatStatus): ChatWait
 }
 
 /**
+ * Where a conversation rests with nothing running: `"waiting"` when its last message is a reply
+ * with a question, approval or plan not yet answered, as in a saved chat restored mid-question;
+ * otherwise `"idle"`.
+ */
+export function restingStatus(messages: ChatMessage[]): ChatStatus {
+  const last = messages.at(-1);
+  return last?.role === "assistant" && !last.stopped && openCard(last) ? "waiting" : "idle";
+}
+
+/**
  * Makes a runner: it runs `model` for each message sent, writing the reply into `messages` as it
  * streams, and pauses on a yielded question, approval or plan until `answer()`. It touches no DOM.
  */
 export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
   let model: ChatModel | null = options.model ?? null;
   let messages: ChatMessage[] = (options.messages ?? []).map(clean);
-  let status: ChatStatus = "idle";
+  let status: ChatStatus = restingStatus(messages);
   let allowed = new Set(options.alwaysAllowed ?? []);
   const listeners = new Set<(state: ChatRunnerState, change: ChatRunnerChange) => void>();
   /** The run going on, so a stale one's writes are dropped once it's replaced. */
@@ -139,7 +161,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
   const cancel = () => {
     run?.controller.abort();
     run = null;
-    status = "idle";
+    status = restingStatus(messages);
   };
 
   async function start(prompt: ChatPrompt, label: string | undefined, source: ChangeSource) {
@@ -158,6 +180,8 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
 
     let chosenModel = label;
     let reply: number | null = null;
+    /** The message whose card the model is paused on, so Stop then marks that one stopped. */
+    let paused: number | null = null;
     let thinkingStarted = 0;
     const ensureReply = () => {
       if (reply !== null) return reply;
@@ -289,6 +313,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
                 emit("waiting");
                 break;
               }
+              paused = index;
               answer = await new Promise<ChatAnswer>((resolve, reject) => {
                 current.settle = resolve;
                 current.waiting = index;
@@ -300,6 +325,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
                 current.waiting = null;
                 if (live()) status = "streaming";
               });
+              paused = null;
               continue;
             }
           }
@@ -310,7 +336,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
       if (!live()) return;
       if (controller.signal.aborted) {
         const last = messages.at(-1);
-        const index = reply ?? (last?.role === "user" ? ensureReply() : null);
+        const index = reply ?? paused ?? (last?.role === "user" ? ensureReply() : null);
         if (index !== null) {
           const stopped = words().stopped;
           write(index, (message) => ({
@@ -323,7 +349,8 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
         }
       } else {
         const text = error instanceof Error && error.message ? error.message : words().error;
-        write(ensureReply(), (message) => ({ ...message, error: text }));
+        const action = errorActionOf(error);
+        write(ensureReply(), (message) => ({ ...message, error: text, ...(action ? { errorAction: action } : {}) }));
         finish();
         emit("error", "programmatic", error);
       }
@@ -331,7 +358,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
       if (live()) {
         finish();
         run = null;
-        status = "idle";
+        status = restingStatus(messages);
         emit("reply");
       }
     }
@@ -408,6 +435,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
     setMessages(next, { reason = "replace", source = "programmatic" } = {}) {
       if (reason === "replace" || reason === "clear") cancel();
       messages = (next ?? []).map(clean);
+      if (!run) status = restingStatus(messages);
       emit(reason, source);
     },
   };

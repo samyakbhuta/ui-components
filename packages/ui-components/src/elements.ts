@@ -26,6 +26,7 @@ import type {
   Highlighter,
   MessageActionName,
   MessageAttachment,
+  MessageErrorAction,
   MessageEvents,
   MessageFeedback,
   MessageIcons,
@@ -121,6 +122,8 @@ export interface AiMessageProps {
   /** A list, or the attribute's space-separated words, like `"copy retry feedback"`. */
   actions?: MessageActionName[] | string;
   error?: string | null;
+  /** A button beside the error, like `{ value: "connect", label: "Connect AI" }`. */
+  errorAction?: MessageErrorAction | null;
   feedback?: MessageFeedback | null;
   versions?: NumberAttribute;
   version?: NumberAttribute;

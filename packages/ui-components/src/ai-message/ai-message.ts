@@ -23,6 +23,7 @@ import {
   type MessageAttachment,
   type MessageAttachmentOpen,
   type MessageCompleteReason,
+  type MessageErrorAction,
   type MessageFeedback,
   type MessageFeedbackReason,
   type MessageIcons,
@@ -42,6 +43,7 @@ export type {
   MessageAttachment,
   MessageAttachmentOpen,
   MessageCompleteReason,
+  MessageErrorAction,
   MessageFeedback,
   MessageFeedbackReason,
   MessageIcons,
@@ -55,6 +57,8 @@ export type {
 
 /** What `messageaction` carries in `event.detail`: the action pressed. */
 export type MessageActionDetail = { value: MessageAction; reason: MessageActionReason; source: ChangeSource; event?: Event };
+/** What `erroraction` carries in `event.detail`: the error action's `value`. */
+export type MessageErrorActionDetail = { value: string; reason: MessageActionReason; source: ChangeSource; event?: Event };
 /** What `messagefeedback` carries in `event.detail`: the new rating, or null when it's cleared. */
 export type MessageFeedbackDetail = { value: MessageFeedback | null; reason: MessageFeedbackReason; source: ChangeSource; event?: Event };
 /** What `messageversion` carries in `event.detail`: the version asked for, counting from 1. */
@@ -69,6 +73,7 @@ export type MessageCompleteDetail = { value: string; reason: MessageCompleteReas
 /** The events this element fires, by name. None of them bubble: listen on the message, or with `{ capture: true }` around it. */
 export type MessageEvents = {
   messageaction: CustomEvent<MessageActionDetail>;
+  erroraction: CustomEvent<MessageErrorActionDetail>;
   messagecomplete: CustomEvent<MessageCompleteDetail>;
   messagefeedback: CustomEvent<MessageFeedbackDetail>;
   messageversion: CustomEvent<MessageVersionDetail>;
@@ -97,6 +102,8 @@ export interface AiMessageElement extends HTMLElement {
   actions: MessageActionName[] | string | undefined;
   /** Why the reply failed, or null. Set it, even to "", to show the error. */
   error: string | null;
+  /** A button beside the error, like `{ value: "connect", label: "Connect AI" }`, or null. Pressing it fires `erroraction`. */
+  errorAction: MessageErrorAction | null | undefined;
   /** The rating given with Good response or Bad response, or null. Setting it doesn't fire `messagefeedback`. */
   feedback: MessageFeedback | null;
   /** How many versions of this reply there are. From 2, arrows step between them. */
@@ -131,6 +138,8 @@ export interface AiMessageElement extends HTMLElement {
     showVersion(version: number): boolean;
     /** Reports an action, as its button does. Returns false when it was cancelled. Copying is the Copy button's own. */
     act(action: MessageAction): boolean;
+    /** Presses the error's action, as its button does. Returns false when there's none or it was cancelled. */
+    pressErrorAction(): boolean;
   };
   // Its events are typed here, not in the global map, like the other elements built on ui-sdk.
   addEventListener<K extends keyof MessageElementEventMap>(
@@ -410,7 +419,7 @@ function render(el: HTMLElement, instance: Instance) {
   // ---- The error ----
 
   const renderError = (state: State) => {
-    const key = state.error === null ? "" : JSON.stringify([state.error, state.strings.error, state.icons.error]);
+    const key = state.error === null ? "" : JSON.stringify([state.error, state.errorAction, state.strings.error, state.icons.error]);
     if (key === memory.errorKey) return;
     memory.errorKey = key;
     const error = part("error");
@@ -421,6 +430,17 @@ function render(el: HTMLElement, instance: Instance) {
     const text = document.createElement("span");
     text.textContent = state.error || state.strings.error;
     error.replaceChildren(mark, text);
+    if (!state.errorAction) return;
+    // A ui-sdk Button, so people and agents press it by its label.
+    const holder = document.createElement("ai-message-error-action");
+    const wrapper = document.createElement("ui-button");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = state.errorAction.label;
+    wrapper.append(button);
+    wrapper.addEventListener("action", (event) => api.pressErrorAction({ source: (event as CustomEvent<UiActionDetail>).detail.source }));
+    holder.append(wrapper);
+    error.append(holder);
   };
 
   // ---- The time and model ----
@@ -859,15 +879,17 @@ const parts = createParts(message, {
     },
     events: {
       onAction: "messageaction",
+      onErrorAction: "erroraction",
       onFeedback: "messagefeedback",
       onVersion: "messageversion",
       onAttachmentOpen: "attachmentopen",
       onQuoteOpen: "quoteopen",
       onComplete: "messagecomplete",
     },
-    api: ["appendText", "done", "fail", "rate", "showVersion", "act"],
+    api: ["appendText", "done", "fail", "rate", "showVersion", "act", "pressErrorAction"],
     render: (el, instance) => render(el, instance),
   },
+  "error-action": { tag: "ai-message-error-action", display: "block" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */

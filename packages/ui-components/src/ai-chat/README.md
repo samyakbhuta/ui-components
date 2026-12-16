@@ -38,7 +38,7 @@ New to it? [Making `<ai-chat>` your own](https://github.com/samyakbhuta/ui-compo
 - `prompt` is what was sent, from the composer: `text`, `files`, and the chosen `mode`, `model` and `thinking` level, if those are on.
 - `signal` aborts when Stop is pressed. Pass it to `fetch`.
 
-It returns an async generator (or any async iterable) of chunks, or a promise of the whole text. A chunk is a string of text to add, or one of these:
+It returns an async generator (or any async iterable) of chunks, or a promise of the whole text. When it throws, the reply shows the error's `message` with Retry, and the error's `action`, if it has one, as a button beside it: see [Errors that need more than Retry](#errors-that-need-more-than-retry). A chunk is a string of text to add, or one of these:
 
 | Chunk | What it shows |
 | --- | --- |
@@ -80,7 +80,8 @@ chat.model = async function* () {
   - the message box says how to answer;
   - what's typed answers the question (a choice's name chooses it, anything else is "Other"), or denies the approval with what was typed as the reason.
 - **Always allow:** a tool chosen with Always allow isn't asked about again. Its card shows "Always allowed", and the model gets `{ decision: "always" }` straight away. `alwaysAllowed` holds those tools, to save and restore.
-- **After a reload:** a saved question, approval or plan that wasn't answered asks the model again once it's answered. The answer is in the last message, as `question.answer`, `approval.decision` or `plan.decision`.
+- **After a reload:** when the last message of a restored conversation has a question, approval or plan that wasn't answered, the chat is waiting again (`status` is `"waiting"`), so what's typed answers it as above. Answering it, by pressing or typing, asks the model again. The answer is in the last message, as `question.answer`, `approval.decision` or `plan.decision`.
+- **Stop while it waits:** `stop()` marks that reply stopped, and the chat goes back to idle, so what's typed next is a new message.
 
 ### Plans
 
@@ -172,7 +173,8 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 | Event | `value` | When |
 | --- | --- | --- |
 | `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"`, `"card"` (`updateCard()` changed a status card) or `"clear"`; and `"answer"` when there's no runner. Text streaming in doesn't fire it. |
-| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry. Stop doesn't fire it. |
+| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry, and its `action` if it has one. Stop doesn't fire it. |
+| `erroraction` | `{ value, reason, source, index }` | A failed reply's error action, like Connect AI, was pressed. `value` is the action's and `index` is the reply's. The chat passes it on from the `<ai-message>`. Cancelable. |
 | `chatsend` | the `ComposerPrompt` | A prompt is about to be sent. `reason` is `"submit"` or `"imperative"`. Cancelable: `preventDefault()` keeps it from the runner. Without a runner, add the message yourself. A typed answer to a waiting card fires `chatanswer` instead. |
 | `chatanswer` | `{ index, answer }` | A card is about to be answered: pressed (`"press"`), typed in the box (`"typed"`) or from code (`"imperative"`). Cancelable. |
 | `chatstop` | `null` | Stop was pressed (`"press"`), or `stop()` called (`"imperative"`). |
@@ -261,6 +263,27 @@ chat.addEventListener("noticeaction", (event) => {
 
 The reply shows the card, and the message box locks, saying "Sending is paused until 3:00 PM" underneath. It unlocks by itself at the reset time, or when the notice is dismissed. A button press only tells you: call `unlock()` once the way round has worked. `messages` keeps the notice, and a saved chat locks again only while it still applies.
 
+## Errors that need more than Retry
+
+Retry can't fix a missing key or a sign-in. Give the error an `action`, `{ value, label }`, and the reply shows it as a button beside the error, with Retry still in its place:
+
+```ts
+chat.model = async function* ({ messages, signal }) {
+  const key = localStorage.getItem("api-key");
+  if (!key) {
+    throw Object.assign(new Error("Connect an AI service to start."), { action: { value: "connect", label: "Connect AI" } });
+  }
+  // …stream the reply
+};
+
+chat.addEventListener("erroraction", async (event) => {
+  if (event.detail.value !== "connect") return;
+  if (await openConnectDialog()) chat.retry(event.detail.index);
+});
+```
+
+The button only tells you: the error stays until a retry or a new message replaces the reply. The action is plain data, saved in the reply's `errorAction`, so a function on it, like an `onSelect`, isn't kept; do the work in `erroraction`. For a failure that should stop the chat until it's sorted, like a usage limit, yield a notice instead.
+
 ## Quoting
 
 Selecting words anywhere in a message, its cards included, shows a **Quote** button. Words from a card, like a plan's step or a failed command's output, are labelled with it. Pressing it adds them to the box as a card, and several can be added; then people type what they want to ask. The sent message shows the quotes in it, in the order written, between your words, and pressing one scrolls back to the message it came from and marks it for a moment.
@@ -295,7 +318,7 @@ Each `ChatMessage` is `{ role, text, createdAt }`, plus what the reply held:
 - `createdAt`: when it was sent, or when the reply started, as an ISO time. Each message shows it as "5 minutes ago" on hover or focus (see [`<ai-message>`'s Time and model](../ai-message/README.md#time-and-model));
 - `model`: on a reply, the label of the model that wrote it;
 - `quotes`: on a message of yours, the words it quoted, as `{ text, from, id, source?, at? }`, with `at` saying where in `text` each sits when people wrote between quotes, with `source` naming the card for words from one, like "Plan: Surprise party", where `id` is the quoted message's index in `messages`. The model gets them too, apart from `text`, so you decide how to put them in its prompt;
-- `error`, `stopped` and `feedback`;
+- `error`, `errorAction` (the `{ value, label }` of the error's action, if it had one), `stopped` and `feedback`;
 - `thinking`, `tools` and `sources`, and `suggestions`, the follow-ups, which only the newest message that has them shows;
 - while a reply streams in, `streaming: true`, `thinking.done: false` and `running: true` on a tool still running. A finished conversation has none of them;
 - a `question` with its `answer`, a set of `questions` with its `answers`, an `approval` with its `decision`, or a `plan` with its `decision`.
@@ -460,11 +483,11 @@ Style the parts inside through their own custom properties and parts.
 
 ## Tests
 
-`runner.test.ts` covers the runner without any DOM: streaming into plain data, a question answered through `answer()`, Stop, Retry, errors, Always allow and answering a saved card.
+`runner.test.ts` covers the runner without any DOM: streaming into plain data, a question answered through `answer()`, Stop, Retry, errors and their actions, Always allow and answering a saved card.
 
 `ai-chat.test.ts` covers:
 - streaming, a promise, Stop and the signal;
-- errors with `chaterror`, and Retry;
+- errors with `chaterror`, and Retry, and an error's action with `erroraction`, saved and restored;
 - thinking, tools, sources and follow-ups;
 - each message's time, and the reply's model, from the composer or a `model` chunk;
 - quoting into the box, quotes sent and saved, and going back to the quoted message;

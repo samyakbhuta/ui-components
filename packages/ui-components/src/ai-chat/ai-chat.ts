@@ -19,7 +19,7 @@ import type { AiApprovalElement } from "../ai-approval/ai-approval.ts";
 import type { AiCardElement, CardActionDetail } from "../ai-card/ai-card.ts";
 import type { AiCardListElement, CardOpenDetail } from "../ai-card-list/ai-card-list.ts";
 import type { AiComposerElement, ComposerPrompt } from "../ai-composer/ai-composer.ts";
-import type { AiMessageElement } from "../ai-message/ai-message.ts";
+import type { AiMessageElement, MessageErrorActionDetail } from "../ai-message/ai-message.ts";
 import { type AiNoticeElement, type NoticeActionDetail, resetDate } from "../ai-notice/ai-notice.ts";
 import type { AiPlanElement } from "../ai-plan/ai-plan.ts";
 import type { AiQuestionElement } from "../ai-question/ai-question.ts";
@@ -81,6 +81,8 @@ export type ChatEvents = {
   chatstop: CustomEvent<ChatStopDetail>;
   /** Retry was pressed. Cancelable. */
   chatretry: CustomEvent<ChatRetryDetail>;
+  /** A failed reply's error action was pressed, like Connect AI, passed on with the message's `index`. Cancelable. */
+  erroraction: CustomEvent<ChatErrorActionDetail>;
   /** A notice's button or link was pressed, passed on from the `<ai-notice>`. Cancelable. */
   noticeaction: CustomEvent<NoticeActionDetail>;
   /** A status card's button was pressed, passed on from the `<ai-card>` with which card. Cancelable. */
@@ -89,6 +91,8 @@ export type ChatEvents = {
   cardopen: CustomEvent<ChatCardOpenDetail>;
 };
 
+/** What the chat's `erroraction` carries: the action's `value`, and the failed reply's `index`. */
+export type ChatErrorActionDetail = MessageErrorActionDetail & { index: number };
 /** What the chat's `cardaction` carries: the action's `value`, the card's `id`, and the message's `index`. */
 export type ChatCardActionDetail = CardActionDetail & { card: string; index: number };
 /** What the chat's `cardopen` carries: the row's `value`, the list's `id`, and the message's `index`. */
@@ -325,6 +329,11 @@ function render(el: AiChatElement, instance: Instance) {
         composerOf().focus();
       }
     });
+    // The app does what the error's action asks, like connecting a service, then may retry.
+    element.addEventListener("erroraction", (event) => {
+      const passed = new CustomEvent("erroraction", { detail: { ...event.detail, index: indexOf(element) }, cancelable: true });
+      if (!el.dispatchEvent(passed)) event.preventDefault();
+    });
     element.addEventListener("quoteopen", (event) => {
       const target = memory.shown[Number(event.detail.value.quote.id)];
       if (target?.element.isConnected) highlight(target.element);
@@ -516,6 +525,10 @@ function render(el: AiChatElement, instance: Instance) {
     if (element.time?.toISOString() !== (data.createdAt ? new Date(data.createdAt).toISOString() : undefined)) element.time = data.createdAt ?? null;
     if ((element.model ?? undefined) !== data.model) element.model = data.model ?? null;
 
+    if (shown.keys.errorAction !== json(data.errorAction)) {
+      shown.keys.errorAction = json(data.errorAction);
+      element.errorAction = data.errorAction ?? null;
+    }
     // Text: streamed in while `streaming`, then finished, or failed.
     if (data.streaming) {
       if (!element.streaming) element.streaming = true;

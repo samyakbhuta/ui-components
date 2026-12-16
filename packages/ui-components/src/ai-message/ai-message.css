@@ -689,6 +689,39 @@
     display: none;
   }
 
+  ai-message [data-part="error"]:has([data-slot="message-error-action"]) {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  ai-message [data-part="error"]:has([data-slot="message-error-action"]) > span:not([data-part]) {
+    flex: 1 1 12rem;
+  }
+
+  ai-message [data-slot="message-error-action"] button {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--_ai-message-muted);
+    border-radius: 0.5rem;
+    background: var(--ui-background, Canvas);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  ai-message [data-slot="message-error-action"] button:hover {
+    background: color-mix(in srgb, CanvasText 6%, var(--ui-background, Canvas));
+  }
+
+  ai-message [data-slot="message-error-action"] button:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
   ai-message [data-part="error-icon"] svg {
     display: block;
     width: 1.125rem;
