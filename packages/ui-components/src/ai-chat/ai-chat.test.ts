@@ -281,6 +281,33 @@ test("a saved conversation shows again, and an unanswered question asks the mode
   expect(replies().at(-1)!.text).toBe("Rome it is.");
 });
 
+test("a saved conversation waiting on a question is waiting again: typing answers it, not a new prompt", async () => {
+  const seen: ChatMessage[][] = [];
+  const saved: ChatMessage[] = [
+    { role: "user", text: "Plan a trip" },
+    { role: "assistant", text: "Which city?", question: { type: "question", question: "Which city?", options: ["Paris", "Rome"] } },
+  ];
+  const { chat, prompt, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* ({ messages }) {
+      seen.push(messages);
+      yield "Rome it is.";
+    };
+  });
+  chat.messages = saved;
+  await settle();
+  expect(chat.status).toBe("waiting");
+  expect(chat.waiting).toBe(true);
+  expect(chat.hasAttribute("waiting")).toBe(true);
+  expect(prompt.placeholder).toBe("Answer the question above, or type your answer");
+
+  await send(chat, "rome");
+  await idle();
+  expect(chat.messages.filter((message) => message.role === "user")).toHaveLength(1);
+  expect(seen[0].at(-1)!.question!.answer).toEqual({ value: "Rome", labels: ["Rome"], other: null });
+  expect(replies().at(-1)!.text).toBe("Rome it is.");
+  expect(chat.status).toBe("idle");
+});
+
 test("without a model, the reply says so", async () => {
   const { chat, replies, idle } = await mount();
   await send(chat, "Hi");
