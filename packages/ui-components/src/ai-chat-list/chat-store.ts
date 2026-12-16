@@ -29,8 +29,11 @@ export interface ChatStore {
   /** Every saved chat, newest first. */
   list(): SavedChat[];
   get(id: string): SavedChat | undefined;
-  /** Saves a chat, adding it or replacing the one with its id. */
-  put(chat: SavedChat): void;
+  /**
+   * Saves a chat, adding it or replacing the one with its id. Returns `false` when storage is full
+   * or blocked: the chat is then kept for this page only. A store of your own may return nothing.
+   */
+  put(chat: SavedChat): boolean | void;
   /** Gives a chat a new name. Returns `false` when there's no such chat or the name is empty. */
   rename(id: string, title: string): boolean;
   /** Deletes a chat. Returns `false` when there's no such chat. */
@@ -101,13 +104,16 @@ export function createChatStore({ key = "ai-chats", storage = defaultStorage() }
     try {
       if (value === null) storage?.removeItem(name);
       else storage?.setItem(name, value);
+      return true;
     } catch {
       // Full or blocked storage: keep going in memory.
+      return false;
     }
   };
   const save = (reason: ChatStoreChangeReason) => {
-    write(key, JSON.stringify(chats));
+    const written = write(key, JSON.stringify(chats));
     notify(reason);
+    return written;
   };
   const sorted = () => [...chats].sort((a, b) => b.updatedAt - a.updatedAt);
 
@@ -125,7 +131,7 @@ export function createChatStore({ key = "ai-chats", storage = defaultStorage() }
       const at = chats.findIndex((saved) => saved.id === chat.id);
       if (at === -1) chats.push(chat);
       else chats[at] = chat;
-      save("put");
+      return save("put");
     },
     rename(id, title) {
       const chat = chats.find((saved) => saved.id === id);
