@@ -160,6 +160,11 @@
     margin-inline-start: 1.75rem;
   }
 
+  /* Text only: the box alone, under the question. */
+  ai-question[text-only] [data-part="other-input"] {
+    margin: 0.5rem 0 0;
+  }
+
   ai-question [data-part="other-input"] input {
     box-sizing: border-box;
     width: 100%;

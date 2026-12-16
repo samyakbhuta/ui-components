@@ -58,10 +58,10 @@ test("one choice: radios named by the question, and Send once one is chosen", as
   expect(question.hasAttribute("answered")).toBe(true);
   expect(view.queryByRole("button", { name: "Send answer" })).toBeNull();
   const line = question.querySelector<HTMLElement>("[data-part='answer']")!;
-  expect(line.textContent).toBe("Answered: Rome");
+  expect(line.textContent).toBe("You answered: Rome");
   expect(document.activeElement).toBe(line);
   // Read out through ui-sdk's shared live region.
-  await vi.waitFor(() => expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).toContain("Answered: Rome"));
+  await vi.waitFor(() => expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).toContain("You answered: Rome"));
   expect(question.querySelector<HTMLElement>("[data-part='status']")!.hidden).toBe(true);
   expect(group.hasAttribute("aria-describedby")).toBe(false);
 
@@ -117,7 +117,7 @@ test("several choices: checkboxes, a hint, and max disables the rest", async () 
   await user.click(send());
   // Values follow the order of the choices, with the typed answer last.
   expect(answers).toEqual([{ value: ["Museums", "Hiking"], labels: ["Museums", "Hiking"], other: "Hiking" }]);
-  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("Answered: Museums, Hiking");
+  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("You answered: Museums, Hiking");
 });
 
 test("cancelling answerchange keeps the question open; Skip sends a skipped answer", async () => {
@@ -235,7 +235,7 @@ test("the primitive renders on a server, and its parts come and go with the answ
     expect(view.part("actions")!.isConnected).toBe(false);
     expect(view.part("answer")!.isConnected).toBe(true);
     expect(view.part("root")!.hasAttribute("answered")).toBe(true);
-    expect(view.announced).toContain("Answered: Rome");
+    expect(view.announced).toContain("You answered: Rome");
   } finally {
     view.unmount();
   }
@@ -251,4 +251,74 @@ test("setting strings keeps the choices built, so focus and what's chosen stay",
   expect(view.getByRole("radio", { name: "Rome" })).toBe(rome);
   expect(document.activeElement).toBe(rome);
   expect(view.getByRole("button", { name: "Go" })).toBeTruthy();
+});
+
+test("text-only: no choices and Other is just a text box, named by the question", async () => {
+  const user = userEvent.setup();
+  const { question, answers, view, send } = await mount(`<ai-question question="What's your dormouse's address?" other></ai-question>`);
+  expect(question.hasAttribute("text-only")).toBe(true);
+  expect(view.queryByRole("radiogroup")).toBeNull();
+  expect(view.queryByRole("radio")).toBeNull();
+  const box = view.getByRole("textbox", { name: "What's your dormouse's address?", description: "Waiting for your answer" });
+  expect(box.getAttribute("placeholder")).toBe("Type your own answer");
+  expect(box.getAttribute("enterkeyhint")).toBe("send");
+  expect(isDisabled(send())).toBe(true);
+
+  await user.type(box, "  plants-mouse.up.railway.app ");
+  await settle();
+  expect(isDisabled(send())).toBe(false);
+  await user.clear(box);
+  await settle();
+  expect(isDisabled(send())).toBe(true);
+  await user.type(box, "plants-mouse.up.railway.app{Enter}");
+  await settle();
+
+  expect(answers).toEqual([{ value: "plants-mouse.up.railway.app", labels: ["plants-mouse.up.railway.app"], other: "plants-mouse.up.railway.app" }]);
+  expect((box as HTMLInputElement).readOnly).toBe(true);
+  expect(document.activeElement).toBe(question.querySelector("[data-part='answer']"));
+});
+
+test("text-only: placeholder, label and input-mode set the box's words and keyboard", async () => {
+  const { question, view } = await mount(
+    `<ai-question question="What's your dormouse's address?" other placeholder="plants-mouse.up.railway.app" label="dormouse address" input-mode="url"></ai-question>`,
+  );
+  const box = view.getByRole("textbox", { name: "dormouse address" });
+  expect(box.getAttribute("aria-describedby")!.split(" ")).toContain(question.querySelector("[data-part='legend']")!.id);
+  expect(box.getAttribute("placeholder")).toBe("plants-mouse.up.railway.app");
+  expect(box.getAttribute("inputmode")).toBe("url");
+  expect(box.getAttribute("autocapitalize")).toBe("none");
+  expect(box.getAttribute("spellcheck")).toBe("false");
+
+  question.inputMode = "email";
+  await settle();
+  expect(box.getAttribute("inputmode")).toBe("email");
+  question.inputMode = "";
+  question.placeholder = "";
+  await settle();
+  expect(box.hasAttribute("inputmode")).toBe(false);
+  expect(box.getAttribute("placeholder")).toBe("Type your own answer");
+});
+
+test("text-only: a saved answer shows in the box, and choices added later bring back the radios", async () => {
+  const { question, view } = await mount(`<ai-question question="Which city?" other></ai-question>`, (q) => {
+    q.answer = { value: "Oslo", labels: ["Oslo"], other: "Oslo" };
+  });
+  expect((view.getByRole("textbox") as HTMLInputElement).value).toBe("Oslo");
+  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("You answered: Oslo");
+
+  question.answer = null;
+  question.options = ["Paris", "Rome"];
+  await settle();
+  expect(question.hasAttribute("text-only")).toBe(false);
+  expect(view.getAllByRole("radio")).toHaveLength(3);
+  expect(view.getByRole("textbox", { name: "Your own answer" })).toBeTruthy();
+});
+
+test("placeholder and label apply to the Other box beside choices too", async () => {
+  const { view } = await mount(`<ai-question question="Which city?" other placeholder="Another city" label="Another city"></ai-question>`, (q) => {
+    q.options = ["Paris"];
+  });
+  const box = view.getByRole("textbox", { name: "Another city" });
+  expect(box.getAttribute("placeholder")).toBe("Another city");
+  expect(box.hasAttribute("aria-describedby")).toBe(false);
 });

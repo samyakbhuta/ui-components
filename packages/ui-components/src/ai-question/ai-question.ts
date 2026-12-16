@@ -2,15 +2,15 @@ import "@ui-sdk/web/button";
 import "@ui-sdk/web/checkbox";
 import "@ui-sdk/web/input";
 import "@ui-sdk/web/radio";
-import type { ChangeSource } from "@ui-sdk/core";
+import { inputHints, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
-import { canSend, normalize, OTHER, question, type QuestionAnswer, type QuestionAnswerReason, type QuestionOption, type QuestionStrings } from "./question.ts";
+import { canSend, isTextOnly, normalize, OTHER, question, type QuestionAnswer, type QuestionAnswerReason, type QuestionInputMode, type QuestionOption, type QuestionStrings } from "./question.ts";
 import styles from "./ai-question.css?inline";
 
 export { defaultQuestionStrings, question } from "./question.ts";
-export type { QuestionAnswer, QuestionAnswerDetail, QuestionAnswerReason, QuestionOption, QuestionOptions, QuestionStrings } from "./question.ts";
+export type { QuestionAnswer, QuestionAnswerDetail, QuestionAnswerReason, QuestionInputMode, QuestionOption, QuestionOptions, QuestionStrings } from "./question.ts";
 
 /** What `answerchange` carries in `event.detail`. */
 export type QuestionAnswerChangeDetail = {
@@ -31,7 +31,8 @@ export interface QuestionElementEventMap extends HTMLElementEventMap, QuestionEv
 
 /**
  * `<ai-question>`: a question the model asks, with choices to pick from: one with radio buttons,
- * or several with `multiple`, plus an optional "Other" with a text box. It's ui-sdk's `question`
+ * or several with `multiple`, plus an optional "Other" with a text box. With `other` and no
+ * choices, it's just the text box. It's ui-sdk's `question`
  * primitive (`question.ts`) rendered as custom elements. See README.md beside this file.
  */
 export interface AiQuestionElement extends HTMLElement {
@@ -41,6 +42,12 @@ export interface AiQuestionElement extends HTMLElement {
   other: boolean;
   max: number | null;
   skippable: boolean;
+  /** The text box's placeholder, for this question. Replaces `strings.otherPlaceholder`. */
+  placeholder: string;
+  /** The text box's accessible name, for this question. Replaces `strings.otherLabel`. */
+  label: string;
+  /** The keyboard a phone shows for the text box, like `url` or `email`. */
+  inputMode: QuestionInputMode | "";
   disabled: boolean;
   strings: Partial<QuestionStrings> | undefined;
   /** What's chosen so far: a value, or a list with `multiple`. A typed answer stands in for Other. */
@@ -110,6 +117,24 @@ function option(multiple: boolean, value: string, label: string, description: st
   return item;
 }
 
+const describe = (element: Element, ids: (string | false)[]) => {
+  const described = ids.filter(Boolean).join(" ");
+  if (described) element.setAttribute("aria-describedby", described);
+  else element.removeAttribute("aria-describedby");
+};
+
+const modes: string[] = ["url", "email", "tel", "numeric", "decimal", "search"];
+const hintNames = ["inputmode", "enterkeyhint", "autocomplete", "autocapitalize", "autocorrect", "spellcheck"];
+
+/** The keyboard, Return key, autofill and corrections for the box, from ui-sdk's `inputHints`. A typed answer is a short message unless a mode says otherwise. */
+function typingHints(input: HTMLInputElement, mode: QuestionInputMode | "") {
+  const kind = modes.includes(mode) ? (mode as Exclude<QuestionInputMode, "text">) : "message";
+  if (input.dataset.hints === kind) return;
+  input.dataset.hints = kind;
+  for (const name of hintNames) input.removeAttribute(name);
+  for (const [name, value] of Object.entries(inputHints(kind, { enter: "send" }))) input.setAttribute(name.toLowerCase(), value);
+}
+
 /** Builds the question once, rebuilds the choices when they change, and keeps the rest in line with the state. */
 function render(el: HTMLElement, instance: Instance) {
   const press = (part: string, run: (source: ChangeSource) => void) => {
@@ -153,31 +178,40 @@ function render(el: HTMLElement, instance: Instance) {
   const memory = remember(el, () => ({ shape: "", describedBy: `ai-question-${++count}-description` }));
   const describedBy = memory.describedBy;
 
-  /** The choices as radios or checkboxes, with Other last. Rebuilt only when they change. */
+  const textBox = () => {
+    const box = tag("ai-question-other", "other-input");
+    const field = document.createElement("ui-input");
+    const input = document.createElement("input");
+    input.type = "text";
+    field.append(input);
+    box.append(field);
+    return box;
+  };
+
+  /** The choices as radios or checkboxes, with Other last, or the text box alone. Rebuilt only when they change. */
   const build = () => {
-    const { options, multiple, other, strings: s } = instance.get();
+    const state = instance.get();
+    const { options, multiple, other, strings: s } = state;
+    el.querySelector(":scope [data-part='options']")?.remove();
+    el.querySelector(":scope > [data-part='body'] > [data-part='other-input']")?.remove();
+    // With no choices there's nothing for Other to be other than, so the box stands alone.
+    if (isTextOnly(state)) {
+      part("body").append(textBox());
+      return;
+    }
     const group = document.createElement(multiple ? "ui-checkbox-group" : "ui-radio-group") as Group;
     group.dataset.part = "options";
     const choices = options.map(normalize);
     choices.forEach((choice, index) => group.append(option(multiple, choice.value, choice.label, choice.description, `${describedBy}-${index}`)));
     if (other) {
       const row = tag("div", "other");
-      row.append(option(multiple, OTHER, s.other, "", ""));
-      const box = tag("ai-question-other", "other-input");
-      const field = document.createElement("ui-input");
-      const input = document.createElement("input");
-      input.type = "text";
-      input.autocomplete = "off";
-      field.append(input);
-      box.append(field);
-      row.append(box);
+      row.append(option(multiple, OTHER, s.other, "", ""), textBox());
       group.append(row);
     }
     group.addEventListener("valuechange", (event) => {
       const value = (event as CustomEvent<{ value: string | string[] | null }>).detail.value;
       instance.api.setSelected(value === null ? [] : Array.isArray(value) ? value : [value]);
     });
-    el.querySelector(":scope [data-part='options']")?.remove();
     part("body").append(group);
   };
 
@@ -194,32 +228,44 @@ function render(el: HTMLElement, instance: Instance) {
     part("legend").textContent = asked;
     part("hint").textContent = s.multipleHint(multiple ? max : null);
 
-    const group = part<Group>("options");
-    const current = Array.isArray(group.value) ? group.value : group.value == null ? [] : [group.value];
-    const wanted = multiple ? selected : selected.slice(0, 1);
-    if (JSON.stringify(current) !== JSON.stringify(wanted)) group.value = multiple ? [...wanted] : (wanted[0] ?? null);
-    group.toggleAttribute("read-only", answered);
-    group.toggleAttribute("disabled", disabled);
-    group.setAttribute("aria-labelledby", part("legend").id);
     // While it waits, the status line describes the choices too; once answered, it's gone.
-    const described = [!answered && part("status").id, multiple && part("hint").id].filter(Boolean).join(" ");
-    if (described) group.setAttribute("aria-describedby", described);
-    else group.removeAttribute("aria-describedby");
-
+    const status = !answered && part("status").id;
     // With max, the choices not taken are disabled once the limit is reached.
     const full = multiple && max !== null && selected.length >= max;
-    const choices = new Map(options.map(normalize).map((choice) => [choice.value, choice]));
-    for (const control of group.querySelectorAll<HTMLElement>("ui-checkbox, ui-radio")) {
-      const value = control.getAttribute("value")!;
-      const own = value === OTHER ? false : (choices.get(value)?.disabled ?? false);
-      control.toggleAttribute("disabled", own || (full && !selected.includes(value)));
+    const group = el.querySelector<Group>(":scope [data-part='options']");
+    if (group) {
+      const current = Array.isArray(group.value) ? group.value : group.value == null ? [] : [group.value];
+      const wanted = multiple ? selected : selected.slice(0, 1);
+      if (JSON.stringify(current) !== JSON.stringify(wanted)) group.value = multiple ? [...wanted] : (wanted[0] ?? null);
+      group.toggleAttribute("read-only", answered);
+      group.toggleAttribute("disabled", disabled);
+      group.setAttribute("aria-labelledby", part("legend").id);
+      describe(group, [status, multiple && part("hint").id]);
+
+      const choices = new Map(options.map(normalize).map((choice) => [choice.value, choice]));
+      for (const control of group.querySelectorAll<HTMLElement>("ui-checkbox, ui-radio")) {
+        const value = control.getAttribute("value")!;
+        const own = value === OTHER ? false : (choices.get(value)?.disabled ?? false);
+        control.toggleAttribute("disabled", own || (full && !selected.includes(value)));
+      }
     }
 
     const input = el.querySelector<HTMLInputElement>(":scope [data-part='other-input'] input");
     if (input) {
       if (input.value !== otherText) input.value = otherText;
-      input.placeholder = s.otherPlaceholder;
-      input.setAttribute("aria-label", s.otherLabel);
+      input.placeholder = state.placeholder || s.otherPlaceholder;
+      typingHints(input, state.inputMode);
+      // Alone, the box is named by the question, unless it has a label of its own.
+      const alone = isTextOnly(state);
+      if (alone && !state.label) {
+        input.removeAttribute("aria-label");
+        input.setAttribute("aria-labelledby", part("legend").id);
+        describe(input, [status, multiple && part("hint").id]);
+      } else {
+        input.removeAttribute("aria-labelledby");
+        input.setAttribute("aria-label", state.label || s.otherLabel);
+        describe(input, alone ? [part("legend").id, status, multiple && part("hint").id] : []);
+      }
       input.readOnly = answered;
       input.disabled = disabled || (full && !selected.includes(OTHER));
     }
