@@ -2,7 +2,7 @@ import { within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { checkServer, settle } from "@ui-sdk/core/testing";
 import { createAgent } from "@ui-sdk/web/agent";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import "./ai-reminders.ts";
 import type { AiRemindersElement, ReminderSection } from "./ai-reminders.ts";
 import { defaultReminderStrings, reminders as remindersPrimitive } from "./reminders.ts";
@@ -91,6 +91,28 @@ test("the button opens the panel, a dialog named Reminders, and Close takes focu
   expect(panel.open).toBe(false);
   expect(events.at(-1)).toMatchObject({ type: "openchange", value: false });
   expect(document.activeElement).toBe(page.getByRole("button", { name: /^Reminders/ }));
+});
+
+test("side auto opens beside the page, or as a bottom sheet where ui-sdk's auto popups show one", async () => {
+  const { panel } = await mount();
+  const drawer = panel.querySelector("ui-drawer")!;
+  const user = await open(panel);
+  expect(drawer.getAttribute("side")).toBe("end");
+  expect(drawer.getAttribute("modal-above")).toBe("content");
+  await user.keyboard("{Escape}");
+  await settle();
+
+  // A small touch screen, where every query ui-sdk asks matches. The app keeps the panel shut, so
+  // jsdom never runs the sheet, but its side is picked as it tries to open.
+  const matchMedia = vi.spyOn(window, "matchMedia").mockImplementation((media) => ({ matches: true, media, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }) as MediaQueryList);
+  panel.addEventListener("openchange", (event) => event.preventDefault());
+  try {
+    await open(panel);
+    expect(drawer.getAttribute("side")).toBe("bottom");
+    expect(drawer.hasAttribute("modal-above")).toBe(false);
+  } finally {
+    matchMedia.mockRestore();
+  }
 });
 
 test("sections show in order with their counts, and an empty one is left out", async () => {

@@ -46,8 +46,10 @@ const disabled = (element: Element) => element.hasAttribute("disabled") || eleme
 
 /** What a button's tooltip says: as its name, or as a description beside its name. */
 const tip = (button: Element) => {
-  const read = (attribute: string) => button.getAttribute(attribute)?.split(" ").map((id) => document.getElementById(id)?.textContent).join(" ");
-  return { name: read("aria-labelledby"), description: read("aria-describedby") };
+  const content = button.closest("ui-tooltip")?.querySelector(":scope > ui-tooltip-content");
+  const text = content?.textContent || undefined;
+  const describes = Boolean(content?.id) && (button.getAttribute("aria-describedby")?.split(" ") ?? []).includes(content!.id);
+  return { name: !describes && text === button.getAttribute("aria-label") ? text : undefined, description: describes ? text : undefined };
 };
 
 test("with no options it is only a prompt box and a Send button", async () => {

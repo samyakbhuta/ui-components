@@ -47,7 +47,7 @@ export type ReminderLink = {
   newTab?: boolean;
 };
 
-/** Where the panel comes from. `auto` is the end side on a wide screen and the bottom on a narrow one, picked as it opens. */
+/** Where the panel comes from. `auto` is the bottom on a small touch screen, where ui-sdk's auto popups show a sheet, and the end side elsewhere, picked as it opens. */
 export type ReminderSide = "auto" | "end" | "bottom";
 
 /** Every word `<ai-reminders>` shows or announces. Override any of them through `strings`. */

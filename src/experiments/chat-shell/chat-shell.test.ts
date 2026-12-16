@@ -297,7 +297,8 @@ test("Export downloads the chat as Markdown, from the header or the list", async
     const exportButton = within(root).getByRole("button", { name: "Export as Markdown" });
     // Nothing to export yet, but it stays focusable, so keyboard users reach its tooltip.
     expect(exportButton.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(exportButton.getAttribute("aria-labelledby")!)!.textContent).toBe("Export as Markdown");
+    expect(exportButton.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Export as Markdown");
+    expect(exportButton.hasAttribute("aria-describedby")).toBe(false);
     composer.thinking = "off";
     await settle();
     await user.type(prompt, "Write a haiku about web components{Enter}");
