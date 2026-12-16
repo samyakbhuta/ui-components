@@ -123,6 +123,48 @@ test("an error shows on the reply and fires chaterror; Retry asks again, and onl
   expect(replies().map((reply) => reply.text)).toEqual(["Answer 2", "Answer 4"]);
 });
 
+test("an error's action shows beside it and fires erroraction on the chat; the app connects, then retries", async () => {
+  let connected = false;
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      if (!connected) throw Object.assign(new Error("Connect an AI service to start."), { action: { value: "connect", label: "Connect AI" } });
+      yield "Hello!";
+    };
+  });
+  const pressed: unknown[] = [];
+  let bubbled = 0;
+  const count = () => bubbled++;
+  document.body.addEventListener("erroraction", count);
+  chat.addEventListener("erroraction", (event) => {
+    pressed.push(event.detail);
+    connected = true;
+    chat.retry();
+  });
+  await send(chat, "Hi");
+  await idle();
+  expect(chat.messages[1].errorAction).toEqual({ value: "connect", label: "Connect AI" });
+  expect(replies()[0].errorAction).toEqual({ value: "connect", label: "Connect AI" });
+
+  await userEvent.setup().click(within(replies()[0]).getByRole("button", { name: "Connect AI" }));
+  expect(pressed).toEqual([expect.objectContaining({ value: "connect", reason: "press", index: 1 })]);
+  expect(bubbled).toBe(0);
+  await idle();
+  expect(replies()[0].text).toBe("Hello!");
+  expect(replies()[0].error).toBeNull();
+  expect(within(replies()[0]).queryByRole("button", { name: "Connect AI" })).toBeNull();
+  document.body.removeEventListener("erroraction", count);
+});
+
+test("a saved error's action shows again", async () => {
+  const { replies } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.messages = [
+      { role: "user", text: "Hi" },
+      { role: "assistant", text: "", error: "Connect an AI service to start.", errorAction: { value: "connect", label: "Connect AI" } },
+    ];
+  });
+  expect(within(replies()[0]).getByRole("button", { name: "Connect AI" })).toBeDefined();
+});
+
 test("thinking, tool calls, sources and follow-ups show on the reply, and are saved", async () => {
   const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
     c.model = async function* () {

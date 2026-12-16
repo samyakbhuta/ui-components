@@ -8,6 +8,12 @@ export type MessageActionName = MessageAction | "feedback";
 
 export type MessageFeedback = "good" | "bad";
 
+/**
+ * A way out of a failed reply that the app supplies, like "Connect AI" when no service is
+ * connected: a button beside the error. Pressing it fires `erroraction` with its `value`.
+ */
+export type MessageErrorAction = { value: string; label: string };
+
 /** Words this message quotes from earlier in the conversation. With an `id`, the quote is a button that fires `quoteopen`. */
 export type MessageQuote = {
   text: string;
@@ -179,6 +185,8 @@ export type MessageOptions = {
   actions?: MessageActionName[] | string;
   /** Why the reply failed. "" shows a general message. */
   error?: string | null;
+  /** A button beside the error, like `{ value: "connect", label: "Connect AI" }`. Shown only with an error. */
+  errorAction?: MessageErrorAction | null;
   /** The rating given with Good response or Bad response. */
   feedback?: MessageFeedback | string | null;
   /** How many versions of this reply there are. */
@@ -199,6 +207,8 @@ export type MessageOptions = {
   highlighter?: Highlighter | null;
   /** Copy, Retry or Edit was pressed. `details.cancel()` keeps Copy from copying. */
   onAction?: (action: MessageAction, details: ChangeDetails<MessageActionReason>) => void;
+  /** The error's action was pressed: its `value`. The message doesn't change by itself. */
+  onErrorAction?: (value: string, details: ChangeDetails<MessageActionReason>) => void;
   /** Good response or Bad response was pressed: the new rating, or null when it's cleared. `details.cancel()` keeps the old one. */
   onFeedback?: (feedback: MessageFeedback | null, details: ChangeDetails<MessageFeedbackReason>) => void;
   /** Previous or Next was pressed: the version asked for, counting from 1. `details.cancel()` stays on this one. */
@@ -211,6 +221,12 @@ export type MessageOptions = {
   onComplete?: (text: string, details: ChangeDetails<MessageCompleteReason>) => void;
 };
 
+/** An error action from any value: one with a `value` and a `label`, or null. */
+const errorActionOf = (value: unknown): MessageErrorAction | null => {
+  const action = value as Partial<MessageErrorAction> | null | undefined;
+  return action && typeof action === "object" && action.value && action.label ? { value: String(action.value), label: String(action.label) } : null;
+};
+
 /** The options it shows, copied into state so a change to any of them renders again. */
 const shown = (options: MessageOptions) => {
   const from = options.from === "user" ? "user" : "assistant";
@@ -220,6 +236,7 @@ const shown = (options: MessageOptions) => {
     format,
     actions: actionsOf(options.actions, from),
     model: options.model ?? "",
+    errorAction: errorActionOf(options.errorAction),
     quotes: (options.quotes ?? []).filter((quote) => quote?.text).map((quote) => ({ ...quote })),
     attachments: [...(options.attachments ?? [])],
     strings: { ...defaultMessageStrings, ...options.strings } as MessageStrings,
@@ -272,6 +289,7 @@ export const message = definePrimitive({
     streaming: "boolean",
     actions: "string",
     error: text,
+    errorAction: "value",
     feedback: text,
     versions: "number",
     version: "number",
@@ -283,6 +301,7 @@ export const message = definePrimitive({
     icons: "value",
     highlighter: "value",
     onAction: "callback",
+    onErrorAction: "callback",
     onFeedback: "callback",
     onVersion: "callback",
     onAttachmentOpen: "callback",
@@ -373,6 +392,12 @@ export const message = definePrimitive({
       /** Reports an action, as its button does. Returns false when a listener cancelled it. Copying is the element's. */
       act: (action: MessageAction, options: { source?: ChangeSource; event?: Event } = {}) =>
         !dispatch(context, "onAction", action, press(options, "press")),
+      /** Presses the error's action, as its button does. Returns false when there's none or it was cancelled. */
+      pressErrorAction(options: { source?: ChangeSource; event?: Event } = {}) {
+        const state = context.store.get();
+        if (state.error === null || !state.errorAction) return false;
+        return !dispatch(context, "onErrorAction", state.errorAction.value, press(options, "press"));
+      },
       /** Reports an attachment opening. Returns false when a listener cancelled it. */
       openAttachment(index: number, options: { source?: ChangeSource; event?: Event } = {}) {
         const attachment = context.store.get().attachments[index];
@@ -400,6 +425,9 @@ export const message = definePrimitive({
         "data-error": state.error !== null ? "" : undefined,
       }),
       bind: (el, part) => part.api.watch(el),
+    }),
+    "error-action": slot({
+      present: (state) => state.error !== null && state.errorAction !== null,
     }),
   }),
   // Copy, Retry, Edit, the version arrows, the ratings and the thumbnails are ui-sdk parts that

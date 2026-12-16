@@ -331,6 +331,57 @@ test("an empty error shows a general message", async () => {
   expect(message.querySelector("[data-part='error']")!.textContent).toBe("Something went wrong.");
 });
 
+test("an error can offer an action: a button beside it that fires erroraction and changes nothing", async () => {
+  const { message } = await mount(`<ai-message>Partial</ai-message>`, (m) => {
+    m.errorAction = { value: "connect", label: "Connect AI" };
+  });
+  const pressed: unknown[] = [];
+  message.addEventListener("erroraction", (event) => pressed.push([event.detail.value, event.detail.reason]));
+  // Without an error, there's no button.
+  expect(message.querySelector("[data-slot='message-error-action']")).toBeNull();
+  expect(message.api.pressErrorAction()).toBe(false);
+
+  message.error = "Connect an AI service to start.";
+  await settle();
+  const error = message.querySelector<HTMLElement>("[data-part='error']")!;
+  expect(error.textContent).toBe("Connect an AI service to start.Connect AI");
+  const holder = error.querySelector("ai-message-error-action")!;
+  expect(holder.getAttribute("data-slot")).toBe("message-error-action");
+  const button = within(error).getByRole("button", { name: "Connect AI" });
+  expect(button.closest("ui-button")).toBeTruthy();
+
+  await userEvent.setup().click(button);
+  expect(pressed).toEqual([["connect", "press"]]);
+  expect(message.error).toBe("Connect an AI service to start.");
+  // Retry stays: once connected, it's what people do next.
+  expect(within(message).getByRole("button", { name: "Retry" })).toBeTruthy();
+
+  message.addEventListener("erroraction", (event) => event.preventDefault(), { once: true });
+  expect(message.api.pressErrorAction()).toBe(false);
+  expect(pressed.at(-1)).toEqual(["connect", "imperative"]);
+
+  message.errorAction = null;
+  await settle();
+  expect(error.querySelector("ai-message-error-action")).toBeNull();
+  message.errorAction = { value: "connect", label: "Connect AI" };
+  message.error = null;
+  await settle();
+  expect(message.querySelector("ai-message-error-action")).toBeNull();
+});
+
+test("an error's action is text only, and agents press it by its label", async () => {
+  const { message } = await mount(`<ai-message error="No key">Partial</ai-message>`, (m) => {
+    m.errorAction = { value: "connect", label: "<img src=x onerror=alert(1)>Connect" };
+  });
+  await settle();
+  expect(message.querySelector("img")).toBeNull();
+  const pressed = vi.fn();
+  message.addEventListener("erroraction", (event) => pressed(event.detail.value));
+  const result = await createAgent().act({ steps: [{ ref: "<img src=x onerror=alert(1)>Connect", action: "press" }] });
+  expect(result.ok, result.error?.message).toBe(true);
+  expect(pressed).toHaveBeenCalledWith("connect");
+});
+
 test("feedback toggles between Good and Bad response, and can be cleared", async () => {
   const { message } = await mount(`<ai-message actions="copy retry feedback">Answer</ai-message>`);
   const ratings: (string | null)[] = [];

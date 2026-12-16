@@ -59,6 +59,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | `text` | The message's source. Setting it replaces the message. |
 | `from`, `format`, `actions`, `model` | The same as the attributes. Each reads back `undefined` when unset: `from` then means an assistant's message. `actions` takes an array of `copy`, `retry`, `edit` and `feedback`, or the attribute's words as a string, and reads back as set. |
 | `streaming`, `error`, `feedback`, `versions`, `version` | What the message shows now. `error` and `feedback` are `null` when unset, and `version` is the one showing, the last when none was asked for. Setting `feedback` or `version` doesn't fire `messagefeedback` or `messageversion`. |
+| `errorAction` | A button beside the error, `{ value, label }`, like `{ value: "connect", label: "Connect AI" }`, or `null`. It shows only while there's an error, for a way out Retry can't give, like connecting a service. Pressing it fires `erroraction` and changes nothing else. The label is text only. |
 | `quotes` | Words quoted from earlier in the conversation, shown in the message, each a line or two: `{ text, from?, id?, source?, at? }[]`. `source`, for words from a card like a plan, shows above the words. `at` is how many characters of `text` come before the quote, so it sits where it was written, between the words; without it, before them. Every quote looks alike, wherever it sits. A quote with an `id` is a button that fires `quoteopen`; without one, it's a quote block. Text only. |
 | `time` | The same as the attribute, as a `Date`, or `null`. Also takes an ISO string or milliseconds. |
 | `attachments` | Files shown above the text: `File` objects, like the ones `<ai-composer>` sends, or `{ name, type?, size?, url? }`. Images show as thumbnails that open full size; other files show their name and size, and open in a new tab when they have a `url`. |
@@ -71,6 +72,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | `api.rate(feedback)` | Rates the reply `"good"` or `"bad"`, or clears it with `null`, as the buttons do: `messagefeedback` fires first. Returns false when it was cancelled. |
 | `api.showVersion(version)` | Asks for another version, as the arrows do: `messageversion` fires first. Returns false when it was cancelled, or there's no such version. |
 | `api.act(action)` | Fires `messageaction` for `"copy"`, `"retry"` or `"edit"`, as its button does. Copying is the Copy button's own. |
+| `api.pressErrorAction()` | Fires `erroraction`, as the error's button does. Returns false when there's no error or action, or it was cancelled. |
 
 ## Events
 
@@ -79,6 +81,7 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are: what happe
 | Event | `value` | When |
 | --- | --- | --- |
 | `messageaction` | `"copy"`, `"retry"` or `"edit"` | Copy, Retry or Edit was pressed. Copy copies the text unless you call `preventDefault()`; Retry and Edit are yours to handle. |
+| `erroraction` | the action's `value` | The error's action was pressed. It's yours to handle, like opening your settings; the error stays until you set it again or retry. Cancelable. |
 | `messagecomplete` | the text | Streaming ended, however it was ended, once what's left has rendered. |
 | `messagefeedback` | `"good"`, `"bad"` or `null` | Good response or Bad response was pressed, or pressed again to clear it. `preventDefault()` keeps the rating as it was. |
 | `messageversion` | the version, from 1 | Previous or Next was pressed. Set `text` to that version's reply. `preventDefault()` stays on the current one. |
@@ -116,6 +119,11 @@ composer.addEventListener("promptsubmit", (event) => {
 
 // A reply that failed part way keeps what arrived.
 reply.fail("The connection dropped. Try again.");
+
+// An error Retry can't fix offers its own way out.
+reply.errorAction = { value: "connect", label: "Connect AI" };
+reply.fail("Connect an AI service to start.");
+reply.addEventListener("erroraction", () => openSettings());
 
 // Ask for ratings, and keep each version after Retry.
 reply.setAttribute("actions", "copy retry feedback");
@@ -296,7 +304,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `error-icon`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. The error's action is a slot part, `<ai-message-error-action>` with `data-slot="message-error-action"`, holding a ui-sdk Button. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
 
 ## Accessibility
 
@@ -304,6 +312,7 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - Good response and Bad response are ui-sdk Toggles in a group named "Feedback". Each reports `aria-pressed`. Arrow keys move between them without pressing either.
 - Previous and Next sit in a group named for the version showing, like "Version 2 of 3". At either end the arrow that can't go further says it's disabled with `aria-disabled`, and stays where the arrow keys reach it, so focus stays put.
 - An error is announced once when it's set, through ui-sdk's shared live region. Its colour isn't the only cue: it has an icon and a border, and the text says what went wrong.
+- An error's action is a ui-sdk Button named by its label, after the error's words in reading order, so people and agents reach it by name. It's in the normal tab order, before the actions toolbar.
 - Attachments are a list named "Attachments". Each image is a button named "View" and its file name, and a file with an address is a link named "Open" and its file name "in a new tab".
 - The image viewer is a modal dialog named by the file name of the image showing. Focus starts on Close and stays inside until it closes, then returns to the thumbnail of the image last shown. The image's alternative text is its file name.
 - The images are a ui-sdk Carousel named "Images". Each image is a slide labelled by where it is, like "2 of 3", and the carousel tells screen readers which one came in. Images out of view are `inert`, so Tab and the virtual cursor only reach the one showing.
