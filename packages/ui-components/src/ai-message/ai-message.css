@@ -343,9 +343,14 @@
   }
 
   /* Copy, Retry, Edit, the version arrows and the ratings: one ui-sdk Toolbar, one tab stop. */
+  /* A ui-sdk Toolbar, which its stylesheet draws as a bordered group. Here the buttons stand alone. */
   ai-message [data-part="actions"] {
     display: flex;
     gap: 0.125rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
   }
 
   ai-message [data-part="actions"] :is(ui-toolbar-button, ui-button) {
@@ -430,8 +435,10 @@
     justify-content: end;
   }
 
+  /* ui-sdk's stylesheet gives every Button a fixed height, which would cut the picture short. */
   ai-message [data-part="attachment-open"] {
     display: block;
+    height: auto;
     padding: 0;
     border: 0;
     border-radius: 0.75rem;
