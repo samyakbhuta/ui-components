@@ -285,7 +285,16 @@
     font-size: 0.875em;
   }
 
+  /*
+   * The body's `overflow-wrap: anywhere` would let every cell shrink to one letter, so a table
+   * squeezed to fit the message and split its words. Cells break only between words instead, so a
+   * wide table scrolls sideways in its box like a code block. A long prose cell wraps at a readable
+   * width rather than making one very long line.
+   */
   ai-message :is(th, td) {
+    max-width: 20rem;
+    overflow-wrap: break-word;
+    word-break: normal;
     padding: 0.375rem 0.75rem;
     border-bottom: 1px solid var(--_ai-message-border);
     text-align: start;
