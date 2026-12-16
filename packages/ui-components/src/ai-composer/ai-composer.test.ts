@@ -201,6 +201,23 @@ test("Enter sends by default; with submit-on=\"mod-enter\" Enter adds a line and
   expect(mod.composer.querySelector("[data-part='hint']")!.textContent).toBe("Ctrl+Enter to send · Enter for a new line");
 });
 
+test("on a touch-only device, Return adds a line and Send sends; a keyboard's Ctrl+Enter still sends", async () => {
+  const desktop = window.matchMedia;
+  window.matchMedia = ((media: string) => ({ ...desktop(media), matches: false })) as typeof window.matchMedia;
+  try {
+    const user = userEvent.setup();
+    const touch = await mount();
+    await user.click(touch.prompt);
+    await user.keyboard("one{Enter}two");
+    expect(touch.sent).toHaveLength(0);
+    expect(touch.prompt).toHaveProperty("value", "one\ntwo");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(touch.sent.map((detail) => detail.value.text)).toEqual(["one\ntwo"]);
+  } finally {
+    window.matchMedia = desktop;
+  }
+});
+
 test("while busy, Send becomes Stop, fires promptstop and nothing is sent", async () => {
   const user = userEvent.setup();
   const { composer, prompt, send, sent } = await mount("<ai-composer busy></ai-composer>");

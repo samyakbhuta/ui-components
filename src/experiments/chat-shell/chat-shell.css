@@ -462,3 +462,15 @@ kbd {
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border) transparent;
 }
+
+/* Short, like a phone turned sideways: a slimmer header and less room around the box, so the
+   conversation keeps most of the height (issue #125). */
+@media (max-height: 30rem) {
+  .chat-header {
+    padding-block: 0.125rem;
+  }
+
+  .composer {
+    padding-block: 1rem 0.5rem;
+  }
+}
