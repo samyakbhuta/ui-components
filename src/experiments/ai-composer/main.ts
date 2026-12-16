@@ -26,7 +26,7 @@ import "@samyakbhuta/ui-components/ai-chat";
 import { describeAttachments } from "../../attachment-demo.ts";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
 import "@samyakbhuta/ui-components/ai-transcript";
-import "@samyakbhuta/ui-components/ai-chat-list";
+import { connectChats, createChatStore } from "@samyakbhuta/ui-components/ai-chat-list";
 import "@samyakbhuta/ui-components/uc-data-table";
 import type { DataColumn, UcDataTableElement } from "@samyakbhuta/ui-components/uc-data-table";
 import "@samyakbhuta/ui-components/uc-form";
@@ -1271,6 +1271,33 @@ list.addEventListener("chatdelete", (event) => removeChat(event.detail.value))`,
         list.chats = [{ id, title: `New chat ${count}`, updatedAt: Date.now() }, ...list.api.getChats()];
         list.selected = id;
       });
+    },
+  },
+  {
+    id: "saved-chats",
+    group: "Whole chats",
+    title: "Saved chats",
+    intro:
+      "createChatStore() keeps chats in this browser, and connectChats() keeps an <ai-chat> and an <ai-chat-list> in step with them. Send a message, press New chat and send another, then switch back: switching mid-reply stops and saves it, and the open chat comes back after a reload.",
+    html: `<div class="saved-chats-demo">
+  <ai-chat-list actions="rename delete"></ai-chat-list>
+  <ai-chat style="height: 26rem"><p slot="empty">Send something, then start a new chat.</p></ai-chat>
+</div>`,
+    script: `import { connectChats, createChatStore } from "@samyakbhuta/ui-components/ai-chat-list"
+
+const store = createChatStore({ key: "my-app-chats" })
+connectChats({ chat, list, store })`,
+    setup: (root) => {
+      const chat = root.querySelector("ai-chat")!;
+      const list = root.querySelector("ai-chat-list")!;
+      chat.model = async function* ({ prompt, signal }) {
+        for (const word of `You said: ${prompt.text}. This reply streams slowly, so you can switch chats while it comes in.`.split(" ")) {
+          await new Promise((resolve) => setTimeout(resolve, 120));
+          if (signal.aborted) return;
+          yield `${word} `;
+        }
+      };
+      connectChats({ chat, list, store: createChatStore({ key: "components-saved-chats" }) });
     },
   },
   {

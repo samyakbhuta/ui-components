@@ -217,6 +217,33 @@ test("the chat list example adds a chat and logs its events", async ({ page }) =
   await expect(example(page, "chat-list").locator(".event-log")).toHaveText(/^chatnew/);
 });
 
+test("the saved chats example saves each chat, switches between them, and keeps the open one after a reload", async ({ page }) => {
+  const section = () => example(page, "saved-chats");
+  const titles = () => section().locator("ai-chat-list [data-part='chat']");
+  const prompt = () => section().getByRole("textbox", { name: "Prompt" });
+
+  await prompt().fill("First chat");
+  await prompt().press("Enter");
+  await expect(titles()).toHaveText(["First chat"]);
+  await expect(section().locator("ai-message").nth(1)).toContainText("switch chats", { timeout: 10_000 });
+
+  await section().getByRole("button", { name: "New chat" }).click();
+  await expect(section().locator("ai-message")).toHaveCount(0);
+  await prompt().fill("Second chat");
+  await prompt().press("Enter");
+  await expect(titles()).toHaveText(["Second chat", "First chat"]);
+
+  // Switching mid-reply stops it and saves it as stopped.
+  await section().getByRole("button", { name: "Open First chat" }).click();
+  await expect(section().locator("ai-message[from='user']")).toContainText(["First chat"]);
+  await section().getByRole("button", { name: "Open Second chat" }).click();
+  await expect(section().locator("ai-chat-stopped")).toBeVisible();
+
+  await page.reload();
+  await expect(section().locator("ai-message[from='user']")).toContainText(["Second chat"]);
+  await expect(section().getByRole("button", { name: "Open Second chat" })).toHaveAttribute("aria-current", "true");
+});
+
 test("the thinking examples show their labels and summaries", async ({ page }) => {
   const labels = example(page, "thinking").locator("[data-part='label']");
   await expect(labels.nth(1)).toHaveText("Searching files…");

@@ -465,6 +465,27 @@ kbd {
   max-width: 18rem;
 }
 
+.saved-chats-demo {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.saved-chats-demo > ai-chat-list {
+  overflow: auto;
+  max-height: 26rem;
+}
+
+@media (max-width: 40rem) {
+  .saved-chats-demo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saved-chats-demo > ai-chat-list {
+    max-height: 12rem;
+  }
+}
+
 .replay,
 .add-reply,
 .toggle-colouring {
