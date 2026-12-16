@@ -2,7 +2,7 @@ import "@ui-sdk/web/button";
 import "@ui-sdk/web/collapsible";
 import "@ui-sdk/web/drawer";
 import "../ai-card/ai-card.ts";
-import type { ChangeSource } from "@ui-sdk/core";
+import { matchesSheet, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import { remember } from "../memory.ts";
@@ -111,9 +111,6 @@ const icons = {
 
 /** Addresses the footer link may go to. */
 const safeHref = /^(?:https?:|mailto:|#|\/|\.{0,2}\/|[^:]*$)/i;
-
-/** Narrow enough for a bottom sheet. Becomes ui-sdk's `matchesSheet()` once the package is on a ui-sdk that has it. */
-const narrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 40rem)").matches;
 
 type Instance = ReturnType<typeof reminders>;
 type Drawer = HTMLElement & { open: boolean };
@@ -362,9 +359,9 @@ function render(el: HTMLElement, instance: Instance) {
   return instance.subscribe(sync);
 }
 
-/** Picks the drawer's side as it opens: the end side beside the page, or a bottom sheet on a narrow screen. */
+/** Picks the drawer's side as it opens: a bottom sheet where ui-sdk's `presentation="auto"` popups show one, else the end side beside the page. */
 function placeDrawer(drawer: HTMLElement, side: ReminderSide) {
-  const bottom = side === "bottom" || (side === "auto" && narrow());
+  const bottom = side === "bottom" || (side === "auto" && matchesSheet());
   drawer.setAttribute("side", bottom ? "bottom" : "end");
   // Beside the page, the page stays usable, so people can chat with the panel open.
   if (bottom) drawer.removeAttribute("modal-above");

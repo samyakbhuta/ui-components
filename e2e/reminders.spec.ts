@@ -61,7 +61,7 @@ test.describe("on a wide screen", () => {
 });
 
 test.describe("on a phone", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("the panel is a bottom sheet that fits the screen", async ({ page }) => {
     await page.locator("#reminders").getByRole("button", { name: /^Reminders/ }).click();

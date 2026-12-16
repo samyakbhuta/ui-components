@@ -14,8 +14,14 @@ const html = (source: string) => {
 };
 
 /** What ui-sdk's shared live region says, where `announce` writes for screen readers, 100ms after it's asked. */
-/** What a button's tooltip says, as its name. */
-const tipName = (button: Element) => document.getElementById(button.getAttribute("aria-labelledby") ?? "")?.textContent;
+/** What a button's tooltip says, when it's the button's name rather than a description beside it. */
+const tip = (button: Element) => {
+  const content = button.closest("ui-tooltip")?.querySelector(":scope > ui-tooltip-content");
+  const text = content?.textContent || undefined;
+  const describes = Boolean(content?.id) && (button.getAttribute("aria-describedby")?.split(" ") ?? []).includes(content!.id);
+  return { name: !describes && text === button.getAttribute("aria-label") ? text : undefined, description: describes ? text : undefined };
+};
+const tipName = (button: Element) => tip(button).name;
 
 const announced = () => [...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ");
 

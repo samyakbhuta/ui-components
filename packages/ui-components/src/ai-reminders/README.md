@@ -2,7 +2,7 @@
 
 A Reminders button for an app's header, and the panel it opens. The button is a bell with a label, and a count of the things that need the person, like a reminder that didn't go out or a question waiting for a tap. The panel lists the app's reminders in sections, such as **Needs you**, **Coming up**, **Paused** and **Recently done**, each item a compact [`<ai-card>`](../ai-card/README.md).
 
-The panel is ui-sdk's Drawer. On a wide screen it comes from the end side and leaves the page usable, so people can keep it open while they chat. On a narrow screen it comes from the bottom as a sheet that swipes away. Escape and Close shut it, and focus goes back to the button.
+The panel is ui-sdk's Drawer. On a wide screen it comes from the end side and leaves the page usable, so people can keep it open while they chat. On a phone, a small touch screen, it comes from the bottom as a sheet that swipes away, like ui-sdk's menus and selects there. Escape and Close shut it, and focus goes back to the button.
 
 It's built as a ui-sdk primitive, `reminders` (in `reminders.ts`), rendered as custom elements with ui-sdk's `createParts`. So it reports what happens like ui-sdk's own components do, with a reason and a source.
 
@@ -79,7 +79,7 @@ panel.addEventListener("reminderask", (event) => {
 | `needs-you` | `0` | How many things need the person. Over 0, the button shows the count in a bubble and says it in its name. |
 | `loading` | off | The app is fetching. The panel says so while it has nothing to show, and marks itself busy. |
 | `askable` | off | Adds "Ask about this" under each item, which fires `reminderask`. |
-| `side` | `auto` | Where the panel comes from: `auto` (the end side on a wide screen, the bottom on a narrow one, picked as it opens), `end` or `bottom`. |
+| `side` | `auto` | Where the panel comes from: `auto` (the bottom on a small touch screen, where ui-sdk's `presentation="auto"` popups show a sheet, else the end side; picked as it opens with ui-sdk's `matchesSheet()`), `end` or `bottom`. |
 | `open` | off | Whether the panel is open. Setting it doesn't fire `openchange`. |
 | `default-open` | off | Whether the panel starts open. |
 

@@ -205,7 +205,8 @@ test("every word can be replaced", async () => {
   expect(list.querySelector("[data-part='group-label']")!.textContent).toBe("Aujourd’hui");
   // The options button's name also shows in its tooltip, which gives the name.
   const options = within(list).getByRole("button", { name: "Options pour Haiku" });
-  expect(document.getElementById(options.getAttribute("aria-labelledby")!)!.textContent).toBe("Options pour Haiku");
+  expect(options.closest("ui-tooltip")!.querySelector("ui-tooltip-content")!.textContent).toBe("Options pour Haiku");
+  expect(options.hasAttribute("aria-describedby")).toBe(false);
   expect(options.hasAttribute("title")).toBe(false);
 });
 
