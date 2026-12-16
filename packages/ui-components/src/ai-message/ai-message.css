@@ -47,8 +47,9 @@
     max-width: 100%;
     margin: 0;
     padding: 0.25rem 0.625rem;
-    border: 1px solid var(--_ai-message-border);
-    border-radius: 0.5rem;
+    border: 0;
+    border-inline-start: 3px solid var(--_ai-message-border);
+    border-radius: 0;
     background: none;
     color: var(--_ai-message-muted);
     font: inherit;
