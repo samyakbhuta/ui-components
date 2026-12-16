@@ -61,3 +61,17 @@ test("the tool call and thinking toggles keep their own arrow with ui-sdk's styl
     expect(found.find((trigger) => trigger.where === where)).toMatchObject({ own: true, drawn: false });
   }
 });
+
+test("with attachments on, the composer's box fills the composer, not ui-sdk's 24rem File Input", async ({ page }) => {
+  const widths = await page.locator("ai-composer[attachments]").evaluateAll((composers) =>
+    composers.map((composer) => ({
+      composer: composer.getBoundingClientRect().width,
+      card: composer.querySelector("[data-part='card']")!.getBoundingClientRect().width,
+    })),
+  );
+  expect(widths.length).toBeGreaterThan(0);
+  for (const { composer, card } of widths) {
+    expect(composer).toBeGreaterThan(24 * 16);
+    expect(card).toBeCloseTo(composer, 0);
+  }
+});
