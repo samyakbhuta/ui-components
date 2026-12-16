@@ -1,14 +1,21 @@
 import { announce, createChange, createFocusRecovery, definePrimitive, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
-import type { QuestionAnswer, QuestionOption } from "../ai-question/question.ts";
+import type { QuestionAnswer, QuestionInputMode, QuestionOption } from "../ai-question/question.ts";
 
 /** One question of a set, as `questions` takes it: the same as an `<ai-question>`'s attributes. */
 export type QuestionsItem = {
   question: string;
-  options: QuestionOption[];
+  /** The choices. Leave them out, with `other`, for a question answered by typing: just a text box. */
+  options?: QuestionOption[];
   multiple?: boolean;
   other?: boolean;
   max?: number;
   skippable?: boolean;
+  /** The text box's placeholder, like `plants-mouse.up.railway.app`. */
+  placeholder?: string;
+  /** The text box's accessible name, like `dormouse address`. Without one, a text-only question names it. */
+  label?: string;
+  /** The keyboard a phone shows for the text box: `url`, `email`, `tel`, `numeric`, `decimal`, `search` or `text`. */
+  inputMode?: QuestionInputMode;
 };
 
 /** Every word `<ai-questions>` shows or announces. Override any of them through `strings`. */

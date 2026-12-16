@@ -115,8 +115,8 @@ export const invalid = (
     <ai-question onquestionanswer={(event) => event.detail.text} />
     {/* @ts-expect-error a decision is allow, always or deny */}
     <ai-approval decision={{ decision: "maybe", reason: null }} />
-    {/* @ts-expect-error each question needs its options */}
-    <ai-questions questions={[{ question: "Who?" }]} />
+    {/* @ts-expect-error each question needs its question */}
+    <ai-questions questions={[{ options: ["Me"] }]} />
     {/* @ts-expect-error a plan's decision is accept, reject or revise */}
     <ai-plan decision={{ decision: "allow", mode: null, feedback: null }} />
     {/* @ts-expect-error a notice's tone is warning, error or info */}

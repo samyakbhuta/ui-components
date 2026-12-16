@@ -66,7 +66,7 @@ Until it's sent:
 | Property | Type | What it holds |
 | --- | --- | --- |
 | `label`, `disabled` | | The same as the attributes. |
-| `questions` | `{ question, options, multiple?, other?, max?, skippable? }[]` | The questions, as data, the same as each `<ai-question>`'s attributes. Setting it replaces any questions written inside. |
+| `questions` | `{ question, options?, multiple?, other?, max?, skippable?, placeholder?, label?, inputMode? }[]` | The questions, as data, the same as each `<ai-question>`'s attributes. Setting it replaces any questions written inside. |
 | `index` | `number` | Which question shows, from 0. |
 | `answers` | `QuestionAnswer[] \| null` | The answers once sent, one per question, or `null`. Set it to show saved answers, like when a chat opens again; `null` asks again. Setting it doesn't fire `answerschange`. |
 | `defaultAnswers` | `QuestionAnswer[] \| null` | The answers it starts with, read once. |

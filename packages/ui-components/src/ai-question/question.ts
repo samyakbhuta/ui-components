@@ -44,6 +44,9 @@ export const defaultQuestionStrings: QuestionStrings = {
   skipped: "Skipped",
 };
 
+/** The keyboard a phone shows for the text box, as HTML's `inputmode` names it. */
+export type QuestionInputMode = "text" | "url" | "email" | "tel" | "numeric" | "decimal" | "search";
+
 /** What asked for an answer: Send, Enter in the Other box, Skip, or code calling `submit` or `skip`. */
 export type QuestionAnswerReason = "press" | "enter-key" | "skip-press" | "imperative";
 
@@ -68,6 +71,12 @@ export type QuestionOptions = {
   max?: number | null;
   /** Adds a Skip button. */
   skippable?: boolean;
+  /** The text box's placeholder, for this question. Replaces `strings.otherPlaceholder`. */
+  placeholder?: string;
+  /** The text box's accessible name, for this question. Replaces `strings.otherLabel`. */
+  label?: string;
+  /** The keyboard a phone shows for the text box, like `url` or `email`. */
+  inputMode?: QuestionInputMode | "";
   disabled?: boolean;
   strings?: Partial<QuestionStrings>;
   answer?: QuestionAnswer | null;
@@ -86,24 +95,32 @@ const shown = (options: QuestionOptions) => ({
   other: options.other ?? false,
   max: options.max && Number.isFinite(Number(options.max)) && Number(options.max) > 0 ? Math.floor(Number(options.max)) : null,
   skippable: options.skippable ?? false,
+  placeholder: options.placeholder ?? "",
+  label: options.label ?? "",
+  inputMode: options.inputMode ?? "",
   disabled: options.disabled ?? false,
   strings: questionStrings(options),
 });
 
 type State = ReturnType<typeof shown> & { selected: string[]; otherText: string; answer: QuestionAnswer | null };
 
+/** A question with no choices but Other: just a text box, which is always the one chosen. */
+export const isTextOnly = (state: Pick<State, "options" | "other">) => state.other && state.options.length === 0;
+
+const otherChosen = (state: Pick<State, "options" | "other" | "selected">) => isTextOnly(state) || state.selected.includes(OTHER);
+
 /** The chosen values in the order the choices appear, with the typed answer for Other. */
-export const valuesOf = (state: Pick<State, "options" | "selected" | "otherText">) => {
+export const valuesOf = (state: Pick<State, "options" | "other" | "selected" | "otherText">) => {
   const values = state.options.map(normalize).map((choice) => choice.value).filter((value) => state.selected.includes(value));
   const typed = state.otherText.trim();
-  if (state.selected.includes(OTHER) && typed) values.push(typed);
+  if (otherChosen(state) && typed) values.push(typed);
   return values;
 };
 
 /** Whether what's chosen can be sent. */
 export const canSend = (state: State) => {
   if (state.answer || state.disabled) return false;
-  if (state.selected.includes(OTHER) && !state.otherText.trim()) return false;
+  if (otherChosen(state)) return Boolean(state.otherText.trim());
   return state.selected.length > 0;
 };
 
@@ -132,6 +149,9 @@ export const question = definePrimitive({
     other: "boolean",
     max: "number",
     skippable: "boolean",
+    placeholder: "string",
+    label: "string",
+    inputMode: "string",
     disabled: "boolean",
     strings: "value",
     answer: "value",
@@ -176,11 +196,11 @@ export const question = definePrimitive({
         if (!canSend(state)) return false;
         const values = valuesOf(state);
         const chosen = state.options.map(normalize).filter((choice) => state.selected.includes(choice.value));
-        const otherChosen = state.selected.includes(OTHER);
+        const typed = otherChosen(state);
         const detail: QuestionAnswerDetail = {
           value: state.multiple ? values : values[0],
-          labels: [...chosen.map((choice) => choice.label), ...(otherChosen ? [state.otherText.trim()] : [])],
-          other: otherChosen ? state.otherText.trim() : null,
+          labels: [...chosen.map((choice) => choice.label), ...(typed ? [state.otherText.trim()] : [])],
+          other: typed ? state.otherText.trim() : null,
         };
         return finish(detail, options);
       },
@@ -220,7 +240,7 @@ export const question = definePrimitive({
   },
   slots: (slot) => ({
     root: slot({
-      attrs: (state) => ({ answered: state.answer ? "" : undefined }),
+      attrs: (state) => ({ answered: state.answer ? "" : undefined, "text-only": isTextOnly(state) ? "" : undefined }),
     }),
     status: slot({
       present: (state) => !state.answer,
@@ -230,7 +250,7 @@ export const question = definePrimitive({
     }),
     // The Other box. Once answered, an empty one has nothing to show.
     other: slot({
-      present: (state) => state.other && !(state.answer && !state.selected.includes(OTHER)),
+      present: (state) => state.other && !(state.answer && !otherChosen(state)),
       on: {
         keydown: (event, { api }) => {
           const key = event as KeyboardEvent;

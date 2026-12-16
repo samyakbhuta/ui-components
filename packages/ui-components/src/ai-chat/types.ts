@@ -8,7 +8,7 @@ import type { ComposerPrompt } from "../ai-composer/composer.ts";
 import type { MessageAttachment, MessageFeedback, MessageStrings } from "../ai-message/message.ts";
 import type { NoticeAction, NoticeStrings, NoticeTone } from "../ai-notice/notice.ts";
 import type { PlanAcceptOption, PlanDecisionDetail, PlanStrings } from "../ai-plan/plan.ts";
-import type { QuestionAnswer, QuestionOption, QuestionStrings } from "../ai-question/question.ts";
+import type { QuestionAnswer, QuestionInputMode, QuestionOption, QuestionStrings } from "../ai-question/question.ts";
 import type { QuestionsItem, QuestionsStrings } from "../ai-questions/questions.ts";
 import type { Source, SourcesStrings } from "../ai-sources/sources.ts";
 import type { Suggestion } from "../ai-suggestions/suggestions.ts";
@@ -19,11 +19,18 @@ import type { ToolCallStrings } from "../ai-tool-call/tool-call.ts";
 export type ChatQuestion = {
   type: "question";
   question: string;
-  options: QuestionOption[];
+  /** The choices. Leave them out, with `other`, for a question answered by typing: just a text box. */
+  options?: QuestionOption[];
   multiple?: boolean;
   other?: boolean;
   max?: number;
   skippable?: boolean;
+  /** The text box's placeholder, like `plants-mouse.up.railway.app`. */
+  placeholder?: string;
+  /** The text box's accessible name, like `dormouse address`. Without one, a text-only question names it. */
+  label?: string;
+  /** The keyboard a phone shows for the text box: `url`, `email`, `tel`, `numeric`, `decimal`, `search` or `text`. */
+  inputMode?: QuestionInputMode;
 };
 
 /** A request to act. `yield` it, and the person's decision comes back as the value of the `yield`. */
