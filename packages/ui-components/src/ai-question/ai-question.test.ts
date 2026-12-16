@@ -58,10 +58,10 @@ test("one choice: radios named by the question, and Send once one is chosen", as
   expect(question.hasAttribute("answered")).toBe(true);
   expect(view.queryByRole("button", { name: "Send answer" })).toBeNull();
   const line = question.querySelector<HTMLElement>("[data-part='answer']")!;
-  expect(line.textContent).toBe("Answered: Rome");
+  expect(line.textContent).toBe("You answered: Rome");
   expect(document.activeElement).toBe(line);
   // Read out through ui-sdk's shared live region.
-  await vi.waitFor(() => expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).toContain("Answered: Rome"));
+  await vi.waitFor(() => expect([...document.querySelectorAll("[aria-live]")].map((region) => region.textContent).join(" ")).toContain("You answered: Rome"));
   expect(question.querySelector<HTMLElement>("[data-part='status']")!.hidden).toBe(true);
   expect(group.hasAttribute("aria-describedby")).toBe(false);
 
@@ -117,7 +117,7 @@ test("several choices: checkboxes, a hint, and max disables the rest", async () 
   await user.click(send());
   // Values follow the order of the choices, with the typed answer last.
   expect(answers).toEqual([{ value: ["Museums", "Hiking"], labels: ["Museums", "Hiking"], other: "Hiking" }]);
-  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("Answered: Museums, Hiking");
+  expect(question.querySelector("[data-part='answer']")!.textContent).toBe("You answered: Museums, Hiking");
 });
 
 test("cancelling answerchange keeps the question open; Skip sends a skipped answer", async () => {
@@ -235,7 +235,7 @@ test("the primitive renders on a server, and its parts come and go with the answ
     expect(view.part("actions")!.isConnected).toBe(false);
     expect(view.part("answer")!.isConnected).toBe(true);
     expect(view.part("root")!.hasAttribute("answered")).toBe(true);
-    expect(view.announced).toContain("Answered: Rome");
+    expect(view.announced).toContain("You answered: Rome");
   } finally {
     view.unmount();
   }

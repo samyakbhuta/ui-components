@@ -491,7 +491,7 @@ test("planning a trip asks questions with choices, each answer sends, and the ch
   expect(saved.messages[3].question?.answer).toEqual({ value: ["Food", "Hiking"], labels: ["Food", "Hiking"], other: "Hiking" });
   const { chatToMarkdown } = await import("./chat-store.ts");
   const markdown = chatToMarkdown(saved);
-  expect(markdown).toContain("**Which city should the trip start in?**\n\n- [ ] Paris\n- [x] Rome\n- [ ] Lisbon\n- [ ] Other\n\n*Answered: Rome*");
+  expect(markdown).toContain("**Which city should the trip start in?**\n\n- [ ] Paris\n- [x] Rome\n- [ ] Lisbon\n- [ ] Other\n\n*You answered: Rome*");
   expect(markdown).toContain("- [x] Other: Hiking");
 });
 

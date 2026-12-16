@@ -26,11 +26,11 @@ test.describe("on the docs page", () => {
     const log = page.locator("#question .event-log");
     await expect(log).toHaveText(/^answerchange /);
     for (const piece of ['"reason":"enter-key"', '"source":"keyboard"', '"value":{"value":"Porto","labels":["Porto"],"other":"Porto"}']) await expect(log).toContainText(piece);
-    await expect(question.locator("[data-part='answer']")).toHaveText("Answered: Porto");
+    await expect(question.locator("[data-part='answer']")).toHaveText("You answered: Porto");
     await expect(question.locator("[data-part='answer']")).toBeFocused();
     await expect(send).toBeHidden();
     // Read out through ui-sdk's shared live region.
-    await expect.poll(() => announced(page)).toContain("Answered: Porto");
+    await expect.poll(() => announced(page)).toContain("You answered: Porto");
 
     // Reset demo shows once something is answered, and puts focus back on the first choice.
     const reset = page.locator("#question").getByRole("button", { name: "Reset demo" });
@@ -112,7 +112,7 @@ test.describe("in the chat shell", () => {
 
     await page.reload();
     const answers = page.locator("ai-question [data-part='answer']");
-    await expect(answers).toHaveText(["Answered: Lisbon", "Answered: Food, Beaches"]);
+    await expect(answers).toHaveText(["You answered: Lisbon", "You answered: Food, Beaches"]);
     await expect(page.getByRole("radio", { name: "Lisbon" })).toBeChecked();
   });
 
@@ -140,7 +140,7 @@ test.describe("in the chat shell", () => {
     await page.getByRole("textbox", { name: "Prompt" }).fill("Porto");
     await page.keyboard.press("Enter");
     await waitForReply(page);
-    await expect(question.first().locator("[data-part='answer']")).toHaveText("Answered: Porto");
+    await expect(question.first().locator("[data-part='answer']")).toHaveText("You answered: Porto");
     await expect(page.locator("ai-message:not([from='user'])").last()).toContainText("Porto it is.");
     await expect(page.locator("ai-question:not([answered])")).toHaveCount(1);
   });

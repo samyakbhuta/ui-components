@@ -100,10 +100,11 @@ test.describe("on the docs page", () => {
     const error = reply.locator("[data-part='error']");
     await expect(error).toContainText("Connect an AI service to start.");
     const connect = error.getByRole("button", { name: "Connect AI" });
-    // On the error's line, at its end.
-    const [line, button] = await Promise.all([error.boundingBox(), connect.boundingBox()]);
-    expect(button!.y + button!.height).toBeLessThanOrEqual(line!.y + line!.height);
-    expect(line!.x + line!.width - (button!.x + button!.width)).toBeLessThan(16);
+    // Inside the error's box: beside the words when they fit, under them when they don't.
+    const [box, button] = await Promise.all([error.boundingBox(), connect.boundingBox()]);
+    expect(button!.x).toBeGreaterThanOrEqual(box!.x);
+    expect(button!.x + button!.width).toBeLessThanOrEqual(box!.x + box!.width);
+    expect(button!.y + button!.height).toBeLessThanOrEqual(box!.y + box!.height);
     await connect.click();
     await expect(section.locator(".event-log")).toHaveText('erroraction {"reason":"press","source":"mouse","value":"connect"}');
     await expect(reply).toContainText("Connected. Ask me anything.");
