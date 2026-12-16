@@ -10,6 +10,7 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { textFieldAdapter } from "@ui-sdk/web/trigger-menu";
 import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
+import type { ListFilter } from "@ui-sdk/web/select";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
@@ -230,8 +231,29 @@ function buildKeyOf(state: ComposerState) {
     words,
     state.icons,
     state.lists,
+    state.modelSearch,
     dropKind(state.dropTarget),
   ]);
+}
+
+/** Options under their `group` headings, in the order the groups first come, with ungrouped ones first. */
+function groupsOf(options: ComposerOption[]) {
+  const groups = new Map<string | undefined, ComposerOption[]>([[undefined, []]]);
+  for (const option of options) {
+    const group = option.group || undefined;
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(option);
+  }
+  return [...groups].filter(([, list]) => list.length).map(([group, options]) => ({ group, options }));
+}
+
+/** The Model search: ui-sdk's own `contains` match, on each model's label or description. */
+function modelFilter(options: ComposerOption[]): ListFilter<unknown> {
+  const descriptions = new Map(options.map((option) => [option.value, option.description ?? ""]));
+  return (item, query) => {
+    const words = query.trim().toLocaleLowerCase();
+    return !words || [item.label, descriptions.get(String(item.value)) ?? ""].some((text) => text.toLocaleLowerCase().includes(words));
+  };
 }
 
 /** The parts, as markup. Every word in it is escaped. */
@@ -240,20 +262,39 @@ function markup(state: ComposerState, id: string) {
   // The menus' arrow is the trigger button's own child, which is how ui-sdk's stylesheet tells
   // that a trigger has an icon of its own and draws no second arrow.
   const chevron = state.icons.chevron.replace(/^\s*<svg\b/, '<svg data-part="chevron" aria-hidden="true"');
+  const item = (option: ComposerOption, search: boolean) => `
+    <ui-select-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
+      ${
+        search
+          ? `<ui-select-item-text data-part="option-label">${escape(option.label)}</ui-select-item-text>`
+          : `<span data-part="option-label">${escape(option.label)}</span>`
+      }
+      ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
+    </ui-select-item>`;
   const select = (part: "model" | "thinking", name: string) => {
     const options = state.lists[part];
     if (options.length === 0) return "";
-    const items = options
-      .map(
-        (option) => `
-          <ui-select-item value="${escape(option.value)}" label="${escape(option.label)}"${option.disabled ? " disabled" : ""}>
-            <span data-part="option-label">${escape(option.label)}</span>
-            ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
-          </ui-select-item>`,
+    const search = part === "model" && state.modelSearch;
+    const items = groupsOf(options)
+      .map(({ group, options }) =>
+        group === undefined
+          ? options.map((option) => item(option, search)).join("")
+          : `<ui-select-group>
+              <ui-select-group-label>${escape(group)}</ui-select-group-label>
+              ${options.map((option) => item(option, search)).join("")}
+            </ui-select-group>`,
       )
       .join("");
+    // With search, the field sits outside the list, so it stays put while the list scrolls.
+    const content = search
+      ? `<ui-select-input>
+          <input aria-label="${escape(s.searchModels)}" placeholder="${escape(s.searchModels)}…" autocomplete="off" />
+        </ui-select-input>
+        <ui-select-empty>${escape(s.noModels)}</ui-select-empty>
+        <ui-select-list>${items}</ui-select-list>`
+      : items;
     return `
-      <ui-select data-part="${part}" default-value="${escape(choiceOf(state, part) ?? "")}" presentation="auto">
+      <ui-select data-part="${part}" default-value="${escape(choiceOf(state, part) ?? "")}" presentation="auto"${search ? ' data-search=""' : ""}>
         <ui-select-label data-part="visually-hidden">${escape(name)}</ui-select-label>
         <ui-select-trigger>
           <button type="button" data-part="${part}-trigger" data-button="ghost">
@@ -262,7 +303,7 @@ function markup(state: ComposerState, id: string) {
             ${chevron}
           </button>
         </ui-select-trigger>
-        <ui-select-content data-part="popup">${items}</ui-select-content>
+        <ui-select-content data-part="popup">${content}</ui-select-content>
       </ui-select>`;
   };
 
@@ -289,15 +330,24 @@ function markup(state: ComposerState, id: string) {
       ? `
       <ui-menu data-part="options" presentation="auto" data-agent-hidden>
         <ui-menu-trigger>
-          <button type="button" data-part="options-trigger" data-button="ghost">
+          <button type="button" id="${id}-options" data-part="options-trigger" data-button="ghost">
             <span data-part="options-summary" aria-hidden="true"></span>
             ${chevron}
           </button>
         </ui-menu-trigger>
         <ui-menu-content data-part="popup">
           ${choices
-            .map(
-              (part) => `
+            .map((part) =>
+              part === "model" && state.modelSearch
+                ? `
+            <ui-menu-group data-part="options-search-group">
+              <ui-menu-group-label data-part="options-label">${escape(s.model)}</ui-menu-group-label>
+              <ui-menu-item value="model" data-part="options-search">
+                <span data-part="option-label"></span>
+                <span data-part="options-search-hint" aria-hidden="true">${escape(s.searchModels)}…</span>
+              </ui-menu-item>
+            </ui-menu-group>`
+                : `
             <ui-menu-radio-group data-choice="${part}" default-value="${escape(choiceOf(state, part) ?? "")}">
               <ui-menu-group-label data-part="options-label">${escape(s[part])}</ui-menu-group-label>
               ${state.lists[part]
@@ -552,6 +602,25 @@ function render(el: HTMLElement, instance: Instance) {
       });
     }
 
+    // A searchable Model menu, whose search matches descriptions too. Folded into
+    // Options, a press opens it against the Options button, since its own trigger is hidden.
+    const models = control("model") as (Control & HTMLElementTagNameMap["ui-select"]) | null;
+    if (models?.hasAttribute("data-search")) {
+      models.filter = modelFilter(memory.instance.get().lists.model);
+      const content = models.querySelector<HTMLElement>(":scope > ui-select-content")!;
+      find(":scope [data-part='options-search']")?.addEventListener("select", () => {
+        content.setAttribute("anchor", `#${id}-options`);
+        content.setAttribute("final-focus", `#${id}-options`);
+        // After the Options menu has closed and handed focus back.
+        setTimeout(() => models.api.setOpen(true));
+      });
+      models.addEventListener("openchangecomplete", () => {
+        if (models.api.isOpen()) return;
+        content.removeAttribute("anchor");
+        content.removeAttribute("final-focus");
+      });
+    }
+
     const files = fileInput();
     if (files) {
       files.addEventListener("valuechange", (event) => {
@@ -774,12 +843,24 @@ function render(el: HTMLElement, instance: Instance) {
     const options = find(":scope [data-part='options']");
     if (options) {
       const labels: string[] = [];
-      for (const group of options.querySelectorAll<HTMLElement & { value: string | null }>("ui-menu-radio-group")) {
-        const part = group.dataset.choice as ComposerChoice;
-        const value = choiceOf(state, part) ?? null;
-        if (group.value !== value) group.value = value;
-        const label = state.lists[part].find((option) => option.value === value)?.label;
+      const labelOf = (part: ComposerChoice) => state.lists[part].find((option) => option.value === choiceOf(state, part))?.label;
+      for (const part of ["mode", "model", "thinking"] as const) {
+        const group = options.querySelector<HTMLElement & { value: string | null }>(`ui-menu-radio-group[data-choice='${part}']`);
+        if (group) {
+          const value = choiceOf(state, part) ?? null;
+          if (group.value !== value) group.value = value;
+        }
+        const label = state.lists[part].length ? labelOf(part) : undefined;
         if (label) labels.push(label);
+      }
+      // A searchable Model shows its choice on the item that opens the search.
+      const search = options.querySelector<HTMLElement>("[data-part='options-search']");
+      if (search) {
+        const label = labelOf("model") ?? "";
+        const shown = search.querySelector("[data-part='option-label']")!;
+        if (shown.textContent !== label) shown.textContent = label;
+        const name = `${s.model}: ${label}. ${s.searchModels}`;
+        if (search.getAttribute("aria-label") !== name) search.setAttribute("aria-label", name);
       }
       const trigger = options.querySelector<HTMLButtonElement>("[data-part='options-trigger']")!;
       const summary = labels.join(" · ");

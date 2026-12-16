@@ -54,6 +54,23 @@ test.describe("on a phone", () => {
     // The controls the wider composer shows follow too.
     await expect(composer.getByRole("combobox", { name: "Model", includeHidden: true })).toContainText("Haiku 5.5");
   });
+
+  test("a long Model list opens from Options as a sheet with its search at the top", async ({ page }) => {
+    await page.goto("/experiments/ai-composer.html#model-search");
+    const composer = page.locator("#model-search ai-composer");
+    await composer.getByRole("button", { name: /^Options/ }).tap();
+    await page.getByRole("menuitem", { name: /^Model: Nova Mini/ }).tap();
+    const sheet = composer.locator("ui-select[data-part='model'] [data-part='popup']");
+    await expect(sheet).toHaveAttribute("data-presentation", "sheet");
+    await expect(sheet).toBeVisible();
+    const search = sheet.getByRole("combobox", { name: "Search models" });
+    await expect(search).toBeVisible();
+    await search.fill("quill");
+    await expect(sheet.getByRole("option")).toHaveCount(4);
+    await sheet.getByRole("option", { name: /Quill Medium/ }).tap();
+    await expect(sheet).toBeHidden();
+    await expect(composer.getByRole("button", { name: /^Options/ })).toHaveAccessibleName("Options: Quill Medium, Off");
+  });
 });
 
 test("with history, ArrowUp brings back a prompt from the first line, and the / menu keeps its own arrows", async ({ page }) => {
