@@ -38,6 +38,7 @@ import "@samyakbhuta/ui-components/ai-appearance";
 import { setUpThemePicker, siteAppearance, themePickerMarkup } from "../../theme-picker.ts";
 import {
   type AiComposerElement,
+  type ComposerOption,
   defaultModels,
   defaultModes,
   defaultThinkingLevels,
@@ -237,6 +238,19 @@ const limitActions: NoticeAction[] = [
 /** What a press on "Notify me" turns the button into. */
 const notified = (actions: NoticeAction[]) =>
   actions.map((action) => (action.value === "notify" ? { ...action, label: "We'll remind you", disabled: true } : action));
+
+/** A router-sized list of made-up models, for the Model search example. */
+const manyModels: ComposerOption[] = ["Nova", "Atlas", "Orbit", "Quill", "Ember", "Tide", "Fern", "Basalt"].flatMap((family, index) =>
+  ["Mini", "Small", "Medium", "Large"].map((size, step) => {
+    const free = step < 2 && index % 2 === 0;
+    return {
+      value: `${family}-${size}`.toLowerCase(),
+      label: `${family} ${size}`,
+      description: free ? `Free, ${32 * 2 ** step}K context` : `$${(index + 1) * (step + 1)} / M tokens${step === 3 ? ", good at code" : ""}`,
+      group: free ? "Free" : "Paid",
+    };
+  }),
+);
 
 /** The docs page's pretend model for <ai-chat>: it shows each kind of chunk, by what you ask. */
 const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
@@ -499,6 +513,26 @@ composer.models = [
         { value: "haiku", label: "Haiku 5.5", description: "Fastest" },
         { value: "legacy", label: "Legacy", description: "Retired", disabled: true },
       ];
+    },
+  },
+  {
+    id: "model-search",
+    group: "Message box",
+    title: "A long Model list with search and groups",
+    intro:
+      "Past 10 models, the Model menu gets a search field that matches names and descriptions; model-search turns it on or off yourself. Options with a group show under its heading. On a narrow box, Options holds a Model row that opens the same search.",
+    html: `<ai-composer default-model="nova-mini"></ai-composer>`,
+    script: `composer.models = [
+  { value: "nova-mini", label: "Nova Mini", description: "Fast, 128K context", group: "Free" },
+  { value: "atlas-small", label: "Atlas Small", description: "Good at code", group: "Free" },
+  // …
+  { value: "atlas-large", label: "Atlas Large", description: "$3 / M tokens", group: "Paid" },
+]
+composer.thinkingLevels = defaultThinkingLevels`,
+    setup: (root) => {
+      const composer = root.querySelector("ai-composer")!;
+      composer.models = manyModels;
+      composer.thinkingLevels = defaultThinkingLevels;
     },
   },
   {

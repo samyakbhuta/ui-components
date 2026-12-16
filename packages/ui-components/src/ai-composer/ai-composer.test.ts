@@ -1227,3 +1227,69 @@ test("on a small touch screen, Model and Thinking open as a sheet", async () => 
     expect(composer.querySelector(`ui-select[data-part='${part}']`)!.getAttribute("presentation")).toBe("auto");
   }
 });
+
+const manyModels = Array.from({ length: 12 }, (_, index) => ({
+  value: `model-${index}`,
+  label: `Model ${index}`,
+  description: index === 7 ? "Good at code" : undefined,
+  group: index < 4 ? "Free" : "Paid",
+}));
+
+test("past 10 models, the Model menu has a search field; model-search turns it on or off", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>", (composer) => (composer.models = manyModels));
+  const search = () => composer.querySelector<HTMLInputElement>("ui-select[data-part='model'] ui-select-input input");
+  expect(search()?.getAttribute("aria-label")).toBe("Search models");
+
+  composer.models = manyModels.slice(0, 10);
+  await settle();
+  expect(search()).toBeNull();
+
+  composer.setAttribute("model-search", "");
+  await settle();
+  expect(search()).not.toBeNull();
+
+  composer.models = manyModels;
+  composer.setAttribute("model-search", "false");
+  await settle();
+  expect(search()).toBeNull();
+  // Thinking never gets one.
+  composer.removeAttribute("model-search");
+  composer.thinkingLevels = manyModels;
+  await settle();
+  expect(composer.querySelectorAll("ui-select-input")).toHaveLength(1);
+});
+
+test("models with a group show under its heading, and the search matches descriptions", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>", (composer) => {
+    composer.models = [{ value: "auto", label: "Auto" }, ...manyModels];
+    composer.strings = { searchModels: "Find a model", noModels: "Nothing" };
+  });
+  const select = composer.querySelector<HTMLElementTagNameMap["ui-select"]>("ui-select[data-part='model']")!;
+  expect([...select.querySelectorAll("ui-select-group-label")].map((label) => label.textContent)).toEqual(["Free", "Paid"]);
+  // Ungrouped models come first, outside any group.
+  expect(select.querySelector("ui-select-list > ui-select-item")!.getAttribute("value")).toBe("auto");
+  expect(select.querySelectorAll("ui-select-group")[1]!.querySelectorAll("ui-select-item")).toHaveLength(8);
+  expect(select.querySelector("ui-select-input input")!.getAttribute("aria-label")).toBe("Find a model");
+
+  const filter = select.filter as (item: { value: string; label: string }, query: string) => boolean;
+  expect(filter({ value: "model-7", label: "Model 7" }, "CODE")).toBe(true);
+  expect(filter({ value: "model-3", label: "Model 3" }, "code")).toBe(false);
+  expect(filter({ value: "model-3", label: "Model 3" }, "model 3")).toBe(true);
+});
+
+test("folded into Options, a searchable Model is one row that names the choice", async () => {
+  const { composer } = await mount('<ai-composer default-model="model-5"></ai-composer>', (composer) => {
+    composer.models = manyModels;
+    composer.thinkingLevels = defaultThinkingLevels;
+  });
+  const options = composer.querySelector("[data-part='options']")!;
+  expect(options.querySelector("ui-menu-radio-group[data-choice='model']")).toBeNull();
+  const row = options.querySelector("[data-part='options-search']")!;
+  expect(row.getAttribute("aria-label")).toBe("Model: Model 5. Search models");
+  expect(composer.querySelector("[data-part='options-trigger']")!.getAttribute("aria-label")).toBe("Options: Model 5, Off");
+
+  composer.model = "model-9";
+  await settle();
+  expect(row.getAttribute("aria-label")).toBe("Model: Model 9. Search models");
+  expect(row.querySelector("[data-part='option-label']")!.textContent).toBe("Model 9");
+});
