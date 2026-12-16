@@ -6,6 +6,7 @@
     --_ai-appearance-ring: var(--ai-appearance-ring, var(--ui-ring, var(--ui-primary, CanvasText)));
     --_ai-appearance-columns: var(--ai-appearance-columns, 2);
     display: block;
+    container-type: inline-size;
     color: var(--ui-foreground, CanvasText);
     font-size: 0.875rem;
     line-height: 1.4;
@@ -27,6 +28,15 @@
     display: grid;
     grid-template-columns: repeat(var(--_ai-appearance-columns), minmax(0, 1fr));
     gap: 0.5rem;
+  }
+
+  /* Four looks in a row need about 19.75rem for their names: narrower, like a 320 or 375px
+     phone, "Terminal" broke onto two lines. There they take two columns, unless the page set its
+     own number. A 390px phone's sheet still fits four. */
+  @container (width < 19.75rem) {
+    ai-appearance [data-slot="appearance-themes"] > ui-radio-group {
+      --_ai-appearance-columns: var(--ai-appearance-columns, 2);
+    }
   }
 
   ai-appearance [data-slot="appearance-theme"] > label {
