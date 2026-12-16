@@ -139,7 +139,7 @@ export const lockedBy = (messages: ChatMessage[], now = Date.now()) => lastIndex
 /** An answer typed in the composer: the choice it names, or else an answer of one's own. */
 export function typedAnswer(question: Pick<ChatQuestion, "options" | "multiple">, text: string): QuestionAnswer {
   const typed = text.trim();
-  const choices = question.options.map((option) =>
+  const choices = (question.options ?? []).map((option) =>
     typeof option === "string" ? { value: option, label: option } : { value: option.value, label: option.label ?? option.value },
   );
   const match = choices.find((choice) => choice.label.toLowerCase() === typed.toLowerCase());

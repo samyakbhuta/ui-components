@@ -801,7 +801,7 @@ export function mountChatShell(root: HTMLElement, { speed = 1, store = new ChatS
   function questionSetOf(message: AiMessageElement): StoredQuestionSet | undefined {
     const set = message.querySelector("ai-questions");
     if (!set) return undefined;
-    return { label: set.label || undefined, questions: set.questions ?? [], answers: set.answers ?? undefined };
+    return { label: set.label || undefined, questions: (set.questions ?? []).map((item) => ({ ...item, options: item.options ?? [] })), answers: set.answers ?? undefined };
   }
 
   function questionSetFor(stored: StoredQuestionSet) {

@@ -313,3 +313,14 @@ test("setting strings, or any other property, keeps the questions and what's cho
   expect(showing().getByRole("radio", { name: "A child" }).getAttribute("aria-checked")).toBe("true");
   expect(within(document.body).queryByRole("region", { description: "Hold on" })).toBeTruthy();
 });
+
+test("an item with no options and Other is a text-only question, with the item's words and keyboard", async () => {
+  const { set, showing } = await mount((s) => {
+    s.questions = [{ question: "What's your email?", other: true, placeholder: "you@example.com", label: "email", inputMode: "email" }];
+  });
+  expect(showing().queryByRole("radio")).toBeNull();
+  const box = showing().getByRole("textbox", { name: "email" });
+  expect(box.getAttribute("placeholder")).toBe("you@example.com");
+  expect(box.getAttribute("inputmode")).toBe("email");
+  expect(set.querySelector("ai-question")!.hasAttribute("text-only")).toBe(true);
+});
