@@ -1,4 +1,4 @@
-/** Registers all twenty-three components: the chat ones, the data ones and the market ones. It exports their classes, types and helpers. */
+/** Registers all twenty-four components: the chat ones, the data ones and the market ones. It exports their classes, types and helpers. */
 export * from "./ai-chat-list.ts";
 export * from "./ai-composer.ts";
 export * from "./ai-message.ts";
@@ -14,6 +14,7 @@ export * from "./ai-notice.ts";
 export * from "./ai-card.ts";
 export * from "./ai-card-list.ts";
 export * from "./ai-reminders.ts";
+export * from "./ai-appearance.ts";
 export * from "./ai-chat.ts";
 export * from "./ai-transcript.ts";
 export * from "./uc-data-table.ts";

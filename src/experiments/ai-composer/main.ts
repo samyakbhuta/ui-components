@@ -34,7 +34,8 @@ import type { FormField, UcFormElement } from "@samyakbhuta/ui-components/uc-for
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
-import { setUpThemePicker, themePickerMarkup } from "../../theme-picker.ts";
+import "@samyakbhuta/ui-components/ai-appearance";
+import { setUpThemePicker, siteAppearance, themePickerMarkup } from "../../theme-picker.ts";
 import {
   type AiComposerElement,
   defaultModels,
@@ -43,7 +44,7 @@ import {
 } from "@samyakbhuta/ui-components/ai-composer";
 
 /** The headings the examples are listed under, in the order the page shows them. */
-const GROUPS = ["Start here", "Message box", "Replies", "Asking the person", "Whole chats", "Data and forms"] as const;
+const GROUPS = ["Start here", "Message box", "Replies", "Asking the person", "Whole chats", "App settings", "Data and forms"] as const;
 
 type Demo = {
   id: string;
@@ -128,6 +129,7 @@ function logEvents(root: HTMLElement) {
     "cardopen",
     "reminderaction",
     "reminderask",
+    "appearancechange",
     "collapsedchange",
     "messagequote",
     "quoteschange",
@@ -1038,6 +1040,24 @@ panel.addEventListener("reminderask", (event) => chat.send(\`Tell me about \${ev
         show();
       });
       show();
+    },
+  },
+  {
+    id: "appearance",
+    group: "App settings",
+    title: "<ai-appearance>",
+    intro:
+      "An appearance picker for an app's own menu or settings: its looks as tiles, each drawn in that theme's colours and reading font, and Light, Dark or Device. It applies the choice to the whole page and remembers it, and a script in <head> brings it back before the first paint. On a phone the tiles sit in one row of four. Here it shares the site's appearance, so the Theme menu at the top follows it, and this whole page changes as you pick.",
+    html: `<ai-appearance class="sample-appearance"></ai-appearance>`,
+    script: `// Every picker shares defaultAppearance() unless given its own, made once for the app:
+// picker.appearance = createAppearance({ themes: [...defaultAppearanceThemes, myTheme], storageKey: "my-app" })
+picker.addEventListener("appearancechange", (event) => {
+  const { theme, mode } = event.detail.value // like { theme: "paper", mode: "system" }
+})
+// In <head>, so a saved look shows before the first paint:
+// <script>\${defaultAppearance().script()}</script>`,
+    setup: (root) => {
+      root.querySelector<HTMLElementTagNameMap["ai-appearance"]>(".sample-appearance")!.appearance = siteAppearance;
     },
   },
   {

@@ -1,0 +1,192 @@
+/*
+ * <ai-appearance> styles, in the `ai-appearance` layer so unlayered page rules win.
+ */
+@layer ai-appearance {
+  ai-appearance {
+    --_ai-appearance-ring: var(--ai-appearance-ring, var(--ui-ring, var(--ui-primary, CanvasText)));
+    --_ai-appearance-columns: var(--ai-appearance-columns, 2);
+    display: block;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  /* On a touch screen, like a phone's bottom sheet, the looks sit in one row of four. */
+  @media (pointer: coarse) {
+    ai-appearance {
+      --_ai-appearance-columns: var(--ai-appearance-columns, 4);
+    }
+  }
+
+  ai-appearance [data-slot="appearance-heading"] {
+    margin-bottom: 0.625rem;
+    font-weight: 600;
+  }
+
+  ai-appearance [data-slot="appearance-themes"] > ui-radio-group {
+    display: grid;
+    grid-template-columns: repeat(var(--_ai-appearance-columns), minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  ai-appearance [data-slot="appearance-theme"] > label {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding: 0.625rem;
+    border: 1px solid var(--_ai-appearance-border);
+    border-radius: var(--_ai-appearance-radius);
+    background: var(--_ai-appearance-background);
+    color: var(--_ai-appearance-foreground);
+    font-family: var(--_ai-appearance-font);
+    cursor: pointer;
+  }
+
+  /* The radio covers its tile unseen: the tile shows its state, the radio keeps focus and keys. */
+  ai-appearance [data-slot="appearance-theme"] [data-slot="radio"] {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  ai-appearance [data-slot="appearance-theme"]:has([data-checked]) > label {
+    outline: 2px solid var(--_ai-appearance-ring);
+    outline-offset: 2px;
+  }
+
+  ai-appearance [data-slot="appearance-theme"]:has(:focus-visible) > label {
+    outline: 2px solid var(--_ai-appearance-ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--_ai-appearance-ring) 25%, transparent);
+  }
+
+  ai-appearance [data-slot="appearance-preview"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+
+  ai-appearance [data-slot="appearance-sample"] {
+    flex: 0 0 100%;
+    margin-bottom: 0.25rem;
+    font-family: var(--_ai-appearance-reading-font);
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  ai-appearance [data-slot="appearance-bar"] {
+    flex: 1;
+    height: 0.375rem;
+    border-radius: 0.1875rem;
+    background: var(--_ai-appearance-muted);
+  }
+
+  ai-appearance [data-slot="appearance-bar"]:first-of-type {
+    flex: 0.6;
+    background: var(--_ai-appearance-primary);
+  }
+
+  ai-appearance [data-slot="appearance-name"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    pointer-events: none;
+    overflow-wrap: anywhere;
+  }
+
+  ai-appearance [data-slot="appearance-theme"]:has([data-checked]) [data-slot="appearance-name"]::after {
+    content: "✓";
+    color: var(--_ai-appearance-primary);
+  }
+
+  @media (pointer: coarse) {
+    ai-appearance [data-slot="appearance-theme"] > label {
+      padding: 0.5rem 0.375rem;
+    }
+    ai-appearance [data-slot="appearance-sample"] {
+      font-size: 1.0625rem;
+    }
+    ai-appearance [data-slot="appearance-name"] {
+      font-size: 0.75rem;
+    }
+    ai-appearance [data-slot="appearance-theme"]:has([data-checked]) [data-slot="appearance-name"]::after {
+      content: none;
+    }
+  }
+
+  ai-appearance [data-slot="appearance-modes"] {
+    margin-top: 0.875rem;
+  }
+
+  ai-appearance ui-segmented-control {
+    position: relative;
+    display: flex;
+    isolation: isolate;
+    padding: 0.1875rem;
+    border: 1px solid var(--ui-border, color-mix(in srgb, CanvasText 20%, Canvas));
+    border-radius: var(--ui-radius, 0.5rem);
+  }
+
+  ai-appearance ui-segmented-control-item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.25rem;
+    padding: 0 0.5rem;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  @media (pointer: coarse) {
+    ai-appearance ui-segmented-control-item {
+      min-height: 2.75rem;
+    }
+  }
+
+  ai-appearance ui-segmented-control-item:focus-visible {
+    outline: 2px solid var(--_ai-appearance-ring);
+    outline-offset: 1px;
+  }
+
+  ai-appearance ui-segmented-control-item[data-checked] {
+    font-weight: 600;
+  }
+
+  ai-appearance ui-segmented-control-indicator {
+    position: absolute;
+    z-index: -1;
+    top: var(--segmented-control-indicator-top);
+    left: var(--segmented-control-indicator-left);
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: var(--ui-muted, color-mix(in srgb, CanvasText 10%, Canvas));
+    transition-duration: 150ms;
+    transition-property: left, width;
+  }
+
+  ai-appearance ui-segmented-control-indicator:not([data-visible]),
+  ai-appearance ui-segmented-control-indicator[data-activation-direction="none"] {
+    transition: none;
+  }
+
+  ai-appearance ui-segmented-control-indicator:not([data-visible]) {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ai-appearance ui-segmented-control-indicator {
+      transition: none;
+    }
+  }
+}

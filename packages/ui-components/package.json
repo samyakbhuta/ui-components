@@ -84,6 +84,10 @@
       "types": "./dist/ai-reminders.d.ts",
       "default": "./dist/ai-reminders.js"
     },
+    "./ai-appearance": {
+      "types": "./dist/ai-appearance.d.ts",
+      "default": "./dist/ai-appearance.js"
+    },
     "./ai-chat": {
       "types": "./dist/ai-chat.d.ts",
       "default": "./dist/ai-chat.js"
