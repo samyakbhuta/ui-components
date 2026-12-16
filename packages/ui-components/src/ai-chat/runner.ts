@@ -2,6 +2,7 @@
 // anywhere, and the `chat` primitive (or your own view) shows what it writes.
 import type { ChangeSource } from "@ui-sdk/core";
 import type { ApprovalDecisionDetail } from "../ai-approval/approval.ts";
+import type { MessageErrorAction } from "../ai-message/message.ts";
 import type { PlanDecisionDetail } from "../ai-plan/plan.ts";
 import type { QuestionAnswer } from "../ai-question/question.ts";
 import type {
@@ -61,7 +62,18 @@ export const copyMessage = (message: ChatMessage): ChatMessage => ({
   questions: message.questions ? { ...message.questions } : undefined,
   notice: message.notice ? { ...message.notice, actions: message.notice.actions?.map((action) => ({ ...action })) } : undefined,
   cards: message.cards?.map(copyCard),
+  errorAction: message.errorAction ? { ...message.errorAction } : undefined,
 });
+
+/**
+ * The way out a thrown error offers, from its `action`, like
+ * `Object.assign(new Error("Connect an AI service to start"), { action: { value: "connect", label: "Connect AI" } })`.
+ */
+export function errorActionOf(error: unknown): MessageErrorAction | null {
+  const action = (error as { action?: { value?: unknown; label?: unknown } } | null)?.action;
+  if (!action || typeof action !== "object" || !action.value || !action.label) return null;
+  return { value: String(action.value), label: String(action.label) };
+}
 
 /** A deep enough copy of a status card or list. */
 export function copyCard<T extends ChatStatusCard | ChatCardList>(card: T): T {
@@ -323,7 +335,8 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
         }
       } else {
         const text = error instanceof Error && error.message ? error.message : words().error;
-        write(ensureReply(), (message) => ({ ...message, error: text }));
+        const action = errorActionOf(error);
+        write(ensureReply(), (message) => ({ ...message, error: text, ...(action ? { errorAction: action } : {}) }));
         finish();
         emit("error", "programmatic", error);
       }

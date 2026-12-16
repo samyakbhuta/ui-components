@@ -94,6 +94,22 @@ test.describe("on the docs page", () => {
     await expect(reply.getByRole("button", { name: "Next version" })).toBeFocused();
   });
 
+  test("an error offers its action beside it, which fires erroraction", async ({ page }) => {
+    const section = page.locator("#message-states");
+    const reply = section.locator(".connect-reply");
+    const error = reply.locator("[data-part='error']");
+    await expect(error).toContainText("Connect an AI service to start.");
+    const connect = error.getByRole("button", { name: "Connect AI" });
+    // On the error's line, at its end.
+    const [line, button] = await Promise.all([error.boundingBox(), connect.boundingBox()]);
+    expect(button!.y + button!.height).toBeLessThanOrEqual(line!.y + line!.height);
+    expect(line!.x + line!.width - (button!.x + button!.width)).toBeLessThan(16);
+    await connect.click();
+    await expect(section.locator(".event-log")).toHaveText('erroraction {"reason":"press","source":"mouse","value":"connect"}');
+    await expect(reply).toContainText("Connected. Ask me anything.");
+    await expect(error).toBeHidden();
+  });
+
   test("a thumbnail opens the image full size, steps to the next one, and closes back to the thumbnail", async ({ page }) => {
     const section = page.locator("#message-states");
     const files = section.getByRole("list", { name: "Attachments" });
@@ -224,6 +240,21 @@ test.describe("on the docs page", () => {
     expect(contrastRatio(colours.border, colours.background)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colours.icon, colours.background)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colours.text, colours.background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("the error's action is readable @theme", async ({ page }) => {
+    const colours = await page.locator("#message-states").evaluate((root, source) => {
+      const button = root.querySelector(".connect-reply [data-slot='message-error-action'] button")!;
+      const around = root.querySelector(".connect-reply [data-part='error']")!;
+      return {
+        background: (0, eval)(source)(button) as string,
+        around: (0, eval)(source)(around) as string,
+        border: getComputedStyle(button).borderTopColor,
+        text: getComputedStyle(button).color,
+      };
+    }, backgroundOf);
+    expect(contrastRatio(colours.text, colours.background)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colours.border, colours.around)).toBeGreaterThanOrEqual(3);
   });
 });
 

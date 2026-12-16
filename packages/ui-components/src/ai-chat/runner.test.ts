@@ -149,6 +149,30 @@ test("an error is written on the reply and reported; Retry asks again from the m
   expect(runner.getState().messages[1].error).toBeUndefined();
 });
 
+test("a thrown error's action is saved on the reply as plain data, and Retry drops it", async () => {
+  let calls = 0;
+  const runner = createChatRunner({
+    model: async () => {
+      calls++;
+      if (calls === 1) throw Object.assign(new Error("Connect an AI service to start."), { action: { value: "connect", label: "Connect AI", onSelect() {} } });
+      if (calls === 2) throw Object.assign(new Error("Still nothing."), { action: { label: "No value" } });
+      return "Hello";
+    },
+  });
+  runner.send(prompt("Hi"));
+  await idle(runner);
+  expect(runner.getState().messages[1]).toMatchObject({ error: "Connect an AI service to start.", errorAction: { value: "connect", label: "Connect AI" } });
+  expect(Object.keys(runner.getState().messages[1].errorAction!)).toEqual(["value", "label"]);
+  runner.retry();
+  await idle(runner);
+  expect(runner.getState().messages[1].error).toBe("Still nothing.");
+  expect(runner.getState().messages[1].errorAction).toBeUndefined();
+  runner.retry();
+  await idle(runner);
+  expect(runner.getState().messages[1]).toEqual(expect.objectContaining({ text: "Hello" }));
+  expect(runner.getState().messages[1].errorAction).toBeUndefined();
+});
+
 test("thinking and tools stream as plain data, and finish with the reply", async () => {
   const runner = createChatRunner({
     model: async function* () {

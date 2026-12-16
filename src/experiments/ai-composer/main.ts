@@ -117,6 +117,7 @@ function logEvents(root: HTMLElement) {
     "suggestionselect",
     "messagefeedback",
     "messageversion",
+    "erroraction",
     "attachmentopen",
     "answerchange",
     "answerschange",
@@ -636,15 +637,20 @@ composer.addEventListener("promptsubmit", (event) => {
     group: "Replies",
     title: "Attachments, errors, feedback and versions",
     intro:
-      "A message can show the files sent with it (click an image to see it full size), a reply that failed part way, Good response and Bad response, and arrows to step between versions after Retry. Rate the reply or step through its versions: the event shows below.",
+      "A message can show the files sent with it (click an image to see it full size), a reply that failed part way, an error with a way out Retry can't give, Good response and Bad response, and arrows to step between versions after Retry. Press Connect AI, rate the reply or step through its versions: the event shows below.",
     html: `<ai-message from="user" class="with-files">What's in these?</ai-message>
 <ai-message class="failed-reply"></ai-message>
+<ai-message class="connect-reply"></ai-message>
 <ai-message class="rated-reply" actions="copy retry feedback"></ai-message>`,
     script: `sent.attachments = event.detail.value.files // File objects, or { name, type, size, url }
 sent.addEventListener("attachmentopen", (event) => {
   // event.detail.value: { attachment, index, kind: "image" | "file" }; preventDefault() to show it your own way
 })
 reply.fail("The connection dropped. Try again.")
+
+reply.errorAction = { value: "connect", label: "Connect AI" }
+reply.fail("Connect an AI service to start.")
+reply.addEventListener("erroraction", () => openSettings())
 
 reply.setAttribute("actions", "copy retry feedback")
 reply.versions = answers.length
@@ -665,6 +671,13 @@ reply.addEventListener("messageversion", (event) => {
       const failed = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".failed-reply")!;
       failed.text = "The chart shows sales rising each quarter, from";
       failed.fail("The connection dropped. Try again.");
+      const connect = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".connect-reply")!;
+      connect.errorAction = { value: "connect", label: "Connect AI" };
+      connect.fail("Connect an AI service to start.");
+      connect.addEventListener("erroraction", () => {
+        connect.error = null;
+        stream(connect, "Connected. Ask me anything.");
+      });
 
       const answers = [
         "Sales rose in each of the three quarters.",

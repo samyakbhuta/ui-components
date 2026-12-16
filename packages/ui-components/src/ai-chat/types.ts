@@ -5,7 +5,7 @@ import type { ApprovalDecisionDetail, ApprovalStrings } from "../ai-approval/app
 import type { CardAction, CardFact, CardStrings, CardTone } from "../ai-card/card.ts";
 import type { CardListItem, CardListStrings } from "../ai-card-list/card-list.ts";
 import type { ComposerPrompt } from "../ai-composer/composer.ts";
-import type { MessageAttachment, MessageFeedback, MessageStrings } from "../ai-message/message.ts";
+import type { MessageAttachment, MessageErrorAction, MessageFeedback, MessageStrings } from "../ai-message/message.ts";
 import type { NoticeAction, NoticeStrings, NoticeTone } from "../ai-notice/notice.ts";
 import type { PlanAcceptOption, PlanDecisionDetail, PlanStrings } from "../ai-plan/plan.ts";
 import type { QuestionAnswer, QuestionOption, QuestionStrings } from "../ai-question/question.ts";
@@ -164,6 +164,11 @@ export type ChatMessage = {
   attachments?: MessageAttachment[];
   /** Why the reply failed. */
   error?: string;
+  /**
+   * A button beside the error, from the `action` of what the model threw, like
+   * `{ value: "connect", label: "Connect AI" }`. Pressing it fires `erroraction` on the chat.
+   */
+  errorAction?: MessageErrorAction;
   /** Stop was pressed while it came in. */
   stopped?: boolean;
   feedback?: MessageFeedback;
