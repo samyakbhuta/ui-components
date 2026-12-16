@@ -804,6 +804,42 @@
     transition: none;
   }
 
+  /* A touch screen: every button takes a tap at least 44px each way (Apple's 44pt, WCAG 2.5.8),
+     with its look unchanged. A clear layer over each button makes the hit area, and the gaps
+     widen so neighbours' areas meet without overlapping. ui-sdk's web.css draws its own on a
+     button's ::after, so ours is ::before. Code's Copy grows for real instead, since the code
+     block clips what sticks out. */
+  @media (pointer: coarse) {
+    ai-message [data-part="actions"],
+    ai-message [data-part="actions"] > :is([data-part="versions"], [data-part="feedback"]) {
+      gap: 0.75rem;
+    }
+
+    /* With every action at once, the row can be wider than a small phone: it wraps, never the page. */
+    ai-message [data-part="actions"] {
+      flex-wrap: wrap;
+    }
+
+    ai-message [data-part="actions"] [data-button] {
+      position: relative;
+    }
+
+    ai-message [data-part="actions"] [data-button]::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
+
+    ai-message [data-part="code-header"] {
+      padding-block: 0;
+    }
+
+    ai-message [data-part="code-copy"] {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
   /* The element's own display would otherwise beat the hidden attribute. A closed panel's
      hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-message[hidden],

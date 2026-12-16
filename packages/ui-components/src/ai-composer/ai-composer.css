@@ -670,11 +670,27 @@
     border-radius: 1rem 1rem 0 0;
   }
 
+  /* 44px a row, padding included, so more of a long list fits on screen. */
   ai-composer [data-part="popup"][data-presentation="sheet"] [data-slot="select-item"] {
+    box-sizing: border-box;
     align-content: center;
     min-height: 2.75rem;
     padding-inline: 1rem;
     font-size: 1rem;
+  }
+
+  /* In a phone's sheet, a model's description, like its price, sits at the end of its name's line,
+     so each takes one row and more fit on screen. A long one wraps under the name. */
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-slot="select-item"]:has([data-part="option-description"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 0.75rem;
+  }
+
+  ai-composer [data-part="popup"][data-presentation="sheet"] [data-part="option-description"] {
+    font-size: 0.875rem;
   }
 
   ai-composer [data-slot="trigger-menu-content"][data-trigger="/"] [data-slot="trigger-menu-item"] {
@@ -1125,6 +1141,29 @@
 
   ai-composer [data-slot="tooltip-content"][data-instant] {
     transition: none;
+  }
+
+  /* A touch screen: every button in the bar takes a tap at least 44px each way (Apple's 44pt,
+     WCAG 2.5.8), with its look unchanged. A clear layer over each button makes the hit area, and
+     the gaps widen so neighbours' areas meet without overlapping. ui-sdk's web.css draws its own
+     on a button's ::after and on a Select trigger's ::before, so ours takes the other one. */
+  @media (pointer: coarse) {
+    ai-composer [data-part="bar"],
+    ai-composer [data-part="start"],
+    ai-composer [data-part="end"] {
+      column-gap: 0.5rem;
+    }
+
+    ai-composer [data-part="bar"] [data-button] {
+      position: relative;
+    }
+
+    ai-composer [data-part="bar"] [data-button]:not([data-slot="select-trigger"])::before,
+    ai-composer [data-part="bar"] [data-button][data-slot="select-trigger"]::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
   }
 
   /* The element's own display would otherwise beat the hidden attribute. A closed panel's

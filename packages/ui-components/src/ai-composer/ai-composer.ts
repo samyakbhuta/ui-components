@@ -258,6 +258,13 @@ function modelFilter(options: ComposerOption[]): ListFilter<unknown> {
   };
 }
 
+/** Whether an option's description shows under its name. One that only repeats its group's
+ *  heading, like "Free" in the Free group, doesn't: it says nothing new. Search still matches it. */
+function shownDescription(option: ComposerOption) {
+  const words = option.description?.trim().toLocaleLowerCase();
+  return Boolean(words) && words !== option.group?.trim().toLocaleLowerCase();
+}
+
 /** The parts, as markup. Every word in it is escaped. */
 function markup(state: ComposerState, id: string) {
   const s = state.strings;
@@ -271,7 +278,7 @@ function markup(state: ComposerState, id: string) {
           ? `<ui-select-item-text data-part="option-label">${escape(option.label)}</ui-select-item-text>`
           : `<span data-part="option-label">${escape(option.label)}</span>`
       }
-      ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
+      ${shownDescription(option) ? `<span data-part="option-description">${escape(option.description!)}</span>` : ""}
     </ui-select-item>`;
   const select = (part: "model" | "thinking", name: string) => {
     const options = state.lists[part];

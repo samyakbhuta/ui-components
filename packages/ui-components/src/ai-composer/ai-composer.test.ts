@@ -1294,6 +1294,22 @@ test("models with a group show under its heading, and the search matches descrip
   expect(filter({ value: "model-3", label: "Model 3" }, "model 3")).toBe(true);
 });
 
+test("a description that only repeats its group's heading isn't shown, but search still matches it", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>", (composer) => {
+    composer.models = [
+      { value: "nova", label: "Nova", description: "Free", group: "Free" },
+      { value: "atlas", label: "Atlas", description: "128K context", group: "Free" },
+      { value: "orbit", label: "Orbit", description: "$3 / M tokens", group: "Paid" },
+    ];
+  });
+  const select = composer.querySelector<HTMLElementTagNameMap["ui-select"]>("ui-select[data-part='model']")!;
+  const description = (value: string) =>
+    select.querySelector(`ui-select-item[value='${value}'] [data-part='option-description']`)?.textContent ?? null;
+  expect(description("nova")).toBeNull();
+  expect(description("atlas")).toBe("128K context");
+  expect(description("orbit")).toBe("$3 / M tokens");
+});
+
 test("folded into Options, a searchable Model is one row that names the choice", async () => {
   const { composer } = await mount('<ai-composer default-model="model-5"></ai-composer>', (composer) => {
     composer.models = manyModels;

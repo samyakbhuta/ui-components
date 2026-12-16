@@ -132,6 +132,20 @@
     }
   }
 
+  /* A touch screen: the summary takes a tap 44px tall, with its look unchanged. ui-sdk's web.css
+     draws its own on a Collapsible trigger's ::before, so ours is ::after. */
+  @media (pointer: coarse) {
+    ai-thinking [data-part="toggle"] {
+      position: relative;
+    }
+
+    ai-thinking [data-part="toggle"]::after {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
+
   /* The element's own display would otherwise beat the hidden attribute. A closed panel's
      hidden="until-found" is left alone: it keeps the panel searchable with find in page. */
   ai-thinking[hidden],
