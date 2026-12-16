@@ -4,7 +4,7 @@ import { afterEach, expect, test } from "vitest";
 import "../ai-chat/ai-chat.ts";
 import type { AiChatElement, ChatMessage } from "../ai-chat/ai-chat.ts";
 import "./ai-chat-list.ts";
-import { chatTitle, connectChats, createChatStore, type AiChatListElement, type ChatStorage, type SavedChat } from "./ai-chat-list.ts";
+import { chatTitle, connectChats, createChatStore, type AiChatListElement, type ChatStorage, type ConnectChatsOptions, type SavedChat } from "./ai-chat-list.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -21,14 +21,14 @@ const saved = (id: string, title: string, updatedAt: number, messages: ChatMessa
   messages,
 });
 
-async function mount(storage = memory(), model?: AiChatElement["model"]) {
+async function mount(storage: ChatStorage = memory(), model?: AiChatElement["model"], options: Partial<ConnectChatsOptions> = {}) {
   document.body.insertAdjacentHTML("beforeend", "<ai-chat-list></ai-chat-list><ai-chat></ai-chat>");
   const list = document.querySelector("ai-chat-list") as AiChatListElement;
   const chat = document.querySelector("ai-chat") as AiChatElement;
   chat.model = model ?? (async () => "Sure.");
   await settle();
   const store = createChatStore({ key: "test", storage });
-  const connection = connectChats({ chat, list, store });
+  const connection = connectChats({ chat, list, store, ...options });
   await settle();
   return { list, chat, store, storage, connection, idle: () => waitFor(() => expect(chat.busy).toBe(false)) };
 }
@@ -68,8 +68,9 @@ test("the store ignores broken data and keeps going when storage throws", () => 
 
   const full: ChatStorage = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); }, removeItem: () => {} };
   const store = createChatStore({ storage: full });
-  store.put(saved("x", "Kept", 1));
+  expect(store.put(saved("x", "Kept", 1))).toBe(false);
   expect(store.get("x")?.title).toBe("Kept");
+  expect(createChatStore({ storage: memory() }).put(saved("y", "Saved", 1))).toBe(true);
 });
 
 test("the store tells subscribers about changes, also from another tab", () => {
@@ -214,4 +215,57 @@ test("disconnect stops saving", async () => {
   chat.send("Not saved");
   await idle();
   expect(store.list()).toEqual([]);
+});
+
+const picture = () => new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], "dot.png", { type: "image/png" });
+const savedAttachments = (storage: ChatStorage, key = "test") =>
+  (JSON.parse(storage.getItem(key) ?? "[]") as SavedChat[]).flatMap((chat) => chat.messages.flatMap((message) => message.attachments ?? []));
+
+test("a chat's files are saved as plain data and come back after a reload", async () => {
+  const storage = memory();
+  const first = await mount(storage);
+  first.chat.api.send({ text: "What's this?", files: [picture()], references: [] });
+  await settle();
+  // Saved at once by name, type and size, never as `{}`.
+  expect(savedAttachments(storage)[0]).toMatchObject({ name: "dot.png", type: "image/png", size: 7 });
+  await first.idle();
+  await waitFor(() => expect(savedAttachments(storage)[0]).toHaveProperty("url", "data:image/png;base64,iVBORwECAw=="));
+  // The reply wasn't overwritten by the first save's later read.
+  expect(first.store.list()[0].messages.map((message) => message.text)).toEqual(["What's this?", "Sure."]);
+  // The open chat keeps the File itself.
+  expect(first.chat.messages[0].attachments![0]).toBeInstanceOf(File);
+  first.connection.disconnect();
+  document.body.replaceChildren();
+
+  const second = await mount(storage);
+  expect(second.chat.messages[0].attachments).toEqual([{ name: "dot.png", type: "image/png", size: 7, url: "data:image/png;base64,iVBORwECAw==" }]);
+});
+
+test("a file over maxAttachmentSize is saved by name, type and size", async () => {
+  const storage = memory();
+  const { chat, store, idle } = await mount(storage, undefined, { maxAttachmentSize: 4 });
+  chat.api.send({ text: "Big one", files: [picture()], references: [] });
+  await idle();
+  await waitFor(() => expect(store.list()[0].messages).toHaveLength(2));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(savedAttachments(storage)).toEqual([{ name: "dot.png", type: "image/png", size: 7 }]);
+});
+
+test("when storage is full, attachments are saved by name, type and size", async () => {
+  const storage = memory();
+  const roomy: ChatStorage = {
+    getItem: storage.getItem,
+    removeItem: storage.removeItem,
+    setItem: (key, value) => {
+      if (value.includes("data:")) throw new Error("QuotaExceededError");
+      storage.setItem(key, value);
+    },
+  };
+  const { chat, store, idle } = await mount(roomy);
+  chat.api.send({ text: "Keep this", files: [picture()], references: [] });
+  await idle();
+  await waitFor(() => expect(store.list()[0].messages).toHaveLength(2));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(savedAttachments(storage)).toEqual([{ name: "dot.png", type: "image/png", size: 7 }]);
+  expect(JSON.parse(storage.getItem("test")!)[0].messages.map((message: ChatMessage) => message.text)).toEqual(["Keep this", "Sure."]);
 });

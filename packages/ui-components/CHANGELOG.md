@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Saved chats keep their attachments ([#122](https://github.com/samyakbhuta/ui-components/issues/122)). A `File` turned into `{}` in JSON, so after a reload a chat's pictures and files were empty. `connectChats()` now saves each attachment through `storeAttachment()` as `{ name, type, size, url }`: at once by name, type and size, then again with the file as a `data:` address once it's read. The new `maxAttachmentSize` option (1 MB by default) sets the biggest file saved with its contents. `store.put()` now returns `false` when storage is full or blocked, and `connectChats()` then saves the chat with its attachments by name, type and size.
 - A Markdown table in `<ai-message>` no longer breaks its words letter by letter on a phone ([#123](https://github.com/samyakbhuta/ui-components/issues/123)). Cells break only between words, so a table wider than the message scrolls sideways in its own box, like a code block, and a long prose cell wraps at about 20rem.
 
 ## 0.1.0-beta.7 (2026-12-16)
