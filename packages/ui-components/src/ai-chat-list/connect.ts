@@ -1,5 +1,7 @@
 import type { AiChatElement } from "../ai-chat/ai-chat.ts";
+import { attachmentType, storeAttachment } from "../ai-chat/attachments.ts";
 import type { ChatMessage } from "../ai-chat/types.ts";
+import type { MessageAttachment } from "../ai-message/message.ts";
 import type { AiChatListElement } from "./ai-chat-list.ts";
 import type { ChatSummary } from "./chat-list.ts";
 import { chatTitle, newChatId, type ChatStore, type SavedChat } from "./chat-store.ts";
@@ -12,6 +14,11 @@ export type ConnectChatsOptions = {
   title?: (messages: ChatMessage[]) => string;
   /** The note under a chat that waits on the person's answer. Defaults to `"Needs your answer"`; `""` shows none. */
   waitingStatus?: string;
+  /**
+   * The biggest attachment, in bytes, saved with its contents (as a `data:` address). A bigger one
+   * keeps its name, type and size, so it still shows in the message. Defaults to 1 MB.
+   */
+  maxAttachmentSize?: number;
 };
 
 export type ChatsConnection = {
@@ -43,14 +50,63 @@ const settled = (messages: ChatMessage[]): ChatMessage[] =>
     };
   });
 
+const isFile = (attachment: MessageAttachment): attachment is File => typeof Blob !== "undefined" && attachment instanceof Blob;
+
+/** An attachment by its name, type and size only: what's left when there's no room for its contents. */
+const described = (attachment: MessageAttachment): MessageAttachment =>
+  isFile(attachment)
+    ? { name: attachment.name, type: attachmentType(attachment), size: attachment.size }
+    : { name: attachment.name, ...(attachment.type ? { type: attachment.type } : {}), ...(attachment.size !== undefined ? { size: attachment.size } : {}) };
+
+/** The messages with every attachment changed by `change`, leaving messages without any as they are. */
+const withAttachments = (messages: ChatMessage[], change: (attachment: MessageAttachment) => MessageAttachment) =>
+  messages.map((message) => (message.attachments?.length ? { ...message, attachments: message.attachments.map(change) } : message));
+
 /**
  * Keeps an `<ai-chat>` and an `<ai-chat-list>` in step with a `ChatStore`: the list shows the saved chats,
  * choosing one opens it in the chat, and the chat is saved as it changes. A new chat is saved once it has a message.
  */
-export function connectChats({ chat, list, store, title = (messages) => chatTitle(messages[0]?.text ?? ""), waitingStatus = "Needs your answer" }: ConnectChatsOptions): ChatsConnection {
+export function connectChats({
+  chat,
+  list,
+  store,
+  title = (messages) => chatTitle(messages[0]?.text ?? ""),
+  waitingStatus = "Needs your answer",
+  maxAttachmentSize = 1_000_000,
+}: ConnectChatsOptions): ChatsConnection {
   const listening = new AbortController();
   const { signal } = listening;
   let openId: string | null = null;
+
+  // A `File` saves as `{}` in JSON, so files are saved as plain data from `storeAttachment()`. Reading
+  // one is async: a chat is saved at once with its new files by name, type and size, then again once
+  // they're read. Each file is read once.
+  const stored = new WeakMap<File, MessageAttachment>();
+  const reading = new WeakMap<File, Promise<unknown>>();
+  // The last save of each chat, so a read that ends after a newer save doesn't overwrite it.
+  const latest = new Map<string, ChatMessage[]>();
+
+  const plain = (messages: ChatMessage[]) => withAttachments(messages, (attachment) => (isFile(attachment) ? (stored.get(attachment) ?? described(attachment)) : attachment));
+  const unread = (messages: ChatMessage[]) => messages.flatMap((message) => message.attachments?.filter((attachment): attachment is File => isFile(attachment) && !stored.has(attachment)) ?? []);
+  const read = (file: File) => {
+    let promise = reading.get(file);
+    if (!promise) {
+      promise = storeAttachment(file, { maxSize: maxAttachmentSize })
+        .catch(() => described(file))
+        .then((value) => void stored.set(file, value));
+      reading.set(file, promise);
+    }
+    return promise;
+  };
+
+  /** Puts a chat in the store with its files as plain data. When storage is full, tries again with its attachments by name only. */
+  const put = (next: SavedChat) => {
+    const saved = { ...next, messages: plain(next.messages) };
+    if (store.put(saved) !== false) return;
+    if (saved.messages.some((message) => message.attachments?.some((attachment) => "url" in attachment && attachment.url))) {
+      store.put({ ...saved, messages: withAttachments(saved.messages, described) });
+    }
+  };
 
   const summaries = (): ChatSummary[] =>
     store.list().map((saved) => {
@@ -71,7 +127,16 @@ export function connectChats({ chat, list, store, title = (messages) => chatTitl
       : { id: openId ?? newChatId(), title: title(messages) || "", createdAt: now, updatedAt: now, messages, alwaysAllowed: chat.alwaysAllowed };
     openId = next.id;
     store.openId = next.id;
-    store.put(next);
+    latest.set(next.id, messages);
+    put(next);
+
+    const files = unread(messages);
+    if (files.length === 0) return;
+    void Promise.all(files.map(read)).then(() => {
+      const current = store.get(next.id);
+      if (signal.aborted || latest.get(next.id) !== messages || !current) return;
+      put({ ...current, messages });
+    });
   };
   const saveNow = () => {
     if (!chat.busy) return;
@@ -114,6 +179,7 @@ export function connectChats({ chat, list, store, title = (messages) => chatTitl
       const id = event.detail.value;
       if (id === openId) open(null);
       store.remove(id);
+      latest.delete(id);
     },
     { signal },
   );
