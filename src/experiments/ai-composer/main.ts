@@ -822,7 +822,7 @@ reply.append(sources)`,
     group: "Asking the person",
     title: "<ai-question>",
     intro:
-      "A question the model asks, with choices. One choice uses radio buttons; multiple uses checkboxes, and max caps how many. other adds a last choice with a text box for an answer of one's own. Once sent, it shows the answer and the choices stay readable.",
+      "A question the model asks, with choices. One choice uses radio buttons; multiple uses checkboxes, and max caps how many. other adds a last choice with a text box for an answer of one's own; with no choices, it's just the text box, and placeholder, label and input-mode set its words and phone keyboard. Once sent, it shows the answer and the choices stay readable.",
     html: `<ai-question class="city-question" question="Which city should the trip start in?" other skippable></ai-question>
 <ai-question class="plans-question" question="What would you like to do there?" multiple max="2" other>
   <ul>
@@ -832,6 +832,7 @@ reply.append(sources)`,
     <li>Nightlife</li>
   </ul>
 </ai-question>
+<ai-question question="What's the address of your site?" other placeholder="my-site.example.com" label="site address" input-mode="url"></ai-question>
 <ui-button><button type="button" class="reset-demo">Reset demo</button></ui-button>`,
     script: `question.options = ["Paris", "Rome", { value: "Lisbon", description: "The cheapest flights this month" }]
 question.addEventListener("answerchange", (event) => {

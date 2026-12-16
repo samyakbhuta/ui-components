@@ -43,7 +43,7 @@ import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderSection
 import type { AiAppearanceElement, Appearance, AppearanceEvents, AppearanceStrings, AppearanceTheme, AppearanceValue } from "./ai-appearance/ai-appearance.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, PlanStrings } from "./ai-plan/ai-plan.ts";
-import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
+import type { AiQuestionElement, QuestionAnswer, QuestionEvents, QuestionInputMode, QuestionOption, QuestionStrings } from "./ai-question/ai-question.ts";
 import type { AiSuggestionsElement, Suggestion, SuggestionsEvents, SuggestionsStrings } from "./ai-suggestions/ai-suggestions.ts";
 import type { AiThinkingElement, ThinkingEvents, ThinkingStatus, ThinkingStrings } from "./ai-thinking/ai-thinking.ts";
 import type { AiToolCallElement, ToolCallEvents, ToolCallStatus, ToolCallStrings } from "./ai-tool-call/ai-tool-call.ts";
@@ -217,6 +217,10 @@ export interface AiQuestionProps {
   other?: boolean;
   max?: NumberAttribute | null;
   skippable?: boolean;
+  placeholder?: string;
+  label?: string;
+  inputMode?: QuestionInputMode | "";
+  "input-mode"?: QuestionInputMode | "";
   disabled?: boolean;
   strings?: Partial<QuestionStrings>;
   value?: string | string[] | null;

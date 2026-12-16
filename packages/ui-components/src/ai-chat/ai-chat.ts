@@ -357,11 +357,14 @@ function render(el: AiChatElement, instance: Instance) {
       const chunk = data.question!;
       const card = part("ai-question");
       card.question = chunk.question;
-      card.options = chunk.options;
+      card.options = chunk.options ?? [];
       card.multiple = chunk.multiple ?? false;
       card.other = chunk.other ?? false;
       card.max = chunk.max ?? null;
       card.skippable = chunk.skippable ?? false;
+      card.placeholder = chunk.placeholder ?? "";
+      card.label = chunk.label ?? "";
+      card.inputMode = chunk.inputMode ?? "";
       card.addEventListener("answerchange", (event) => event.detail.value && answerFrom(card, event.detail.value, event.detail.source));
       return card;
     }

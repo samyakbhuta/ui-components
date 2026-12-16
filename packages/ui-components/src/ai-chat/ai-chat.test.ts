@@ -240,6 +240,33 @@ test("typing while a question waits answers it: a choice's name chooses it, anyt
   expect(chat.querySelectorAll("ai-message[from='user']")).toHaveLength(1);
 });
 
+test("a text-only question chunk shows just the box with its own words, and the box or the composer answers it", async () => {
+  const answers: unknown[] = [];
+  const { chat, view, idle, waiting } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      const ask = { type: "question", question: "What's your dormouse's address?", other: true, placeholder: "plants-mouse.up.railway.app", label: "dormouse address", inputMode: "url" } as const;
+      answers.push(yield ask as ChatChunk);
+      answers.push(yield ask as ChatChunk);
+    };
+  });
+  await send(chat, "Connect");
+  await waiting();
+  const card = chat.querySelector("ai-question")!;
+  expect(within(card).queryByRole("radio")).toBeNull();
+  const box = view.getByRole("textbox", { name: "dormouse address" });
+  expect(box.getAttribute("placeholder")).toBe("plants-mouse.up.railway.app");
+  expect(box.getAttribute("inputmode")).toBe("url");
+  const user = userEvent.setup();
+  await user.type(box, "plants-mouse.up.railway.app{Enter}");
+  await waiting();
+  await send(chat, "other-mouse.up.railway.app");
+  await idle();
+  expect(answers).toEqual([
+    { value: "plants-mouse.up.railway.app", labels: ["plants-mouse.up.railway.app"], other: "plants-mouse.up.railway.app" },
+    { value: "other-mouse.up.railway.app", labels: ["other-mouse.up.railway.app"], other: "other-mouse.up.railway.app" },
+  ]);
+});
+
 test("an approval waits for the decision; Always allow skips it next time; typing denies with a reason", async () => {
   const decisions: unknown[] = [];
   const { chat, view, prompt, idle, waiting } = await mount("<ai-chat></ai-chat>", (c) => {
