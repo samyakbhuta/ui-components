@@ -2,7 +2,7 @@
 
 The list of saved chats, for a sidebar or a drawer. **New chat** is at the top, and chats are grouped by day: Today, Yesterday, Previous 7 days, Previous 30 days and Older. Each chat has an options menu with **Rename**, **Export** and **Delete**.
 
-The list shows the chats you give it and tells you what people do. Saving chats is up to your page; the chat shell experiment keeps them in `localStorage` (`src/experiments/chat-shell/chat-store.ts`).
+The list shows the chats you give it and tells you what people do. To keep chats without writing that yourself, [`createChatStore()` and `connectChats()`](#saved-chats-with-ai-chat) save them in `localStorage` and keep an `<ai-chat>` and the list in step.
 
 It's built as a ui-sdk primitive, `chat-list` (in `chat-list.ts`), rendered as custom elements with ui-sdk's `createParts`. Its events carry a reason and a source like ui-sdk's own, and on a phone each chat's options open as a sheet from the bottom of the screen.
 
@@ -30,6 +30,76 @@ list.addEventListener("chatnew", () => startNewChat());
 list.addEventListener("chatrename", (event) => saveTitle(event.detail.value.id, event.detail.value.title));
 list.addEventListener("chatdelete", (event) => removeChat(event.detail.value));
 list.addEventListener("chatexport", (event) => exportChat(event.detail.value));
+```
+
+## Saved chats with `<ai-chat>`
+
+Two helpers from the same entry do the saving and the wiring, so an app gets several chats with three lines:
+
+```ts
+import "@samyakbhuta/ui-components/ai-chat";
+import { connectChats, createChatStore } from "@samyakbhuta/ui-components/ai-chat-list";
+
+const store = createChatStore({ key: "my-app-chats" });
+connectChats({ chat: document.querySelector("ai-chat")!, list: document.querySelector("ai-chat-list")!, store });
+```
+
+`connectChats()` then:
+- shows the saved chats in the list, newest first, and highlights the open one;
+- opens a chat when it's chosen, and an empty one on **New chat**;
+- saves a new chat once it's sent, named from its first line, and every change after that (`chatchange`), with its Always allow choices;
+- stops a reply that's coming in when people switch chats or leave the page, and saves it as stopped;
+- saves renames and deletions, and opens an empty chat when the open one is deleted;
+- reopens the chat that was open after a reload;
+- marks a chat whose last reply waits on a question, an approval or a plan with "Needs your answer";
+- follows changes made in another tab.
+
+It returns `{ open(id), save(), disconnect() }`: `open(null)` starts a new chat from your own button. Options: `title(messages)` names a new chat, and `waitingStatus` changes "Needs your answer" (`""` shows none). Export stays yours: add `export` to `actions` and handle `chatexport` with `store.get(id)`.
+
+### The store
+
+`createChatStore({ key, storage })` keeps `SavedChat`s, `{ id, title, createdAt, updatedAt, messages, alwaysAllowed? }`, as JSON under `key` (`"ai-chats"` by default), and the open chat's id under `${key}:open`. It has no DOM, so it's safe on a server and in tests. `storage` is `localStorage` by default; pass anything with `getItem`, `setItem` and `removeItem`, or `null` to keep chats in memory. When storage is full or blocked, the chats are kept for the page.
+
+| Member | What it does |
+| --- | --- |
+| `list()` | Every chat, newest first. |
+| `get(id)` | One chat, or `undefined`. |
+| `put(chat)` | Adds a chat, or replaces the one with its `id`. |
+| `rename(id, title)` | Returns `false` when there's no such chat or the name is empty. |
+| `remove(id)` | Returns `false` when there's no such chat. |
+| `openId` | The open chat's id, or `null`. Kept across reloads. |
+| `subscribe(listener)` | Calls `listener(reason)` after each change: `"put"`, `"rename"`, `"remove"`, `"open"`, or `"storage"` from another tab. Returns a function that stops it. |
+
+`chatTitle(text)` and `newChatId()` are the naming and id helpers it uses.
+
+### A sidebar, and a drawer on a phone
+
+Where the list goes is up to your page. A sidebar on wide screens and ui-sdk's [Drawer](https://ui-sdk.dev/docs/components/drawer) on narrow ones is one way: move the same `<ai-chat-list>` between them with a media query, so its state stays.
+
+```html
+<div class="app">
+  <aside class="sidebar"></aside>
+  <main>
+    <ui-drawer side="start">
+      <ui-drawer-trigger><button type="button">Chats</button></ui-drawer-trigger>
+      <ui-drawer-backdrop></ui-drawer-backdrop>
+      <ui-drawer-content><ui-drawer-title>Chats</ui-drawer-title><div class="drawer-list"></div></ui-drawer-content>
+    </ui-drawer>
+    <ai-chat></ai-chat>
+  </main>
+</div>
+```
+
+```ts
+import "@ui-sdk/web/drawer";
+
+const list = document.createElement("ai-chat-list");
+const narrow = matchMedia("(max-width: 52rem)");
+const place = () => (narrow.matches ? document.querySelector(".drawer-list")! : document.querySelector(".sidebar")!).append(list);
+place();
+narrow.addEventListener("change", place);
+list.addEventListener("chatselect", () => (document.querySelector("ui-drawer")!.open = false));
+list.addEventListener("chatnew", () => (document.querySelector("ui-drawer")!.open = false));
 ```
 
 ## Attributes and properties

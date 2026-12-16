@@ -21,6 +21,10 @@ import {
 import styles from "./ai-chat-list.css?inline";
 
 export { chatList, defaultChatListStrings } from "./chat-list.ts";
+export { chatTitle, createChatStore, newChatId } from "./chat-store.ts";
+export type { ChatStorage, ChatStore, ChatStoreChangeReason, ChatStoreOptions, SavedChat } from "./chat-store.ts";
+export { connectChats } from "./connect.ts";
+export type { ChatsConnection, ConnectChatsOptions } from "./connect.ts";
 export type {
   ChatListAction,
   ChatListDeleteReason,
