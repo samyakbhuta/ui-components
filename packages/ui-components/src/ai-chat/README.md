@@ -357,7 +357,7 @@ async function content(message: ChatMessage) {
 
 [Connecting a real model](https://github.com/samyakbhuta/ui-components/blob/main/docs/connecting-a-real-model.md#images-and-files) does the same for Anthropic's API and OpenAI-compatible ones.
 
-To save a chat with its files, turn each into plain data first with `storeAttachment(attachment, { maxSize })`: `{ name, type, size, url }`, with the file as a `data:` address when it's at most `maxSize` bytes (1 MB by default). A bigger file keeps its name, type and size, so it still shows in the message, without its contents. `readAttachment()` reads a stored one back from its `url`.
+`connectChats()` from `ai-chat-list` already does this for saved chats. To save a chat yourself with its files, turn each into plain data first with `storeAttachment(attachment, { maxSize })`: `{ name, type, size, url }`, with the file as a `data:` address when it's at most `maxSize` bytes (1 MB by default). A bigger file keeps its name, type and size, so it still shows in the message, without its contents. `readAttachment()` reads a stored one back from its `url`.
 
 ```ts
 import { storeAttachment } from "@samyakbhuta/ui-components/ai-chat";

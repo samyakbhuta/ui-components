@@ -159,10 +159,11 @@ export async function skipThinking(page: Page) {
   await page.locator("ai-composer").evaluate((composer) => ((composer as HTMLElement & { thinking: string }).thinking = "off"));
 }
 
-/** Types a prompt in the chat shell, sends it, and waits for the reply. */
+/** Types a prompt in the chat shell, sends it, and waits for the reply. Send, not Enter: on a
+ * touch screen Return adds a line. */
 export async function ask(page: Page, text: string) {
   await page.getByRole("textbox", { name: "Prompt" }).fill(text);
-  await page.keyboard.press("Enter");
+  await page.locator("ai-composer [data-part='send-button']").first().click();
   await waitForReply(page);
 }
 

@@ -201,6 +201,23 @@ test("Enter sends by default; with submit-on=\"mod-enter\" Enter adds a line and
   expect(mod.composer.querySelector("[data-part='hint']")!.textContent).toBe("Ctrl+Enter to send · Enter for a new line");
 });
 
+test("on a touch-only device, Return adds a line and Send sends; a keyboard's Ctrl+Enter still sends", async () => {
+  const desktop = window.matchMedia;
+  window.matchMedia = ((media: string) => ({ ...desktop(media), matches: false })) as typeof window.matchMedia;
+  try {
+    const user = userEvent.setup();
+    const touch = await mount();
+    await user.click(touch.prompt);
+    await user.keyboard("one{Enter}two");
+    expect(touch.sent).toHaveLength(0);
+    expect(touch.prompt).toHaveProperty("value", "one\ntwo");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+    expect(touch.sent.map((detail) => detail.value.text)).toEqual(["one\ntwo"]);
+  } finally {
+    window.matchMedia = desktop;
+  }
+});
+
 test("while busy, Send becomes Stop, fires promptstop and nothing is sent", async () => {
   const user = userEvent.setup();
   const { composer, prompt, send, sent } = await mount("<ai-composer busy></ai-composer>");
@@ -1275,6 +1292,22 @@ test("models with a group show under its heading, and the search matches descrip
   expect(filter({ value: "model-7", label: "Model 7" }, "CODE")).toBe(true);
   expect(filter({ value: "model-3", label: "Model 3" }, "code")).toBe(false);
   expect(filter({ value: "model-3", label: "Model 3" }, "model 3")).toBe(true);
+});
+
+test("a description that only repeats its group's heading isn't shown, but search still matches it", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>", (composer) => {
+    composer.models = [
+      { value: "nova", label: "Nova", description: "Free", group: "Free" },
+      { value: "atlas", label: "Atlas", description: "128K context", group: "Free" },
+      { value: "orbit", label: "Orbit", description: "$3 / M tokens", group: "Paid" },
+    ];
+  });
+  const select = composer.querySelector<HTMLElementTagNameMap["ui-select"]>("ui-select[data-part='model']")!;
+  const description = (value: string) =>
+    select.querySelector(`ui-select-item[value='${value}'] [data-part='option-description']`)?.textContent ?? null;
+  expect(description("nova")).toBeNull();
+  expect(description("atlas")).toBe("128K context");
+  expect(description("orbit")).toBe("$3 / M tokens");
 });
 
 test("folded into Options, a searchable Model is one row that names the choice", async () => {

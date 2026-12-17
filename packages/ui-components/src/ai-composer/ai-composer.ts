@@ -189,6 +189,8 @@ type Instance = ReturnType<typeof composer>;
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+/** No mouse or trackpad, like a phone: Return adds a line and Send sends, since a touch keyboard has no Shift+Return. */
+const touchOnly = () => typeof matchMedia === "function" && !matchMedia("(any-pointer: fine)").matches;
 
 let instances = 0;
 
@@ -256,6 +258,13 @@ function modelFilter(options: ComposerOption[]): ListFilter<unknown> {
   };
 }
 
+/** Whether an option's description shows under its name. One that only repeats its group's
+ *  heading, like "Free" in the Free group, doesn't: it says nothing new. Search still matches it. */
+function shownDescription(option: ComposerOption) {
+  const words = option.description?.trim().toLocaleLowerCase();
+  return Boolean(words) && words !== option.group?.trim().toLocaleLowerCase();
+}
+
 /** The parts, as markup. Every word in it is escaped. */
 function markup(state: ComposerState, id: string) {
   const s = state.strings;
@@ -269,7 +278,7 @@ function markup(state: ComposerState, id: string) {
           ? `<ui-select-item-text data-part="option-label">${escape(option.label)}</ui-select-item-text>`
           : `<span data-part="option-label">${escape(option.label)}</span>`
       }
-      ${option.description ? `<span data-part="option-description">${escape(option.description)}</span>` : ""}
+      ${shownDescription(option) ? `<span data-part="option-description">${escape(option.description!)}</span>` : ""}
     </ui-select-item>`;
   const select = (part: "model" | "thinking", name: string) => {
     const options = state.lists[part];
@@ -566,7 +575,7 @@ function render(el: HTMLElement, instance: Instance) {
     field.addEventListener("keydown", (event) => {
       if (!event.defaultPrevented && live().historyKey(event)) return;
       if (event.key !== "Enter" || event.isComposing || event.defaultPrevented) return;
-      const modEnter = memory.instance.get().modEnter;
+      const modEnter = memory.instance.get().modEnter || touchOnly();
       if (modEnter ? !(event.metaKey || event.ctrlKey) : event.shiftKey) return;
       // While the suggestion list is open, the menu takes Enter first and marks it handled.
       event.preventDefault();
@@ -767,7 +776,7 @@ function render(el: HTMLElement, instance: Instance) {
         return;
       }
       if (event.key !== "Enter" || event.isComposing) return;
-      const modEnter = memory.instance.get().modEnter;
+      const modEnter = memory.instance.get().modEnter || touchOnly();
       if (modEnter ? event.metaKey || event.ctrlKey : !event.shiftKey) {
         event.preventDefault();
         live().submit({ event, reason: "enter-key" });

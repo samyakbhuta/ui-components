@@ -18,7 +18,7 @@ That's all a page needs to offer the package's four looks: Default (no theme, th
 
 - **The looks** are tiles: "Aa" in the theme's reading font, its accent and two quiet bars, and its name. The picked one has a ring and a ✓. The tiles follow Light and Dark too. Arrow keys move between them, like any radio group.
 - **Light, Dark or Device** is a segmented control below them. Device, the default, follows the device's own setting.
-- **Phones:** on a touch screen the tiles sit in one row of four, and every target is at least 44px tall, so the picker fits a menu that opens as a bottom sheet. With a mouse they're two by two. Set `--ai-appearance-columns` to choose.
+- **Phones:** on a touch screen the tiles sit in one row of four, and every target is at least 44px tall, so the picker fits a menu that opens as a bottom sheet. Where the picker is narrower than `19.75rem`, like on a 320 or 375px phone, they go two by two so each name fits on one line. With a mouse they're two by two. Set `--ai-appearance-columns` to choose.
 - **It applies the choice:** the theme's stylesheet goes in `<head>` (a `<link>` for a theme with an `href`, a `<style>` for one with `css`), `<html>` gets `data-ai-theme` and `data-color-scheme`, and `color-scheme` on `:root` follows the mode, so every `light-dark()` colour does too. A new `<link>` replaces the old one only once it has loaded, so nothing flashes between them.
 - **It remembers the choice** in `localStorage`, as `ai-appearance:theme` and `ai-appearance:mode`, and other tabs follow it.
 - **Every picker on a page stays in step**, like one in a desktop menu and one in a phone's sheet, since they share one appearance.
@@ -143,7 +143,7 @@ None of it touches the page until `start()` or a picker runs, so it's safe to im
 The CSS sits in the `ai-appearance` cascade layer. The picker takes the page's tokens for its own text, borders and ring, while each tile wears its own theme's.
 
 **Custom properties:**
-- `--ai-appearance-columns`: tiles per row (2 with a mouse, 4 on a touch screen)
+- `--ai-appearance-columns`: tiles per row (2 with a mouse, 4 on a touch screen, 2 where the picker is narrower than `19.75rem`)
 - `--ai-appearance-ring`: the picked and focused tile's ring (defaults to `--ui-ring`, then `--ui-primary`)
 
 **Parts:** each carries ui-sdk's `data-slot`: `appearance` on the element (with `data-theme` and `data-mode`), and `appearance-heading`, `appearance-themes` (around the `ui-radio-group`), `appearance-theme` (one per tile, with `data-value`), `appearance-preview`, `appearance-sample`, `appearance-bar`, `appearance-name` and `appearance-modes` (around the `ui-segmented-control`). A tile's colours are on its `appearance-theme` as `--_ai-appearance-background`, `-foreground`, `-primary`, `-muted`, `-border`, `-font`, `-reading-font` and `-radius`. Style the picked tile with `[data-slot="appearance-theme"]:has([data-checked])`.
@@ -160,4 +160,4 @@ The CSS sits in the `ai-appearance` cascade layer. The picker takes the page's t
 - the head script, with an `href` theme and a saved `css` one;
 - agent use, and the primitive on a server.
 
-The browser tests in `e2e/appearance.spec.ts` cover the docs page demo, a look and mode surviving a reload with no flash, contrast in light and dark, and a phone's row of four.
+The browser tests in `e2e/appearance.spec.ts` cover the docs page demo, a look and mode surviving a reload with no flash, contrast in light and dark, and a phone's row of four; `e2e/small-phone.spec.ts` covers a 320px phone.
