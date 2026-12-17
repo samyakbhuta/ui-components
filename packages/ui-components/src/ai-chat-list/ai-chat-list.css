@@ -97,6 +97,10 @@
     align-items: stretch;
     flex: 1;
     min-width: 0;
+    /* ui-sdk's stylesheet fixes buttons at 32px, which cuts off a title in a theme with a taller
+       line height, and a title with a status under it in every theme. The row grows instead. */
+    height: auto;
+    min-height: 2rem;
     padding: 0.5rem 0.75rem;
     overflow: hidden;
     border: 0;

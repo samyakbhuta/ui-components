@@ -115,3 +115,20 @@ test("with ui-sdk's stylesheet, attached files stay a row of left-aligned cards,
   expect(open!.y + open!.height).toBeLessThanOrEqual(words!.y);
   await expect(sent.locator("[data-part='actions']")).toHaveCSS("border-top-style", "none");
 });
+
+for (const theme of ["default", "studio", "terminal", "paper"]) {
+  test(`saved chat titles and their status aren't cut off with ui-sdk's stylesheet in ${theme}`, async ({ page }) => {
+    if (theme !== "default") {
+      await page.goto(`/experiments/ai-composer.html?theme=${theme}`);
+      await page.addStyleTag({ path: webCss });
+    }
+    const rows = await page.locator("ai-chat-list.sample-chats [data-part='chat']").evaluateAll((chats) =>
+      chats.map((chat) => {
+        const parts = [chat, ...chat.querySelectorAll<HTMLElement>("[data-part='title'], [data-part='status']")];
+        return { row: chat.textContent, cut: parts.some((part) => part.scrollHeight > part.clientHeight) };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.cut)).toEqual([]);
+  });
+}
