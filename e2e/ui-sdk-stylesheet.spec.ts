@@ -75,3 +75,43 @@ test("with attachments on, the composer's box fills the composer, not ui-sdk's 2
     expect(card).toBeCloseTo(composer, 0);
   }
 });
+
+// A 1 × 1 PNG, which the browser can decode.
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+test("with ui-sdk's stylesheet, attached files stay a row of left-aligned cards, and a sent picture sits above its message (#111)", async ({ page }) => {
+  await page.goto("/");
+  await page.addStyleTag({ path: webCss });
+  const chat = page.locator(".home-live ai-chat");
+  const composer = chat.locator("ai-composer");
+  await composer.locator("input[type='file']").setInputFiles([
+    { name: "dot.png", mimeType: "image/png", buffer: png },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Milk, eggs") },
+  ]);
+  await composer.evaluate((element) => (element as HTMLElement & { api: { addQuote(text: string): void } }).api.addQuote("Some words from a reply"));
+
+  const box = await composer.evaluate((element) => {
+    const style = (selector: string) => getComputedStyle(element.querySelector(selector)!);
+    const cards = [...element.querySelectorAll("[data-part='attachment']")].map((card) => card.getBoundingClientRect());
+    return {
+      card: style("[data-part='card']").textAlign,
+      quote: style("[data-part='quote-text']").textAlign,
+      tray: style("[data-part='attachments']").borderTopStyle,
+      size: style("[data-kind='file'] [data-part='attachment-size']").textAlign,
+      sameRow: cards.length === 2 && Math.abs(cards[0].top - cards[1].top) < 1,
+      fileWidth: cards[0].width,
+    };
+  });
+  expect(box).toMatchObject({ card: "start", quote: "start", tray: "none", size: "start", sameRow: true });
+  expect(box.fileWidth).toBeLessThan(14 * 16);
+
+  await chat.getByRole("textbox", { name: "Prompt" }).fill("What are these?");
+  await chat.getByRole("textbox", { name: "Prompt" }).press("Enter");
+  const sent = chat.locator("ai-message[from='user']").last();
+  const picture = sent.getByRole("button", { name: /dot\.png/ });
+  await expect(picture).toBeVisible();
+  const [open, image, words] = await Promise.all([picture.boundingBox(), picture.locator("img").boundingBox(), sent.locator("[data-part='body']").boundingBox()]);
+  expect(open!.height).toBeGreaterThanOrEqual(image!.height);
+  expect(open!.y + open!.height).toBeLessThanOrEqual(words!.y);
+  await expect(sent.locator("[data-part='actions']")).toHaveCSS("border-top-style", "none");
+});

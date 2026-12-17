@@ -29,9 +29,14 @@
     max-width: none;
   }
 
+  /* With attachments on, the box is ui-sdk's File Input drop zone, which its stylesheet centres
+     like an empty drop area. The box keeps its own alignment and size of text. */
   ai-composer [data-part="card"] {
     display: grid;
+    align-items: normal;
     gap: 0.5rem;
+    font-size: inherit;
+    text-align: start;
     padding: 0.75rem;
     border: var(--_ai-composer-border);
     border-radius: var(--_ai-composer-radius);
@@ -81,9 +86,16 @@
 
   /* Attachments */
 
+  /* The tray and its cards are ui-sdk's File Input list and items, which its stylesheet draws as a
+     bordered column of rows. Here they're a row of cards, so the parts that would carry over are
+     set back. */
   ai-composer [data-part="attachments"] {
     display: flex;
+    flex-direction: row;
     gap: 0.5rem;
+    border: 0;
+    border-radius: 0;
+    font-size: inherit;
     /* One row that scrolls sideways, so files never push the prompt off a phone's screen. The
        padding leaves room for each remove button, which sits over its card's corner. */
     overflow-x: auto;
@@ -190,6 +202,9 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+    color: inherit;
+    font-size: inherit;
+    font-variant-numeric: normal;
   }
 
   ai-composer [data-kind="image"] [data-part="attachment-text"] {
@@ -343,7 +358,7 @@
     align-items: flex-start;
     padding: 0.375rem 0.25rem 0.375rem 0.625rem;
     border-inline-start: 3px solid var(--_ai-composer-muted);
-    border-radius: 0.5rem;
+    border-radius: 0;
     background: var(--_ai-composer-soft);
     color: var(--_ai-composer-muted);
     font-size: 0.8125rem;
