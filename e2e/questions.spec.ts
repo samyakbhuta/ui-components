@@ -178,6 +178,8 @@ test.describe("in the chat shell", () => {
     await expect(set.locator("[data-part='position']")).toHaveText("2 of 3");
     await set.getByRole("checkbox", { name: "Cooking" }).click();
     await set.getByRole("button", { name: "Continue" }).click();
+    // Each question has its own Skip: wait for the third to show, so this Skip isn't the second's.
+    await expect(set.locator("[data-part='position']")).toHaveText("3 of 3");
     await set.getByRole("button", { name: "Skip" }).click();
     await waitForReply(page);
     await expect(page.locator("ai-message:not([from='user'])").last()).toContainText("Some ideas for my aunt, who enjoys cooking");
