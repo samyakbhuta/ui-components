@@ -25,6 +25,13 @@
     overscroll-behavior: contain;
   }
 
+  /* Once there's content above, the top edge fades in over --ai-transcript-fade, so a line scrolled
+     half out of view reads as scrolled, not cut. A mask, so it suits any background; 0 turns it off. */
+  ai-transcript:not([data-at-y-start]) {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--ai-transcript-fade, 1.5rem));
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--ai-transcript-fade, 1.5rem));
+  }
+
   ai-transcript:focus-visible {
     outline: auto;
     outline-offset: -2px;
