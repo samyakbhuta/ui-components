@@ -19,10 +19,12 @@
     gap: 0.5rem;
   }
 
-  /* With reasoning, the summary is the Collapsible's trigger: a plain-looking button. */
+  /* With reasoning, the summary is the Collapsible's trigger: a plain-looking button. Its text and
+     arrow are centred on each other: ui-sdk's web.css makes the button at least 32px tall, and with
+     baseline alignment the text sat at the top while the arrow sat in the middle (#138). */
   ai-thinking [data-part="toggle"] {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25rem;
     padding: 0;
     border: 0;
