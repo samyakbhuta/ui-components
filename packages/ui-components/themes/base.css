@@ -177,7 +177,15 @@ ai-message :not(pre) > code {
   font-size: 0.84em;
 }
 
-ai-message pre code,
+/* Unlayered, so it holds over ui-sdk's inline `code` style however the stylesheets are ordered. */
+ai-message pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--ui-font-mono);
+  font-size: inherit;
+}
+
 ai-tool-call pre,
 ai-approval [data-part="input"] {
   font-family: var(--ui-font-mono);

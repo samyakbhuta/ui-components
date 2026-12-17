@@ -49,6 +49,10 @@ ai-message[from="assistant"] [data-part="body"] {
   font-variation-settings: "opsz" 16;
 }
 
-ai-message[from="assistant"] [data-part="body"] :is(pre, code) {
+ai-message[from="assistant"] [data-part="body"] :not(pre) > code {
   font-size: 0.8rem;
+}
+
+ai-message[from="assistant"] [data-part="body"] pre {
+  font-size: 0.875rem;
 }

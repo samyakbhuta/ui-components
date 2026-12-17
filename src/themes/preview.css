@@ -79,7 +79,7 @@ body.tp-ready {
   font-size: 0.8125rem;
 }
 
-.tp code {
+.tp-rail code {
   font-family: var(--ui-font-mono);
   font-size: 0.85em;
 }
