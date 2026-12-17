@@ -192,6 +192,22 @@ test("it follows new content until scrolled up, and a new message of yours follo
   expect((transcript.querySelector("[data-part='jump']") as HTMLElement).hidden).toBe(true);
 });
 
+test("it marks when it's scrolled to the top, for the fade at its top edge", async () => {
+  const { transcript } = await mount();
+  const at = sized(transcript);
+  expect(transcript.hasAttribute("data-at-y-start")).toBe(true);
+
+  at.top = 120;
+  transcript.dispatchEvent(new Event("scroll"));
+  await settle();
+  expect(transcript.hasAttribute("data-at-y-start")).toBe(false);
+
+  at.top = 0;
+  transcript.dispatchEvent(new Event("scroll"));
+  await settle();
+  expect(transcript.hasAttribute("data-at-y-start")).toBe(true);
+});
+
 test("a reply with a notice, like a usage limit, is read out with it, and the notice doesn't announce itself too", async () => {
   const { transcript, announced } = await mount();
   // Everything the shared live region says, as it says it.
