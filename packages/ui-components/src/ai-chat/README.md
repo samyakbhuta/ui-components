@@ -511,6 +511,8 @@ Set its custom properties on `ai-chat` itself, or once on an element around it, 
 
 Style the parts inside through their own custom properties and parts.
 
+**Before the script loads.** The chat adds its CSS when its script runs, so until then the browser lays `<ai-chat>` out as plain text and the page jumps once it loads. To keep the chat at its size from the first paint, also link its stylesheet in the page's head: `<link rel="stylesheet" href="node_modules/@samyakbhuta/ui-components/dist/css/ai-chat.css">`, or `import "@samyakbhuta/ui-components/ai-chat.css"`. It keeps what's inside the chat hidden until the script runs.
+
 ## Tests
 
 `runner.test.ts` covers the runner without any DOM: streaming into plain data, a question answered through `answer()`, Stop, Retry, errors and their actions, Always allow and answering a saved card.

@@ -17,6 +17,12 @@
     min-height: 0;
   }
 
+  /* Before the script loads, with this file linked in the page's head: the chat keeps its size,
+     but what's inside stays hidden, since it moves into the conversation once the chat starts. */
+  ai-chat:not(:defined) > * {
+    visibility: hidden;
+  }
+
   /* The transcript reads --_ai-chat-max-width and --_ai-chat-inset, inherited from here. */
   ai-chat > ai-transcript {
     min-height: 0;

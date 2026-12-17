@@ -173,6 +173,16 @@
   outline-offset: 2px;
 }
 
+/* Until the field loads, it can't tell whether the key is missing, so its error waits too. */
+ui-field:not(:defined) ui-field-error {
+  display: none;
+}
+
+/* Until the theme picker loads, it doesn't know the saved theme, so it keeps its place empty. */
+.theme-picker:not(:defined) {
+  visibility: hidden;
+}
+
 /* Until the tabs load, show the first panel only. */
 ui-tabs:not(:defined) ui-tabs-panel:not(:first-of-type),
 .home-tabs ui-tabs-panel[hidden] {
