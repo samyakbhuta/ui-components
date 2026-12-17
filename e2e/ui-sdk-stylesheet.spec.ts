@@ -143,3 +143,20 @@ for (const theme of ["none", "studio", "terminal", "paper"]) {
     expect(code).toEqual({ padding: "0px", background: "rgba(0, 0, 0, 0)", fontSize: "14px", sameStart: true });
   });
 }
+
+for (const theme of ["default", "studio", "terminal", "paper"]) {
+  test(`saved chat titles and their status aren't cut off with ui-sdk's stylesheet in ${theme}`, async ({ page }) => {
+    if (theme !== "default") {
+      await page.goto(`/experiments/ai-composer.html?theme=${theme}`);
+      await page.addStyleTag({ path: webCss });
+    }
+    const rows = await page.locator("ai-chat-list.sample-chats [data-part='chat']").evaluateAll((chats) =>
+      chats.map((chat) => {
+        const parts = [chat, ...chat.querySelectorAll<HTMLElement>("[data-part='title'], [data-part='status']")];
+        return { row: chat.textContent, cut: parts.some((part) => part.scrollHeight > part.clientHeight) };
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((row) => row.cut)).toEqual([]);
+  });
+}
