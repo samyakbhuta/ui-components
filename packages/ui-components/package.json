@@ -1,6 +1,6 @@
 {
   "name": "@samyakbhuta/ui-components",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.8",
   "description": "Web Components for AI chat apps, built on ui-sdk: a composer, messages with safe Markdown and coloured code, a streaming transcript, a thinking indicator, agent tool calls, cited sources, prompt suggestions, questions with choices, sets of questions, approval prompts, plans to review, notices like a usage limit, status cards and lists of them, a whole chat in one tag, and a list of saved chats; a data table with sorting, search, pages and selection, and a form built from a list of fields; and market components for stocks, funds and indices: a price ticker, a sparkline, a day's range, a holdings table and an order ticket.",
   "license": "MIT",
   "type": "module",
