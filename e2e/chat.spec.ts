@@ -123,3 +123,39 @@ test("a floating message box keeps the last message and Jump to latest clear of 
   const area = await transcript.boundingBox();
   expect(area!.y + area!.height).toBeGreaterThan(card!.y + card!.height - 1);
 });
+
+test("a slow reply says so after slow-after; Try another model is the page's to handle, and here asks again with the model picked @theme", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  await chat.getByRole("button", { name: "Think it over slowly" }).click();
+  const line = chat.locator("ai-chat-slow");
+  await expect(line).toBeVisible({ timeout: 10_000 });
+  await expect(line).toContainText("Still thinking. This model can be slow.");
+  // Under the thinking row, with readable buttons.
+  const reply = chat.locator("ai-message:not([from='user'])").last();
+  expect(await reply.locator("ai-thinking + ai-chat-slow").count()).toBe(1);
+  const model = line.getByRole("button", { name: "Try another model" });
+  const [text, background] = await model.evaluate((button) => [getComputedStyle(button).color, getComputedStyle(button).backgroundColor]);
+  expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+  const [border, behind] = await model.evaluate((button) => [getComputedStyle(button).borderTopColor, getComputedStyle(button).backgroundColor]);
+  expect(contrastRatio(border, behind)).toBeGreaterThanOrEqual(3);
+  expect(await sidewaysOverflow(page)).toBe(0);
+
+  await model.click();
+  await expect(page.getByRole("option", { name: "Pretend Fast" })).toBeVisible();
+  await page.getByRole("option", { name: "Pretend Fast" }).click();
+  await expect(chat.locator("ai-message:not([from='user'])").last()).toContainText("The fast model answers at once.");
+  await expect(line).toHaveCount(0);
+  await expect(chat.locator("ai-message:not([from='user'])")).toHaveCount(1);
+});
+
+test("Stop on a slow reply stops it, and focus goes back to the box", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  await chat.getByRole("button", { name: "Think it over slowly" }).click();
+  const line = chat.locator("ai-chat-slow");
+  await expect(line).toBeVisible({ timeout: 10_000 });
+  await line.getByRole("button", { name: "Stop" }).click();
+  await idle(page);
+  await expect(chat.locator("ai-chat-stopped")).toHaveText("Stopped");
+  await expect(line).toHaveCount(0);
+  await expect(chat.getByRole("textbox", { name: "Prompt" })).toBeFocused();
+});

@@ -166,6 +166,7 @@ Properties and attributes set before the element is on the page, or straight aft
 | `api.getFiles()` | The attached files. Image attachments show a thumbnail. |
 | `api.addQuote(quote)` | Quotes words from the conversation into the prompt, as a card or `> ` lines (see `quote-style`), and moves focus to the box. Takes a string or `{ text, from?, id? }`. Returns `false` while disabled, or for empty text. |
 | `api.getHistory()`, `api.setHistory(prompts)` | Sent prompts, oldest first, up to 100. Set them to seed or clear the history. |
+| `api.openChoice(part)` | Opens the `"model"` or `"thinking"` menu, as pressing it does, or the Options menu it's folded into where the composer is narrow. Returns `false` while that control is off or the composer is disabled. |
 | `api.startVoice()`, `api.stopVoice()` | Starts or stops voice input, as the microphone button does. |
 
 ## Events

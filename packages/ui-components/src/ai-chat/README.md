@@ -106,11 +106,13 @@ chat.model = async function* () {
 | --- | --- | --- |
 | `actions` | `copy retry` | The actions each reply offers, from `copy`, `retry`, `edit` and `feedback`, separated by spaces. Only the newest turn offers Retry. |
 | `drop-target` | unset | Where files can be dropped, when the message box takes attachments: `box`, `chat` (anywhere on the chat) or `page` (anywhere on the page). Unset leaves it to the message box's own `drop-target`. See [Attachments](#attachments). |
+| `slow-after` | `20` | Seconds a reply can go with no words (only thinking, or nothing yet) before the chat says it's slow, with Try another model and Stop. `0` turns it off. See [Slow replies](#slow-replies). |
 | `floating` | off | The message box floats over the bottom of the conversation, which scrolls on under it and shows around the box, as in many phone chat apps. The chat measures the box, so the last message always scrolls clear of it. See [A floating message box](#a-floating-message-box). |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
 | `data-status` | set by the element | `idle`, `streaming` or `waiting`. Style it, don't set it. |
 | `locked` | set by the element | Present while a notice locks the message box. Style it, don't set it. |
+| `data-slow` | set by the element | Present while a reply is slow. Style it, don't set it. |
 
 ## A floating message box
 
@@ -142,10 +144,12 @@ The themes float the box for every chat, with or without the attribute.
 | `actions` | `string` | The same as the attribute. |
 | `floating` | `boolean` | The same as the attribute. |
 | `dropTarget` | `"box" \| "chat" \| "page"` | The same as `drop-target`. |
+| `slowAfter` | `number` | The same as `slow-after`. |
 | `strings` | `Partial<ChatStrings>` | Words to replace; see below. |
 | `busy` | `boolean` (read-only) | `true` while a reply comes in. |
 | `waiting` | `boolean` (read-only) | `true` while a question, an approval or a plan waits. |
 | `locked` | `boolean` (read-only) | `true` while a notice locks the message box. |
+| `slow` | `boolean` (read-only) | `true` while a reply is slow and the chat says so. |
 | `composer`, `transcript` | (read-only) | The [`<ai-composer>`](../ai-composer/README.md) and [`<ai-transcript>`](../ai-transcript/README.md) inside, to set up. For example, `chat.composer.models = defaultModels`. |
 
 ## Methods
@@ -164,6 +168,7 @@ The themes float the box for every chat, with or without the attribute.
 | `api.rate(index, feedback)` | Rates the reply at `index`, `"good"`, `"bad"` or `null`. |
 | `api.getWaiting()` | The card the conversation waits on, as `{ index, kind }`, or `null`. |
 | `api.getRunner()` | The runner in use, or `null`. |
+| `api.slowAction(value)` | Presses a button on the slow-reply line, `"model"` or `"stop"`, as a person does. Returns `false` when no reply is slow or a listener cancelled it. |
 | `api.stop()`, `api.clear()`, `api.unlock()`, `api.updateCard(id, changes)` | The same as the methods on the element. |
 
 ## Events
@@ -173,12 +178,13 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 | Event | `value` | When |
 | --- | --- | --- |
 | `chatchange` | the conversation, as `messages` holds it | The conversation changed and is worth saving. `reason` says why: `"reply"` (a reply finished, stopped or failed), `"waiting"` (a question, approval or plan started waiting), `"feedback"` (a reply was rated), `"unlock"`, `"card"` (`updateCard()` changed a status card) or `"clear"`; and `"answer"` when there's no runner. Text streaming in doesn't fire it. |
-| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry, and its `action` if it has one. Stop doesn't fire it. |
+| `chaterror` | what the model threw | The model threw, or its request failed. `reason` is `"model"`. The reply shows the error's message, with Retry, and its `action` if it has one. Stop doesn't fire it. A reply that ended with nothing in it fires it too, with an `Error` named `EmptyReplyError`. |
 | `erroraction` | `{ value, reason, source, index }` | A failed reply's error action, like Connect AI, was pressed. `value` is the action's and `index` is the reply's. The chat passes it on from the `<ai-message>`. Cancelable. |
 | `chatsend` | the `ComposerPrompt` | A prompt is about to be sent. `reason` is `"submit"` or `"imperative"`. Cancelable: `preventDefault()` keeps it from the runner. Without a runner, add the message yourself. A typed answer to a waiting card fires `chatanswer` instead. |
 | `chatanswer` | `{ index, answer }` | A card is about to be answered: pressed (`"press"`), typed in the box (`"typed"`) or from code (`"imperative"`). Cancelable. |
 | `chatstop` | `null` | Stop was pressed (`"press"`), or `stop()` called (`"imperative"`). |
 | `chatretry` | the reply's index | Retry was pressed, or `retry()` called. Cancelable. |
+| `slowaction` | `"model"` or `"stop"` | Try another model or Stop was pressed on the slow-reply line. For `"model"` the chat does nothing more: your app decides. For `"stop"`, `preventDefault()` keeps the reply going. See [Slow replies](#slow-replies). |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
 | `cardaction` | `{ value, reason, source, card, index }` | A button on a status card was pressed. `value` is the action's, `card` is the card's `id` and `index` is its message's. The chat passes it on from the `<ai-card>`. Cancelable. |
 | `cardopen` | `{ value, reason, source, list, index }` | A row of a list of cards was opened. `value` is the row's, `list` is the list's `id` and `index` is its message's. The chat passes it on from the `<ai-card-list>`. Cancelable. |
@@ -283,6 +289,24 @@ chat.addEventListener("erroraction", async (event) => {
 ```
 
 The button only tells you: the error stays until a retry or a new message replaces the reply. The action is plain data, saved in the reply's `errorAction`, so a function on it, like an `onSelect`, isn't kept; do the work in `erroraction`. For a failure that should stop the chat until it's sorted, like a usage limit, yield a notice instead.
+
+## Slow replies
+
+Some models think for minutes before their first word, and "Thinking… 163s" alone doesn't say whether it's slow or stuck. After `slow-after` seconds (20 by default) with no words in the reply, the chat says so under the thinking row: "Still thinking. This model can be slow.", with **Try another model** and **Stop**. Screen readers hear the line once. It goes as soon as words arrive. A running tool call doesn't count as waiting, and the wait starts again when one finishes.
+
+Stop stops the reply, as the message box's Stop does. Try another model only fires `slowaction` with `"model"`, because what's right differs by app: open the Model menu, retry with a model you suggest, or something else. It shows only when the message box offers two or more models.
+
+```ts
+chat.addEventListener("slowaction", (event) => {
+  if (event.detail.value !== "model") return;
+  // Let the person pick: opens the Model menu, or Options where it's folded in.
+  chat.composer.api.openChoice("model");
+  // Or stop, switch, and ask again:
+  // chat.stop(); chat.composer.model = "fast"; …then chat.retry() once chat.busy is false.
+});
+```
+
+A reply that ends with nothing in it (no words, card or tool call, even if it thought) shows "The model ended without a reply. Press Retry to try again." as its error, with Retry, instead of an empty bubble.
 
 ## Quoting
 
@@ -392,6 +416,10 @@ An `<ai-composer>` or `<ai-transcript>` written inside is used instead of a new 
 | `stopped` | `Stopped` |
 | `working` | `Working…`: in a reply, after three pulsing dots, until anything arrives in it |
 | `error` | `Something went wrong. Press Retry to try again.`: for errors with no message |
+| `empty` | `The model ended without a reply. Press Retry to try again.`: a reply that ended with nothing in it |
+| `slow` | `Still thinking. This model can be slow.`: under a reply with no words after `slow-after` seconds |
+| `slowModel` | `Try another model` |
+| `slowStop` | `Stop` |
 | `noModel` | `No model is connected. Set the chat's model property.` |
 | `starters` | `Suggestions`: the starters' accessible name |
 | `followUps` | `Follow-up questions` |
@@ -460,6 +488,7 @@ In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a f
 
 - **Screen readers:**
   - The transcript reads each finished reply out once, not every word as it streams in.
+  - It reads out the slow-reply line once, as it appears.
   - It also reads out a question, an approval or a plan that's waiting, with "Waiting for your answer", "Waiting for your approval" or "Waiting for your review".
 - **Focus:**
   - It stays in the message box while you chat.
@@ -475,6 +504,7 @@ The CSS sits in the `ai-chat` cascade layer.
 - **Slot parts**, from the `chat` primitive's slots, each with its `data-slot`:
   - `<ai-chat-pending>` (`chat-pending`): the Working… line in a reply that has nothing in it yet. It holds `<ai-chat-pending-indicator>` (`chat-pending-indicator`), three dots that pulse in turn (the element and its `::before` and `::after`), hidden from screen readers, and `<ai-chat-pending-label>` (`chat-pending-label`), with `strings.working`. The dots stop pulsing with reduced motion.
   - `<ai-chat-stopped>` (`chat-stopped`): Stopped, under a reply that was stopped.
+  - `<ai-chat-slow>` (`chat-slow`): the slow-reply line, holding `<ai-chat-slow-label>` (`chat-slow-label`) with `strings.slow`, and two ui-sdk Buttons, `[data-action="model"]` and `[data-action="stop"]`. On a touch screen each takes a 44px tap.
 - `ai-chat[waiting]` styles a chat that's waiting on the person.
 
 Set its custom properties on `ai-chat` itself, or once on an element around it, like `:root`. Custom properties for the parts inside, like `--ai-composer-accent` or `--ai-message-bubble`, can go on `ai-chat` too, to style just that chat.
@@ -488,6 +518,7 @@ Style the parts inside through their own custom properties and parts.
 `ai-chat.test.ts` covers:
 - streaming, a promise, Stop and the signal;
 - errors with `chaterror`, and Retry, and an error's action with `erroraction`, saved and restored;
+- the slow-reply line, its buttons and `slowaction`, and a reply that ended empty;
 - thinking, tools, sources and follow-ups;
 - each message's time, and the reply's model, from the composer or a `model` chunk;
 - quoting into the box, quotes sent and saved, and going back to the quoted message;

@@ -231,7 +231,15 @@ export type ChatStrings = {
   /** In a reply while it has nothing to show yet, before its first word, thought or tool call. */
   working: string;
   error: string;
+  /** A reply that ended with nothing in it: no text, card or tool call. Shown as its error, with Retry. */
+  empty: string;
   noModel: string;
+  /** Under a reply that has shown no words for `slowAfter` seconds. */
+  slow: string;
+  /** The button beside `slow` that fires `slowaction` with `"model"`, for the app to offer another model. */
+  slowModel: string;
+  /** The button beside `slow` that stops the reply. */
+  slowStop: string;
   starters: string;
   followUps: string;
   /** The composer's placeholder while a question waits for an answer. */

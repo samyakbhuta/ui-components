@@ -28,7 +28,11 @@ export const defaultChatStrings: ChatStrings = {
   stopped: "Stopped",
   working: "Working…",
   error: "Something went wrong. Press Retry to try again.",
+  empty: "The model ended without a reply. Press Retry to try again.",
   noModel: "No model is connected. Set the chat's model property.",
+  slow: "Still thinking. This model can be slow.",
+  slowModel: "Try another model",
+  slowStop: "Stop",
   starters: "Suggestions",
   followUps: "Follow-up questions",
   answerPlaceholder: "Answer the question above, or type your answer",
@@ -75,6 +79,9 @@ export type ChatAnswerReason = "press" | "typed" | "imperative";
 /** What stopped or retried a reply: a press, or code. */
 export type ChatPressReason = "press" | "imperative";
 
+/** The slow-reply line's buttons: Try another model (`"model"`), which the app handles, and Stop. */
+export type ChatSlowAction = "model" | "stop";
+
 /** What `chatanswer` carries as `value`: the message whose card was answered, and the answer. */
 export type ChatAnswerValue = { index: number; answer: ChatAnswer };
 
@@ -102,6 +109,16 @@ export type ChatOptions = {
   floating?: boolean;
   /** Where files can be dropped, when the message box takes attachments: `"box"`, `"chat"` or `"page"`. Unset leaves it to the message box. */
   dropTarget?: string;
+  /**
+   * Seconds a reply can show no words before the chat says it's slow, with Try another model and
+   * Stop. Defaults to 20; 0 turns it off.
+   */
+  slowAfter?: number;
+  /**
+   * A button on the slow-reply line was pressed. For `"model"` the app decides what to do, like
+   * opening the Model menu or retrying with a model it suggests. `details.cancel()` keeps Stop from stopping.
+   */
+  onSlowAction?: (value: ChatSlowAction, details: ChangeDetails<"press" | "imperative">) => void;
   /** The conversation changed and is worth saving. */
   onMessagesChange?: (value: ChatMessage[], details: ChangeDetails<ChatChangeReason>) => void;
   /** A prompt is about to be sent. `details.cancel()` keeps it from the runner. */
@@ -170,7 +187,21 @@ const shown = (options: ChatOptions) => ({
   strings: { ...defaultChatStrings, ...options.strings } as ChatStrings,
   floating: Boolean(options.floating),
   dropTarget: (["box", "chat", "page"] as const).find((target) => target === options.dropTarget),
+  slowAfter: options.slowAfter === undefined || options.slowAfter === null || Number.isNaN(Number(options.slowAfter)) ? 20 : Math.max(0, Number(options.slowAfter)),
 });
+
+/**
+ * Whether the conversation is somewhere a slow reply could be: streaming, with no words in the
+ * reply yet and no tool running. Returns what the wait is counted from, or null when it isn't.
+ */
+export function quietSince(messages: ChatMessage[], status: ChatStatus): string | null {
+  if (status !== "streaming") return null;
+  const asked = lastIndex(messages, (message) => message.role === "user");
+  const reply = messages.at(-1)?.role === "assistant" && messages.length - 1 > asked ? messages.at(-1)! : null;
+  if (reply?.text.trim() || reply?.tools?.some((tool) => tool.running)) return null;
+  // The wait starts again after each tool call that finished.
+  return `${asked}:${reply?.tools?.length ?? 0}`;
+}
 
 /**
  * The `chat` primitive: a conversation as plain data (`messages` and `status`), shown by
@@ -191,6 +222,8 @@ export const chat = definePrimitive({
     alwaysAllowed: "value",
     floating: "boolean",
     dropTarget: "string",
+    slowAfter: "number",
+    onSlowAction: "callback",
     onMessagesChange: "callback",
     onSend: "callback",
     onAnswer: "callback",
@@ -202,6 +235,8 @@ export const chat = definePrimitive({
   state: (options: ChatOptions) => ({
     messages: (options.messages ?? options.defaultMessages ?? []) as ChatMessage[],
     status: statusOf(options.status),
+    /** A reply has shown no words for `slowAfter` seconds. */
+    slow: false,
     ...shown(options),
   }),
   sync: (options) => ({
@@ -216,8 +251,25 @@ export const chat = definePrimitive({
     let own: ChatRunner | null = null;
     let unsubscribe: (() => void) | null = null;
 
+    /** The slow-reply clock: what it's counting from, and its timer. */
+    let quiet: string | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const watchSlow = () => {
+      const { messages, status, slowAfter, slow } = context.store.get();
+      // A new slowAfter counts again from now.
+      const from = slowAfter > 0 ? quietSince(messages, status) : null;
+      const since = from === null ? null : `${from}@${slowAfter}`;
+      if (since === quiet) return;
+      quiet = since;
+      clearTimeout(timer);
+      if (slow) context.store.set({ slow: false });
+      if (since !== null) timer = setTimeout(() => context.store.set({ slow: true }), slowAfter * 1000);
+    };
+    context.onDestroy(() => clearTimeout(timer));
+
     const fromRunner = (state: ChatRunnerState, { reason, source, error }: ChatRunnerChange) => {
       context.store.set({ messages: state.messages, status: state.status });
+      watchSlow();
       if (reason === "error") dispatch(context, "onError", error, { reason: "model", source });
       else if (saved.has(reason)) dispatch(context, "onMessagesChange", state.messages.map(copyMessage), { reason: reason as ChatChangeReason, source });
     };
@@ -236,6 +288,7 @@ export const chat = definePrimitive({
       const state = runner.getState();
       context.store.set({ messages: state.messages, status: state.status });
       unsubscribe = runner.subscribe(fromRunner);
+      watchSlow();
     };
 
     const choose = (options: ChatOptions) => {
@@ -249,6 +302,7 @@ export const chat = definePrimitive({
     choose(context.options());
     context.onOptions((options) => {
       choose(options);
+      watchSlow();
       if (runner && options.alwaysAllowed) runner.alwaysAllowed = options.alwaysAllowed;
     });
     context.onDestroy(() => unsubscribe?.());
@@ -266,13 +320,29 @@ export const chat = definePrimitive({
       setMessages(messages: ChatMessage[]) {
         if (runner) runner.setMessages(messages ?? []);
         else context.store.set({ messages: (messages ?? []).map(copyMessage) });
+        watchSlow();
       },
       getStatus: () => context.store.get().status,
       /** Sets where the conversation is, when you drive it without a runner. */
       setStatus(status: ChatStatus) {
         if (!runner) context.store.set({ status: statusOf(status) });
+        watchSlow();
       },
       isBusy: () => context.store.get().status === "streaming",
+      /** True while a reply has shown no words for `slowAfter` seconds. */
+      isSlow: () => context.store.get().slow,
+
+      /**
+       * Presses a button on the slow-reply line. Both fire `onSlowAction`; `"stop"` then stops the
+       * reply, and `"model"` leaves the rest to the app. Returns false when a listener cancelled it
+       * or no reply is slow.
+       */
+      slowAction(value: ChatSlowAction, options: { source?: ChangeSource } = {}) {
+        if (!context.store.get().slow || (value !== "model" && value !== "stop")) return false;
+        if (dispatch(context, "onSlowAction", value, { reason: options.source ? "press" : "imperative", source: options.source })) return false;
+        if (value === "stop") api.stop(options);
+        return true;
+      },
       isWaiting: () => context.store.get().status === "waiting",
       /** The card the conversation waits on, or null. */
       getWaiting: (): ChatWaiting | null => waitingOn(context.store.get().messages, context.store.get().status),
@@ -382,6 +452,9 @@ export const chat = definePrimitive({
     "pending-indicator": slot({ attrs: () => ({ "aria-hidden": "true" }) }),
     "pending-label": slot({}),
     stopped: slot({}),
+    // A reply that has shown no words for a while: strings.slow, with Try another model and Stop.
+    slow: slot({}),
+    "slow-label": slot({}),
   }),
   // Everything people do happens in the parts inside, which are ui-sdk parts an agent can use.
   agent: { actions: [], shown: () => false },

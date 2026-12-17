@@ -366,6 +366,8 @@ export interface AiChatProps {
   floating?: boolean;
   /** Where files can be dropped, when the message box takes attachments: the box, the whole chat, or the whole page. */
   dropTarget?: "box" | "chat" | "page";
+  /** Seconds a reply can show no words before the chat says it's slow. Defaults to 20; 0 turns it off. */
+  slowAfter?: number;
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
 }

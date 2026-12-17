@@ -30,11 +30,12 @@ export function lastIndex<T>(items: T[], test: (item: T) => unknown): number {
   return -1;
 }
 
-type RunnerStrings = Pick<ChatStrings, "stopped" | "error" | "noModel">;
+type RunnerStrings = Pick<ChatStrings, "stopped" | "error" | "empty" | "noModel">;
 
 const defaultRunnerStrings: RunnerStrings = {
   stopped: "Stopped",
   error: "Something went wrong. Press Retry to try again.",
+  empty: "The model ended without a reply. Press Retry to try again.",
   noModel: "No model is connected. Set the chat's model property.",
 };
 
@@ -44,9 +45,25 @@ export type ChatRunnerOptions = {
   messages?: ChatMessage[];
   /** Tools already chosen with Always allow. */
   alwaysAllowed?: string[];
-  /** The words it writes into messages: `stopped`, `error` and `noModel`. A function is read each time. */
+  /** The words it writes into messages: `stopped`, `error`, `empty` and `noModel`. A function is read each time. */
   strings?: Partial<RunnerStrings> | (() => Partial<RunnerStrings>);
 };
+
+/** Whether a reply has nothing to show: no words, card, tool call, sources or suggestions. Its thinking doesn't count. */
+export const emptyReply = (message: ChatMessage): boolean =>
+  message.role === "assistant" &&
+  !message.text.trim() &&
+  message.error === undefined &&
+  !message.tools?.length &&
+  !message.sources?.length &&
+  !message.suggestions?.length &&
+  !message.attachments?.length &&
+  !message.cards?.length &&
+  !message.question &&
+  !message.approval &&
+  !message.plan &&
+  !message.questions &&
+  !message.notice;
 
 /** A deep enough copy of a message that changing it can't change the conversation. */
 export const copyMessage = (message: ChatMessage): ChatMessage => ({
@@ -331,6 +348,15 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
           }
           emit("stream");
         }
+      }
+      // A reply that ended with nothing in it shows as an error, with Retry, not as an empty bubble.
+      const last = messages.at(-1);
+      const index = !live() || controller.signal.aborted ? null : (reply ?? (last?.role === "user" ? ensureReply() : null));
+      if (index !== null && emptyReply(messages[index])) {
+        const text = words().empty;
+        write(index, (message) => ({ ...message, error: text }));
+        finish();
+        emit("error", "programmatic", Object.assign(new Error(text), { name: "EmptyReplyError" }));
       }
     } catch (error) {
       if (!live()) return;

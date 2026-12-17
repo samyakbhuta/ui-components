@@ -254,9 +254,10 @@ const manyModels: ComposerOption[] = ["Nova", "Atlas", "Orbit", "Quill", "Ember"
 );
 
 /** The docs page's pretend model for <ai-chat>: it shows each kind of chunk, by what you ask. */
+let model: string | undefined;
 const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
   // Says which model answered, for the line beside the reply's time.
-  yield { type: "model", name: "Pretend 1.0" };
+  yield { type: "model", name: model === "pretend-fast" ? "Pretend Fast" : "Pretend 1.0" };
   const pause = (ms: number) =>
     new Promise<void>((resolve, reject) => {
       const timer = setTimeout(resolve, ms);
@@ -299,6 +300,19 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
   if (/\breminders\b/i.test(asked)) {
     yield* stream("Here they are.");
     yield { type: "cards", id: "reminders", heading: "Your reminders", items: sampleReminders };
+    return;
+  }
+  if (/\bslowly\b/i.test(asked) && !/fast/.test(model ?? "")) {
+    // A model that thinks for a minute: after slow-after seconds the chat says so.
+    for (let second = 0; second < 60; second++) {
+      await pause(1000);
+      yield { type: "thinking", text: second ? " Still weighing it up." : "Let me take my time over this." };
+    }
+    yield* stream("That took a while. A faster model would have answered at once.");
+    return;
+  }
+  if (/\bslowly\b/i.test(asked)) {
+    yield* stream("The fast model answers at once.");
     return;
   }
   if (/\blimit\b/i.test(asked)) {
@@ -1114,11 +1128,11 @@ picker.addEventListener("appearancechange", (event) => {
     title: "<ai-chat>",
     intro:
       "A whole chat in one tag: give it a model that streams a reply, and it runs the conversation. This pretend model shows each kind of chunk: thinking, a tool call, text, sources and follow-ups; a question that waits for your answer (ask for a trip); an approval that waits for your decision (ask it to clean up); and a plan to accept, reject or revise (ask it to plan a surprise party); and several questions at once (ask for help picking a gift). Ask it to remind you to water the plants for a status card whose buttons work, or what reminders you have for a list. Ask it to show the usage limit to see the message box lock until it resets, or until you pick a way round it. Attach an image, a PDF or a text file with +, by pasting, or by dropping it anywhere on the chat (drop-target='chat'), and it reads them. Select words in a reply and press Quote to ask about them. Stop and Retry work too.",
-    html: `<ai-chat class="sample-chat" floating drop-target="chat" style="height: 34rem">
+    html: `<ai-chat class="sample-chat" floating drop-target="chat" slow-after="5" style="height: 34rem">
   <p slot="empty">Ask anything, attach a file, or try a suggestion.</p>
   <ai-composer attachments accept="image/*,application/pdf,text/*,.md,.csv,.json" max-files="5" max-size="10000000"></ai-composer>
 </ai-chat>`,
-    script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit"]
+    script: `chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit", "Think it over slowly"]
 chat.model = async function* ({ messages, prompt, signal }) {
   yield { type: "model", name: "Pretend 1.0" } // shown beside each reply's time
   const file = await readAttachment(prompt.files[0]) // { name, type, size, data (base64), url, text? }
@@ -1139,11 +1153,30 @@ chat.addEventListener("cardaction", (event) => {
 })
 chat.addEventListener("noticeaction", (event) => {
   if (event.detail.value === "extra") chat.unlock()
+})
+// Try another model on a slow reply: this page stops it, opens the Model menu, and asks again with the model picked.
+chat.addEventListener("slowaction", (event) => {
+  if (event.detail.value !== "model") return
+  chat.stop()
+  chat.composer.api.openChoice("model")
+  chat.composer.addEventListener("modelchange", () => setTimeout(() => chat.retry()), { once: true })
 })`,
     setup: (root) => {
       const chat = root.querySelector<HTMLElementTagNameMap["ai-chat"]>(".sample-chat")!;
-      chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit"];
+      chat.suggestions = ["What are custom elements?", "Plan a weekend trip", "Clean up my build folder", "Plan a surprise birthday party", "Help me pick a gift", "Remind me to water the plants", "Show me the usage limit", "Think it over slowly"];
+      chat.composer.models = [
+        { value: "pretend", label: "Pretend 1.0" },
+        { value: "pretend-fast", label: "Pretend Fast" },
+      ];
+      model = chat.composer.model;
+      chat.composer.addEventListener("modelchange", (event) => (model = event.detail.value ?? undefined));
       chat.model = pretendChatModel;
+      chat.addEventListener("slowaction", (event) => {
+        if (event.detail.value !== "model") return;
+        chat.stop();
+        chat.composer.api.openChoice("model");
+        chat.composer.addEventListener("modelchange", () => setTimeout(() => chat.retry()), { once: true });
+      });
       chat.addEventListener("cardaction", (event) => {
         const next = nextReminderState[event.detail.value];
         if (next) chat.updateCard(event.detail.card, reminderStates[next]);
