@@ -9,14 +9,11 @@ functions:
   playwright: github.com/circleci-functions/setup-playwright@v0.2.0
 
 jobs:
-  test:
+  # Type-check, package build and unit tests run beside the browser tests, in their own job,
+  # so neither waits on the other.
+  unit:
     docker:
-      # Ubuntu 24.04: Playwright 1.63 can't install Chromium's system packages on the newer
-      # Ubuntu that cimg/base:stable runs.
       - image: cimg/base:current-24.04
-    environment:
-      # setup-playwright installs and caches the browsers, so npm ci doesn't download them.
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     steps:
       - checkout
       # Vite 8 needs Node 20.19+ or 22.12+.
@@ -34,6 +31,21 @@ jobs:
       - run:
           name: Unit tests
           command: circleci testsuite run "unit"
+
+  e2e:
+    docker:
+      # Ubuntu 24.04: Playwright 1.63 can't install Chromium's system packages on the newer
+      # Ubuntu that cimg/base:stable runs.
+      - image: cimg/base:current-24.04
+    environment:
+      # setup-playwright installs and caches the browsers, so npm ci doesn't download them.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - checkout
+      - node:
+          with:
+            node-version: "22"
+      - node/install-packages
       - playwright/install:
           with:
             browsers: chromium
@@ -102,22 +114,22 @@ jobs:
 workflows:
   checks:
     jobs:
-      - test
+      - unit
+      - e2e
       - test-newest-ui-sdk
 
   release:
     jobs:
-      - test:
-          filters:
+      - unit:
+          filters: &release-tags
             tags:
               only: /^ui-components-v.*/
             branches:
               ignore: /.*/
+      - e2e:
+          filters: *release-tags
       - publish:
           requires:
-            - test
-          filters:
-            tags:
-              only: /^ui-components-v.*/
-            branches:
-              ignore: /.*/
+            - unit
+            - e2e
+          filters: *release-tags
