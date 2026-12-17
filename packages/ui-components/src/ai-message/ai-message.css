@@ -219,12 +219,18 @@
     margin: 0;
     padding: 0.75rem 0.875rem;
     overflow-x: auto;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.5;
   }
 
+  /* Code in a block isn't inline code: ui-sdk's stylesheet pads, rounds and shades every `code`,
+     which in a block indents the first line and shades each line. */
   ai-message pre code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
     font-family: ui-monospace, monospace;
+    font-size: inherit;
   }
 
   /* Syntax colours */

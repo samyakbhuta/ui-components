@@ -152,6 +152,16 @@
     border: 1px solid var(--_ai-plan-border);
     border-radius: 0.375rem;
     background: Canvas;
+    font-size: 0.875em;
+  }
+
+  /* Code in a block isn't inline code: drop the padding, corners and shade ui-sdk's stylesheet
+     gives every `code`. */
+  ai-plan [data-part="plan"] pre code {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
   }
 
   ai-plan [data-part="plan"] a {

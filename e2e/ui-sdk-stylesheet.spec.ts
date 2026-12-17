@@ -116,6 +116,34 @@ test("with ui-sdk's stylesheet, attached files stay a row of left-aligned cards,
   await expect(sent.locator("[data-part='actions']")).toHaveCSS("border-top-style", "none");
 });
 
+// ui-sdk's stylesheet pads, rounds and shades every `code` as inline code. In a reply's code block
+// that indented the first line, shaded each line on its own and shrank the text (#135).
+for (const theme of ["none", "studio", "terminal", "paper"]) {
+  test(`with ui-sdk's stylesheet, a reply's code block is plain, lined up and 14px (${theme}) @theme`, async ({ page }) => {
+    await page.goto(`/themes.html?theme=${theme === "none" ? "studio" : theme}`);
+    // Without a preset, only the components' own CSS styles the chat.
+    if (theme === "none") {
+      await page.evaluate(() => document.head.querySelectorAll("style").forEach((style) => style.textContent!.includes("--ui-background") && (style.textContent = "")));
+    }
+    await page.addStyleTag({ path: webCss });
+    const block = page.locator("ai-message [data-part='code-block'] pre").first();
+    await expect(block).toBeVisible();
+    const code = await block.evaluate((pre) => {
+      const code = pre.querySelector("code")!;
+      const style = getComputedStyle(code);
+      const start = pre.getBoundingClientRect().left + parseFloat(getComputedStyle(pre).paddingLeft);
+      return {
+        padding: style.paddingLeft,
+        background: style.backgroundColor,
+        fontSize: style.fontSize,
+        // The first line starts where the others do: at the block's padding, not pushed in.
+        sameStart: Math.abs(code.getClientRects()[0].left - start) < 0.5,
+      };
+    });
+    expect(code).toEqual({ padding: "0px", background: "rgba(0, 0, 0, 0)", fontSize: "14px", sameStart: true });
+  });
+}
+
 for (const theme of ["default", "studio", "terminal", "paper"]) {
   test(`saved chat titles and their status aren't cut off with ui-sdk's stylesheet in ${theme}`, async ({ page }) => {
     if (theme !== "default") {
