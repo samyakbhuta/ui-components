@@ -93,7 +93,7 @@ const shown = (options: TranscriptOptions) => ({
   strings: { ...defaultTranscriptStrings, ...options.strings } as TranscriptStrings,
 });
 
-type State = ReturnType<typeof shown> & { following: boolean; atBottom: boolean; unseen: boolean; busy: boolean };
+type State = ReturnType<typeof shown> & { following: boolean; atBottom: boolean; atTop: boolean; unseen: boolean; busy: boolean };
 
 export const transcript = definePrimitive({
   name: "transcript",
@@ -104,7 +104,7 @@ export const transcript = definePrimitive({
     strings: "value",
     onQuote: "callback",
   },
-  state: (options: TranscriptOptions): State => ({ ...shown(options), following: true, atBottom: true, unseen: false, busy: false }),
+  state: (options: TranscriptOptions): State => ({ ...shown(options), following: true, atBottom: true, atTop: true, unseen: false, busy: false }),
   sync: (options) => shown(options),
   api: (context) => {
     // ui-sdk's own follow-the-end behavior: it follows new content while the reader is at the
@@ -126,7 +126,16 @@ export const transcript = definePrimitive({
         prepareAnnouncements(el.ownerDocument);
         const disconnect = stick.connect(el);
         reflect();
+        // Whether anything is above the view, for the fade at the top edge. Scrolling fires when the
+        // content shrinks under it too, so the scroll event alone keeps this right.
+        const edge = () => {
+          const atTop = el.scrollTop <= 1;
+          if (context.store.get().atTop !== atTop) context.store.set({ atTop });
+        };
+        el.addEventListener("scroll", edge, { passive: true });
+        edge();
         return () => {
+          el.removeEventListener("scroll", edge);
           disconnect();
           if (host === el) host = null;
         };
@@ -163,6 +172,8 @@ export const transcript = definePrimitive({
       attrs: (state) => ({
         "aria-busy": state.busy ? "true" : undefined,
         "data-following": state.following ? "" : undefined,
+        // As ui-sdk's Scroll Area names it: scrolled to the top, with nothing above.
+        "data-at-y-start": state.atTop ? "" : undefined,
       }),
       bind: (el, part) => part.api.watch(el),
     }),
