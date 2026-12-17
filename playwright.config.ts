@@ -11,6 +11,9 @@ const ci = Boolean(process.env.CI);
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  // Playwright sizes its pool from the host's CPUs (18 workers on CircleCI), not the
+  // container's 4, so tests overloaded the box. Match the test job's resource class.
+  workers: ci ? 4 : undefined,
   forbidOnly: ci,
   retries: ci ? 1 : 0,
   reporter: ci ? [["github"], ["html", { open: "never" }]] : [["list"]],
