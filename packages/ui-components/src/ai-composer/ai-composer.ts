@@ -317,7 +317,7 @@ function markup(state: ComposerState, id: string) {
             ${chevron}
           </button>
         </ui-select-trigger>
-        <ui-select-content data-part="popup">${content}</ui-select-content>
+        <ui-select-content data-part="popup"${part === "model" ? ' align="end"' : ""}>${content}</ui-select-content>
       </ui-select>`;
   };
 
@@ -623,10 +623,15 @@ function render(el: HTMLElement, instance: Instance) {
       models.filter = modelFilter(memory.instance.get().lists.model);
       const content = models.querySelector<HTMLElement>(":scope > ui-select-content")!;
       find(":scope [data-part='options-search']")?.addEventListener("select", () => openModelSearch(models));
+      models.addEventListener("openchange", (event) => {
+        if ((event as CustomEvent<{ value: boolean }>).detail.value) requestAnimationFrame(() => requestAnimationFrame(() => showChosen(content)));
+      });
       models.addEventListener("openchangecomplete", () => {
-        if (models.api.isOpen()) return;
+        // A phone's sheet settles its own scrolling as it slides up, so place the list again once it's up.
+        if (models.api.isOpen()) return showChosen(content);
         content.removeAttribute("anchor");
         content.removeAttribute("final-focus");
+        content.setAttribute("align", "end");
       });
     }
 
@@ -657,10 +662,41 @@ function render(el: HTMLElement, instance: Instance) {
     });
   };
 
+  /**
+   * Scrolls a searchable Model menu so the chosen model shows with whole rows above it, up to its
+   * group's heading where that fits, rather than cut through under the search field or the heading.
+   * On a phone's sheet the whole sheet scrolls, with the field pinned at its top; elsewhere only the list.
+   */
+  const showChosen = (content: HTMLElement) => {
+    const list = content.querySelector<HTMLElement>("[data-slot='select-list']");
+    const chosen = list?.querySelector<HTMLElement>("[data-slot='select-item'][data-selected]");
+    if (!list || !chosen) return;
+    const scroller = list.scrollHeight > list.clientHeight + 1 ? list : content;
+    // Where the pinned field ends, from the scroller's top edge.
+    const input = scroller === content ? content.querySelector<HTMLElement>("ui-select-input") : null;
+    const field = input ? input.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top : 0;
+    const group = chosen.closest<HTMLElement>("[data-slot='select-group']");
+    const heading = group?.querySelector<HTMLElement>(":scope > [data-slot='select-group-label']") ?? null;
+    const headingHeight = heading?.offsetHeight ?? 0;
+    const at = (row: HTMLElement) => row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+    // While it scrolls, the field and the group's heading stay at the top and cover a row's room.
+    const room = scroller.clientHeight - field - headingHeight;
+    const rows = [...(group ?? list).querySelectorAll<HTMLElement>("[data-slot='select-item']")];
+    let top = chosen;
+    let used = chosen.offsetHeight;
+    for (let index = rows.indexOf(chosen) - 1; index >= 0 && used + rows[index]!.offsetHeight <= room; index--) {
+      top = rows[index]!;
+      used += top.offsetHeight;
+    }
+    scroller.scrollTop = rows[0] === top && heading ? at(heading) - field : at(top) - headingHeight - field;
+  };
+
   /** Opens a searchable Model menu, folded into Options, against the Options button, since its own trigger is hidden. */
   const openModelSearch = (models: HTMLElementTagNameMap["ui-select"]) => {
     const content = models.querySelector<HTMLElement>(":scope > ui-select-content")!;
     content.setAttribute("anchor", `#${id}-options`);
+    // The Options button sits at the bar's start, so the menu opens from there rather than past it.
+    content.setAttribute("align", "start");
     content.setAttribute("final-focus", `#${id}-options`);
     // After the Options menu has closed and handed focus back.
     setTimeout(() => models.api.setOpen(true));
