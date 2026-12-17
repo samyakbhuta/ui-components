@@ -15,14 +15,17 @@ test("the front page says what the package is, and leads to the chat demo and th
     "npm install @samyakbhuta/ui-components@beta @ui-sdk/web@0.1.0-beta.25 @ui-sdk/core@0.1.0-beta.25",
   );
 
+  // Wait for each page to load, as goto does: the docs page draws its heading from a big script,
+  // which took over 10s on a busy CI box. Its heading also matches the front page's, so check the
+  // address first.
   await page.getByRole("link", { name: "Try the chat demo" }).click();
-  await expect(page).toHaveURL(/\/experiments\/chat-shell\.html$/);
+  await page.waitForURL(/\/experiments\/chat-shell\.html$/);
   await expect(page.getByRole("textbox", { name: "Prompt" })).toBeVisible();
 
   await page.goBack();
   await page.getByRole("link", { name: "All components" }).click();
+  await page.waitForURL(/\/experiments\/ai-composer\.html$/);
   await expect(page.getByRole("heading", { level: 1, name: "AI chat components" })).toBeVisible();
-  await expect(page).toHaveURL(/\/experiments\/ai-composer\.html$/);
 });
 
 test("each component links to its live example on the docs page", async ({ page }) => {
