@@ -1326,3 +1326,18 @@ test("folded into Options, a searchable Model is one row that names the choice",
   expect(row.getAttribute("aria-label")).toBe("Model: Model 9. Search models");
   expect(row.querySelector("[data-part='option-label']")!.textContent).toBe("Model 9");
 });
+
+test("api.openChoice opens the Model or Thinking menu, and returns false while it's off or disabled", async () => {
+  const { composer } = await mount("<ai-composer></ai-composer>");
+  expect(composer.api.openChoice("model")).toBe(false);
+  composer.models = defaultModels;
+  await settle();
+  const select = composer.querySelector<HTMLElementTagNameMap["ui-select"]>("ui-select[data-part='model']")!;
+  expect(composer.api.openChoice("model")).toBe(true);
+  await settle();
+  expect(select.api.isOpen()).toBe(true);
+  select.api.setOpen(false);
+  composer.disabled = true;
+  await settle();
+  expect(composer.api.openChoice("model")).toBe(false);
+});

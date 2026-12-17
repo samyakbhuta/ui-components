@@ -166,6 +166,11 @@ export interface AiComposerElement extends HTMLElement {
     getHistory(): string[];
     /** Seeds or clears the history. */
     setHistory(prompts: string[]): void;
+    /**
+     * Opens the Model or Thinking menu, or the Options menu it's folded into where the composer is
+     * narrow. Returns false while that control is off or the composer is disabled.
+     */
+    openChoice(part: "model" | "thinking"): boolean;
     /** Starts or stops voice input, as the microphone button does. */
     startVoice(): boolean;
     stopVoice(): void;
@@ -617,12 +622,7 @@ function render(el: HTMLElement, instance: Instance) {
     if (models?.hasAttribute("data-search")) {
       models.filter = modelFilter(memory.instance.get().lists.model);
       const content = models.querySelector<HTMLElement>(":scope > ui-select-content")!;
-      find(":scope [data-part='options-search']")?.addEventListener("select", () => {
-        content.setAttribute("anchor", `#${id}-options`);
-        content.setAttribute("final-focus", `#${id}-options`);
-        // After the Options menu has closed and handed focus back.
-        setTimeout(() => models.api.setOpen(true));
-      });
+      find(":scope [data-part='options-search']")?.addEventListener("select", () => openModelSearch(models));
       models.addEventListener("openchangecomplete", () => {
         if (models.api.isOpen()) return;
         content.removeAttribute("anchor");
@@ -657,6 +657,15 @@ function render(el: HTMLElement, instance: Instance) {
     });
   };
 
+  /** Opens a searchable Model menu, folded into Options, against the Options button, since its own trigger is hidden. */
+  const openModelSearch = (models: HTMLElementTagNameMap["ui-select"]) => {
+    const content = models.querySelector<HTMLElement>(":scope > ui-select-content")!;
+    content.setAttribute("anchor", `#${id}-options`);
+    content.setAttribute("final-focus", `#${id}-options`);
+    // After the Options menu has closed and handed focus back.
+    setTimeout(() => models.api.setOpen(true));
+  };
+
   /** The view the primitive reaches the files and the caret through. */
   const view: ComposerView = {
     getFiles: () => [...(fileInput()?.api.getValue() ?? [])],
@@ -668,6 +677,20 @@ function render(el: HTMLElement, instance: Instance) {
     },
     select: (at) => textarea()?.setSelectionRange(at, at),
     focus: () => textarea()?.focus(),
+    openChoice: (part) => {
+      const box = control(part) as (Control & HTMLElementTagNameMap["ui-select"]) | null;
+      const trigger = find<HTMLElement>(`:scope [data-part='${part}-trigger']`);
+      const menu = find<HTMLElementTagNameMap["ui-menu"]>(":scope [data-part='options']");
+      // The CSS shows either the control or the Options menu it folds into, never both.
+      const folded = Boolean(menu && trigger && typeof trigger.checkVisibility === "function" && !trigger.checkVisibility());
+      if (!folded) return box?.api.setOpen(true) ?? false;
+      // A searchable Model opens against the Options button, as its search item does.
+      if (part === "model" && box?.hasAttribute("data-search")) {
+        openModelSearch(box);
+        return true;
+      }
+      return menu!.api.setOpen(true);
+    },
   };
 
   /** Builds the parts afresh, keeping what was typed, chosen, attached and focused. */
@@ -1001,7 +1024,7 @@ const parts = createParts(composer, {
       onVoiceError: "voiceerror",
       onQuotesChange: "quoteschange",
     },
-    api: ["submit", "clear", "insert", "addFiles", "getFiles", "addQuote", "getHistory", "setHistory", "startVoice", "stopVoice"],
+    api: ["submit", "clear", "insert", "addFiles", "getFiles", "addQuote", "getHistory", "setHistory", "openChoice", "startVoice", "stopVoice"],
     render: (el, instance) => render(el, instance),
   },
 });

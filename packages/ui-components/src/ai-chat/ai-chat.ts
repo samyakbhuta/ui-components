@@ -12,7 +12,7 @@ import "../ai-suggestions/ai-suggestions.ts";
 import "../ai-thinking/ai-thinking.ts";
 import "../ai-tool-call/ai-tool-call.ts";
 import "../ai-transcript/ai-transcript.ts";
-import type { ChangeSource } from "@ui-sdk/core";
+import { announce, type ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import type { AiApprovalElement } from "../ai-approval/ai-approval.ts";
@@ -31,7 +31,17 @@ import type { AiToolCallElement } from "../ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement } from "../ai-transcript/ai-transcript.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
-import { chat, lockedBy, typedAnswer, type ChatAnswerReason, type ChatCardChanges, type ChatAnswerValue, type ChatPressReason, type ChatSendReason } from "./chat.ts";
+import {
+  chat,
+  lockedBy,
+  typedAnswer,
+  type ChatAnswerReason,
+  type ChatCardChanges,
+  type ChatAnswerValue,
+  type ChatPressReason,
+  type ChatSendReason,
+  type ChatSlowAction,
+} from "./chat.ts";
 import { lastIndex } from "./runner.ts";
 import type {
   ChatAnswer,
@@ -50,7 +60,7 @@ import type {
 import styles from "./ai-chat.css?inline";
 
 export { chat, defaultChatStrings } from "./chat.ts";
-export type { ChatAnswerReason, ChatAnswerValue, ChatCardChanges, ChatOptions, ChatPressReason, ChatSendReason } from "./chat.ts";
+export type { ChatAnswerReason, ChatAnswerValue, ChatCardChanges, ChatOptions, ChatPressReason, ChatSendReason, ChatSlowAction } from "./chat.ts";
 export { createChatRunner } from "./runner.ts";
 export { attachmentKind, attachmentType, readAttachment, storeAttachment } from "./attachments.ts";
 export type { AttachmentData, AttachmentKind } from "./attachments.ts";
@@ -69,6 +79,8 @@ export type ChatAnswerDetail = { value: ChatAnswerValue; reason: ChatAnswerReaso
 export type ChatStopDetail = { value: null; reason: ChatPressReason; source: ChangeSource };
 /** What `chatretry` carries in `event.detail`: the index of the reply asked again. */
 export type ChatRetryDetail = { value: number; reason: ChatPressReason; source: ChangeSource };
+/** What `slowaction` carries in `event.detail`: which button on the slow-reply line, `"model"` or `"stop"`. */
+export type ChatSlowActionDetail = { value: ChatSlowAction; reason: ChatPressReason; source: ChangeSource };
 
 /** The events this element fires, by name. Like ui-sdk's, they don't bubble: listen on the chat. */
 export type ChatEvents = {
@@ -81,6 +93,8 @@ export type ChatEvents = {
   chatstop: CustomEvent<ChatStopDetail>;
   /** Retry was pressed. Cancelable. */
   chatretry: CustomEvent<ChatRetryDetail>;
+  /** Try another model or Stop was pressed on the slow-reply line. Cancelable. */
+  slowaction: CustomEvent<ChatSlowActionDetail>;
   /** A failed reply's error action was pressed, like Connect AI, passed on with the message's `index`. Cancelable. */
   erroraction: CustomEvent<ChatErrorActionDetail>;
   /** A notice's button or link was pressed, passed on from the `<ai-notice>`. Cancelable. */
@@ -124,6 +138,8 @@ export interface AiChatElement extends HTMLElement {
   dropTarget: "box" | "chat" | "page" | undefined;
   /** Tools chosen with Always allow, which aren't asked about again. */
   alwaysAllowed: string[];
+  /** Seconds a reply can show no words before the chat says it's slow. Defaults to 20; 0 turns it off. */
+  slowAfter: number | undefined;
   /** The actions each reply offers, as for `<ai-message>`. Defaults to `copy retry`. */
   actions: string | string[] | undefined;
   strings: Partial<ChatStrings> | undefined;
@@ -133,6 +149,8 @@ export interface AiChatElement extends HTMLElement {
   readonly waiting: boolean;
   /** True while a notice locks the message box. */
   readonly locked: boolean;
+  /** True while a reply has shown no words for `slowAfter` seconds, and the chat says so. */
+  readonly slow: boolean;
   /** The composer inside, to set up modes, models, attachments and the like. */
   readonly composer: AiComposerElement;
   /** The transcript inside. */
@@ -163,6 +181,8 @@ export interface AiChatElement extends HTMLElement {
     unlock(): boolean;
     updateCard(id: string, changes: ChatCardChanges): boolean;
     clear(): void;
+    /** Presses a button on the slow-reply line: `"stop"` stops the reply; `"model"` only fires `slowaction`. */
+    slowAction(value: ChatSlowAction): boolean;
     /** The card the conversation waits on, or null. */
     getWaiting(): ChatWaiting | null;
     getRunner(): ChatRunner | null;
@@ -238,6 +258,8 @@ function render(el: AiChatElement, instance: Instance) {
     dropTarget: undefined as string | undefined,
     /** A reply shown before the runner adds one, while the model hasn't sent anything yet. */
     early: null as Shown | null,
+    /** The slow-reply line, while a reply is slow. */
+    slow: null as HTMLElement | null,
   }));
   memory.instance = instance;
   const api = () => memory.instance.api;
@@ -291,6 +313,56 @@ function render(el: AiChatElement, instance: Instance) {
       return;
     }
     api().send(prompt, { source, model: chosenModel() });
+  }
+
+  /** A button on the slow-reply line was pressed. */
+  function pressSlow(value: ChatSlowAction, source: ChangeSource) {
+    // Try another model only fires slowaction: what fits is the app's to decide.
+    if (api().slowAction(value, { source }) && value === "stop") composerOf().focus();
+  }
+
+  /** Puts the slow-reply line under the reply that's slow, or takes it away. */
+  function slowLine(slow: boolean, strings: ChatStrings) {
+    const reply = slow ? (memory.early ?? memory.shown.at(-1)) : null;
+    if (!reply || reply.data.role !== "assistant") {
+      memory.slow?.remove();
+      memory.slow = null;
+      return;
+    }
+    let line = memory.slow;
+    if (!line) {
+      line = memory.slow = document.createElement("ai-chat-slow");
+      line.slot = "header";
+      const label = document.createElement("ai-chat-slow-label");
+      // ui-sdk Buttons, so people and agents press them by their labels.
+      const button = (value: ChatSlowAction) => {
+        const wrapper = document.createElement("ui-button");
+        wrapper.dataset.action = value;
+        const press = document.createElement("button");
+        press.type = "button";
+        wrapper.append(press);
+        wrapper.addEventListener("action", (event) => pressSlow(value, (event as CustomEvent<{ source: ChangeSource }>).detail.source));
+        return wrapper;
+      };
+      line.append(label, button("model"), button("stop"));
+      announce(strings.slow);
+    }
+    if (line.parentElement !== reply.element) {
+      // Under the thinking row or the Working… line, above the reply's words.
+      const headers = reply.element.querySelectorAll(":scope > [slot='header']");
+      const after = [...headers].filter((header) => header !== line).at(-1);
+      if (after) after.after(line);
+      else reply.element.prepend(line);
+    }
+    const label = line.querySelector("ai-chat-slow-label")!;
+    if (label.textContent !== strings.slow) label.textContent = strings.slow;
+    const model = line.querySelector<HTMLElement>("[data-action='model']")!;
+    // Only where there's another model to pick.
+    model.hidden = (composerOf().models?.length ?? 0) < 2;
+    for (const [action, text] of [["model", strings.slowModel], ["stop", strings.slowStop]] as const) {
+      const press = line.querySelector(`[data-action='${action}'] > button`)!;
+      if (press.textContent !== text) press.textContent = text;
+    }
   }
 
   /** Makes one of the chat's parts, with the words `strings` has for it. */
@@ -683,7 +755,7 @@ function render(el: AiChatElement, instance: Instance) {
   measure?.observe(composerOf());
 
   const sync = () => {
-    const { messages, status, strings, suggestions, actions, floating, dropTarget } = memory.instance.get();
+    const { messages, status, strings, suggestions, actions, floating, dropTarget, slow } = memory.instance.get();
     const transcript = transcriptOf();
     const composer = composerOf();
     el.toggleAttribute("data-floating", floating);
@@ -756,6 +828,9 @@ function render(el: AiChatElement, instance: Instance) {
       memory.early = null;
     }
 
+    slowLine(slow, strings);
+    el.toggleAttribute("data-slow", slow);
+
     // Only the newest turn can be retried, so earlier replies drop Retry.
     const lastUser = lastIndex(messages, (message) => message.role === "user");
     memory.shown.forEach(({ data, element }, index) => {
@@ -825,19 +900,22 @@ const parts = createParts(chat, {
       onAnswer: "chatanswer",
       onStop: "chatstop",
       onRetry: "chatretry",
+      onSlowAction: "slowaction",
     },
     state: {
       messages: { get: (api) => api.getMessages(), set: (api, value) => api.setMessages(value as ChatMessage[]) },
       status: { get: (api) => api.getStatus(), set: (api, value) => api.setStatus(value as ChatStatus) },
       alwaysAllowed: { get: (api) => api.getAlwaysAllowed(), set: (api, value) => api.setAlwaysAllowed(value as string[]) },
     },
-    api: ["send", "answer", "stop", "retry", "rate", "unlock", "updateCard", "clear", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked"],
+    api: ["send", "answer", "stop", "retry", "rate", "unlock", "updateCard", "clear", "slowAction", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked", "isSlow"],
     render: (el, instance) => render(el as unknown as AiChatElement, instance),
   },
   pending: { tag: "ai-chat-pending" },
   "pending-indicator": { tag: "ai-chat-pending-indicator" },
   "pending-label": { tag: "ai-chat-pending-label" },
   stopped: { tag: "ai-chat-stopped", display: "block" },
+  slow: { tag: "ai-chat-slow", display: "block" },
+  "slow-label": { tag: "ai-chat-slow-label" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
@@ -849,12 +927,14 @@ if (AiChatElement) {
     isBusy(): boolean;
     isWaiting(): boolean;
     isLocked(): boolean;
+    isSlow(): boolean;
   };
   const apiOf = (chat: AiChatElement) => chat.api as Api | undefined;
   const getters: Record<string, (chat: AiChatElement) => unknown> = {
     busy: (chat) => apiOf(chat)?.isBusy() ?? false,
     waiting: (chat) => apiOf(chat)?.isWaiting() ?? false,
     locked: (chat) => apiOf(chat)?.isLocked() ?? false,
+    slow: (chat) => apiOf(chat)?.isSlow() ?? false,
     composer: (chat) => chat.querySelector(":scope > ai-composer"),
     transcript: (chat) => chat.querySelector(":scope > ai-transcript"),
   };
@@ -897,5 +977,7 @@ declare global {
     "ai-chat-pending-indicator": HTMLElement;
     "ai-chat-pending-label": HTMLElement;
     "ai-chat-stopped": HTMLElement;
+    "ai-chat-slow": HTMLElement;
+    "ai-chat-slow-label": HTMLElement;
   }
 }

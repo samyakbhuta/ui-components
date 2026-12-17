@@ -517,6 +517,8 @@ export type ComposerView = {
   /** Puts the caret at a place in the text box. */
   select(at: number): void;
   focus(): void;
+  /** Opens the Model or Thinking menu, or the Options menu it's folded into. */
+  openChoice(part: "model" | "thinking"): boolean;
 };
 
 type Press<R extends string> = { source?: ChangeSource; event?: Event; reason?: R };
@@ -900,6 +902,16 @@ export const composer = definePrimitive({
        * while the `/` and `@` menu is open, and while the caret can still move up or down a line.
        */
       historyKey: (event: KeyboardEvent) => get().keepHistory && inputHistory.keydown(event),
+
+      /**
+       * Opens the Model or Thinking menu, as pressing it does: or, where it's folded into Options,
+       * that menu. Returns false while that control is off or the composer is disabled.
+       */
+      openChoice(part: "model" | "thinking") {
+        const state = get();
+        if ((part !== "model" && part !== "thinking") || !state.lists[part].length || state.disabled) return false;
+        return view?.openChoice(part) ?? false;
+      },
 
       isListening: () => get().listening,
       /** Starts voice input, as the microphone button does. Returns false when it can't. */

@@ -243,3 +243,30 @@ test("without a model, the reply says so", async () => {
   await idle(runner);
   expect(runner.getState().messages[1].error).toBe("No model is connected. Set the chat's model property.");
 });
+
+test("a reply that ends with nothing in it becomes an error, but one with a card or a tool call doesn't", async () => {
+  const replies: (() => AsyncGenerator<ChatChunk>)[] = [
+    async function* () {},
+    async function* () {
+      yield { type: "model", name: "Free" };
+      yield { type: "thinking", text: "Hmm" };
+      yield "   ";
+    },
+    async function* () {
+      yield { type: "card", id: "a", heading: "Saved" };
+    },
+  ];
+  const errors: unknown[] = [];
+  const runner = createChatRunner({ strings: { empty: "Nothing came back." } });
+  runner.subscribe((_state, change) => change.reason === "error" && errors.push(change.error));
+  for (const reply of replies) {
+    runner.model = reply;
+    runner.send(prompt("Hi"));
+    await idle(runner);
+  }
+  const answers = runner.getState().messages.filter((message) => message.role === "assistant");
+  expect(answers.map((message) => message.error)).toEqual(["Nothing came back.", "Nothing came back.", undefined]);
+  expect(answers[1].thinking?.text).toBe("Hmm");
+  expect(answers.every((message) => !message.streaming)).toBe(true);
+  expect(errors.map((error) => (error as Error).name)).toEqual(["EmptyReplyError", "EmptyReplyError"]);
+});

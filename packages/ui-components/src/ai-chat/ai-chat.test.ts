@@ -1194,3 +1194,157 @@ test("a saved chat shows its cards again, with words from chat.strings", async (
   await settle();
   expect(chat.querySelector("ai-card")).toBeNull();
 });
+
+/** A model that sends nothing until it's stopped, or until `release()`. */
+function slowModel() {
+  const calls: string[] = [];
+  let release!: () => void;
+  const model = async function* ({ signal, prompt }: ChatRequest): AsyncGenerator<ChatChunk> {
+    calls.push(prompt.text);
+    yield { type: "thinking", text: "Hmm…" };
+    await new Promise<void>((resolve) => {
+      release = resolve;
+      signal.addEventListener("abort", () => resolve());
+    });
+    yield "Here it is.";
+  };
+  return { model, calls, release: () => release() };
+}
+
+test("after slow-after seconds with no words, the reply says it's slow, with Try another model and Stop", async () => {
+  const slow = slowModel();
+  const { chat, view, replies, idle } = await mount('<ai-chat slow-after="0.4"></ai-chat>', (c) => {
+    c.composer.models = [
+      { value: "free", label: "Free model" },
+      { value: "fast", label: "Fast model" },
+    ];
+    c.model = slow.model;
+  });
+  chat.send("Hi");
+  await settle();
+  expect(chat.slow).toBe(false);
+  expect(chat.querySelector("ai-chat-slow")).toBeNull();
+  await waitFor(() => expect(chat.slow).toBe(true));
+  const line = replies()[0].querySelector("ai-chat-slow")!;
+  expect(line.getAttribute("data-slot")).toBe("chat-slow");
+  expect(line.querySelector("ai-chat-slow-label")!.getAttribute("data-slot")).toBe("chat-slow-label");
+  expect(line.textContent).toContain("Still thinking. This model can be slow.");
+  // Under the thinking row.
+  expect(line.previousElementSibling?.localName).toBe("ai-thinking");
+  expect(chat.hasAttribute("data-slow")).toBe(true);
+  expect(view.getByRole("button", { name: "Try another model" })).toBeTruthy();
+  expect(view.getAllByRole("button", { name: "Stop" }).length).toBeGreaterThan(0);
+  // Its words come from strings.
+  chat.strings = { slow: "Toujours en réflexion.", slowModel: "Autre modèle", slowStop: "Arrêter" };
+  await settle();
+  expect(line.textContent).toContain("Toujours en réflexion.");
+  expect(view.getByRole("button", { name: "Autre modèle" })).toBeTruthy();
+  // The first word takes it away.
+  slow.release();
+  await idle();
+  expect(chat.slow).toBe(false);
+  expect(chat.querySelector("ai-chat-slow")).toBeNull();
+  expect(replies()[0].text).toBe("Here it is.");
+});
+
+test("Stop on the slow line stops the reply; slowaction can cancel it", async () => {
+  const user = userEvent.setup();
+  const slow = slowModel();
+  const { chat, replies, idle } = await mount('<ai-chat slow-after="0.05"></ai-chat>', (c) => (c.model = slow.model));
+  const actions: string[] = [];
+  let cancel = true;
+  chat.addEventListener("slowaction", (event) => {
+    actions.push(`${event.detail.value}:${event.detail.reason}`);
+    if (cancel) event.preventDefault();
+  });
+  chat.send("Hi");
+  await waitFor(() => expect(chat.slow).toBe(true));
+  const line = chat.querySelector("ai-chat-slow")!;
+  // With no other model to pick, only Stop shows.
+  expect(line.querySelector<HTMLElement>("[data-action='model']")!.hidden).toBe(true);
+  await user.click(within(line as HTMLElement).getByRole("button", { name: "Stop" }));
+  expect(actions).toEqual(["stop:press"]);
+  expect(chat.busy).toBe(true);
+  cancel = false;
+  await user.click(within(line as HTMLElement).getByRole("button", { name: "Stop" }));
+  await idle();
+  expect(chat.messages.at(-1)!.stopped).toBe(true);
+  expect(chat.querySelector("ai-chat-slow")).toBeNull();
+  expect(replies()[0].querySelector("ai-chat-stopped")).not.toBeNull();
+  expect(document.activeElement).toBe(chat.querySelector("ai-composer textarea"));
+});
+
+test("Try another model only fires slowaction, for the app to decide; it can open the Model menu", async () => {
+  const user = userEvent.setup();
+  const slow = slowModel();
+  const { chat, view } = await mount('<ai-chat slow-after="0.05"></ai-chat>', (c) => {
+    c.composer.models = [
+      { value: "free", label: "Free model" },
+      { value: "fast", label: "Fast model" },
+    ];
+    c.model = slow.model;
+  });
+  const actions: string[] = [];
+  chat.addEventListener("slowaction", (event) => {
+    actions.push(`${event.detail.value}:${event.detail.reason}`);
+    // What an app might do: open the composer's Model menu.
+    chat.composer.api.openChoice("model");
+  });
+  chat.send("Hi");
+  await waitFor(() => expect(chat.slow).toBe(true));
+  await user.click(view.getByRole("button", { name: "Try another model" }));
+  expect(actions).toEqual(["model:press"]);
+  // The reply carries on.
+  expect(chat.busy).toBe(true);
+  const select = chat.querySelector<HTMLElementTagNameMap["ui-select"]>("ui-select[data-part='model']")!;
+  await waitFor(() => expect(select.api.isOpen()).toBe(true));
+  slow.release();
+});
+
+test("slow-after=0 turns the slow line off, and a running tool doesn't count as slow", async () => {
+  const slow = slowModel();
+  const { chat } = await mount('<ai-chat slow-after="0"></ai-chat>', (c) => (c.model = slow.model));
+  chat.send("Hi");
+  await settle();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(chat.slow).toBe(false);
+  slow.release();
+
+  document.body.replaceChildren();
+  const { chat: driven } = await mount('<ai-chat slow-after="0.05"></ai-chat>', (c) => (c.runner = null));
+  driven.status = "streaming";
+  driven.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, tools: [{ id: "1", name: "search", input: {}, running: true }] }];
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(driven.slow).toBe(false);
+  // Once the tool finishes, the wait counts again from there.
+  driven.messages = [{ role: "user", text: "Hi" }, { role: "assistant", text: "", streaming: true, tools: [{ id: "1", name: "search", input: {}, output: "x" }] }];
+  await settle();
+  expect(driven.slow).toBe(false);
+  await waitFor(() => expect(driven.slow).toBe(true));
+  driven.status = "idle";
+  await settle();
+  expect(driven.slow).toBe(false);
+});
+
+test("a reply that ends with nothing in it shows an error with Retry, not an empty bubble", async () => {
+  let thinkOnly = true;
+  const errors: unknown[] = [];
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      yield { type: "thinking", text: "Let me see." };
+      if (!thinkOnly) yield "Found it.";
+    };
+  });
+  chat.addEventListener("chaterror", (event) => errors.push(event.detail.value));
+  chat.send("Hi");
+  await idle();
+  expect(chat.messages.at(-1)!.error).toBe("The model ended without a reply. Press Retry to try again.");
+  expect(replies()[0].error).toBe("The model ended without a reply. Press Retry to try again.");
+  expect((errors[0] as Error).name).toBe("EmptyReplyError");
+  expect(within(replies()[0]).getByRole("button", { name: "Retry" })).toBeTruthy();
+  thinkOnly = false;
+  expect(chat.retry()).toBe(true);
+  await idle();
+  expect(chat.messages.at(-1)!.error).toBeUndefined();
+  expect(chat.messages.at(-1)!.text).toBe("Found it.");
+});
