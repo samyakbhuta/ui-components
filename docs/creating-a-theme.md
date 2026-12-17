@@ -40,7 +40,7 @@ These are the tokens the components read. The first group is ui-sdk's own; the s
 | `--ui-primary-foreground` | Text and icons on the accent, like the arrow on Send. |
 | `--ui-destructive` | Errors, a denied approval or rejected plan, voice recording. |
 | `--ui-font-sans`, `--ui-font-mono` | Fonts, in the package's themes. |
-| `--ui-radius` | How round the corners are, in the package's themes. |
+| `--ui-radius` | How round the corners are, in the package's themes. The chat list and Reminders always follow it, with 0.5rem when it isn't set. |
 
 | Token | What it colours |
 | --- | --- |
