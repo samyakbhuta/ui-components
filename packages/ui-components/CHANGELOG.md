@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The arrow after "Thought for 8s" in `<ai-thinking>` lines up with the text ([#138](https://github.com/samyakbhuta/ui-components/issues/138)). With ui-sdk's stylesheet loaded, which makes the button 32px tall, it sat about 5px below the words; the text and arrow are now centred on each other.
 - A slow reply says so, and offers a way forward ([#133](https://github.com/samyakbhuta/ui-components/issues/133)). After 20 seconds with no words in a reply, `<ai-chat>` shows "Still thinking. This model can be slow." under the thinking row, with **Try another model** and **Stop**, and screen readers hear it once. Stop stops the reply; Try another model only fires the new `slowaction` event, so the app decides what fits, like opening the Model menu. It shows only when the message box offers two or more models. The new `slow-after` attribute sets the seconds (`0` turns it off), `slow` reads whether a reply is slow, and `api.slowAction()` presses a button from code. New strings `slow`, `slowModel` and `slowStop`, and slot parts `<ai-chat-slow>` and `<ai-chat-slow-label>`.
 - A reply that ends with nothing in it, not even a card or tool call, now shows "The model ended without a reply. Press Retry to try again." as its error, with Retry, instead of an empty bubble, and fires `chaterror` with an `Error` named `EmptyReplyError`. New string `empty`, for the chat and the runner.
 - `<ai-composer>` has `api.openChoice("model" | "thinking")`, which opens that menu, or the Options menu it's folded into on a narrow composer.
