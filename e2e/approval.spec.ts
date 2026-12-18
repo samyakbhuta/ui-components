@@ -5,6 +5,10 @@ test.use({ viewport: { width: 1000, height: 900 } });
 test.describe("on the docs page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/experiments/ai-composer.html");
+    // The docs page's tool call and thinking demos play for about 4s after it loads, and ui-sdk's
+    // shared live region only says the last of announcements made within 100ms of each other.
+    // Let them finish, so they can't talk over the approval's.
+    await expect.poll(async () => (await announced(page)).some((said) => said.startsWith("Thought for"))).toBe(true);
   });
 
   test("by keyboard: Tab reaches the input and the buttons, Enter in the box denies with a reason", async ({ page }) => {

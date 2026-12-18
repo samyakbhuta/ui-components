@@ -126,9 +126,11 @@ test("a floating message box keeps the last message and Jump to latest clear of 
 
 test("a slow reply says so after slow-after; Try another model is the page's to handle, and here asks again with the model picked @theme", async ({ page }) => {
   const chat = page.locator("#chat ai-chat");
+  // The demo waits 5s; 1s shows the same line without the test sitting through the wait.
+  await chat.evaluate((element) => element.setAttribute("slow-after", "1"));
   await chat.getByRole("button", { name: "Think it over slowly" }).click();
   const line = chat.locator("ai-chat-slow");
-  await expect(line).toBeVisible({ timeout: 10_000 });
+  await expect(line).toBeVisible();
   await expect(line).toContainText("Still thinking. This model can be slow.");
   // Under the thinking row, with readable buttons.
   const reply = chat.locator("ai-message:not([from='user'])").last();
@@ -150,9 +152,11 @@ test("a slow reply says so after slow-after; Try another model is the page's to 
 
 test("Stop on a slow reply stops it, and focus goes back to the box", async ({ page }) => {
   const chat = page.locator("#chat ai-chat");
+  // The demo waits 5s; 1s shows the same line without the test sitting through the wait.
+  await chat.evaluate((element) => element.setAttribute("slow-after", "1"));
   await chat.getByRole("button", { name: "Think it over slowly" }).click();
   const line = chat.locator("ai-chat-slow");
-  await expect(line).toBeVisible({ timeout: 10_000 });
+  await expect(line).toBeVisible();
   await line.getByRole("button", { name: "Stop" }).click();
   await idle(page);
   await expect(chat.locator("ai-chat-stopped")).toHaveText("Stopped");
