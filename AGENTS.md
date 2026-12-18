@@ -102,14 +102,14 @@ The package is on npm as `@samyakbhuta/ui-components`. CircleCI stages each rele
 
 1. Bump `version` in `packages/ui-components/package.json`. Use `X.Y.Z-beta.N` while ui-sdk is in beta.
 2. Date its entry in `packages/ui-components/CHANGELOG.md`, and merge to `main`.
-3. Create a GitHub release on the merge commit with the tag `ui-components-v<version>`, and paste that version's changelog entry as its notes. The tag starts the release workflow.
+3. Once main's checks for the merge commit pass, create a GitHub release on it with the tag `ui-components-v<version>`, and paste that version's changelog entry as its notes. The tag starts the release workflow, which only builds and stages: it doesn't run the tests again.
 4. The owner approves the staged version on npmjs.com (Staged Packages) or with `npm stage approve <stage-id>`. Only then is it on npm.
 5. While the package is in beta, the owner also moves `latest` to it, so a plain `npm install` gets it: `npm dist-tag add @samyakbhuta/ui-components@<version> latest`, with 2FA. CircleCI can't: its trusted publisher can only stage.
 
 The workflow:
 
 - checks that the tag matches the version;
-- runs the type-check, unit tests and package build;
+- builds the package;
 - stages the version with `npm stage publish`, under `beta` for a version with a hyphen and under `latest` otherwise.
 
 A beta is staged under `beta` only, so `latest` stays where it was until step 5. Docs tell people to install `@beta`, which is right whether or not `latest` has caught up.
@@ -125,4 +125,4 @@ npm only accepts a trusted publisher for a package that already exists, so the f
 - Every browser test fails on a console error, an uncaught error or a dialog, so a reply whose text runs as script fails the suite.
 - Playwright is pinned to 1.63.0. It uses an installed Chromium for that version when `PLAYWRIGHT_BROWSERS_PATH` points at one; otherwise run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHROMIUM_PATH` to a Chromium binary.
 - Test file drops in the browser with `dragFiles()` from `e2e/fixtures.ts`, which drags real files, or a folder, in through Chromium's DevTools protocol, so the browser hit-tests each step and decides the drop. Drag events made up in the page skip both, and passed while real drops failed. Like a browser, it repeats dragover while the files rest, so don't make a zone depend on how soon the next one comes: CI runs many workers at once, and is slower between steps than your machine.
-- When you change how something behaves, update its browser test as well as its unit test. CircleCI (`.circleci/config.yml`) runs the type-check, unit tests and browser tests on every push. It runs both test suites with `circleci testsuite run`, as defined in `.circleci/test-suites.yml`, so update a suite there if you change how its tests are found or run. GitHub Actions is not used.
+- When you change how something behaves, update its browser test as well as its unit test. CircleCI (`.circleci/config.yml`) runs the type-check, unit tests and browser tests on every push. It runs both test suites with `circleci testsuite run`, as defined in `.circleci/test-suites.yml`, so update a suite there if you change how its tests are found or run. The browser tests run in Playwright's Docker image, so when you upgrade `@playwright/test`, change the image's version in `.circleci/config.yml` to match. A push that only merges main into a branch ("Merge branch 'main'…" or "Merge remote-tracking branch 'origin/main'…") skips the checks. GitHub Actions is not used.
