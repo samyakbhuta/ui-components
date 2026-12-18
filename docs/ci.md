@@ -173,7 +173,7 @@ At about 115 credits a run, 30,000 credits buys about 260 runs a month, roughly 
 - Put `[skip ci]` in the newest commit's message when a push only adds screenshots or changes docs or the changelog. (Checked: PR 151's own docs push started no run.)
 - Merging main skips the checks by itself.
 
-One setting is left for the owner: **CircleCI → Project Settings → Advanced → Auto-cancel redundant workflows**. When a branch gets a newer push, it stops the older run instead of paying for both. It doesn't apply to main.
+Samyak turned on **CircleCI → Project Settings → Advanced → Auto-cancel redundant workflows** on Dec 18. When a branch gets a newer push, it stops the older run instead of paying for both. It doesn't apply to main.
 
 If credits are still tight, the next lever is running `test-newest-ui-sdk` only on main, which saves about 14 credits per branch push.
 
@@ -190,3 +190,4 @@ If credits are still tight, the next lever is running `test-newest-ui-sdk` only 
 | Dec 18, 09:44 | Try test impact analysis on browser tests | Samyak |
 | Dec 18, 09:28 | Playwright image and unit-on-medium reverted after measuring | Claude, from the measurements above |
 | Dec 18, 09:52 | Test impact analysis not enabled after measuring (recommended; open for Samyak's call) | Claude, from the measurements above |
+| Dec 18, 10:00 | Auto-cancel redundant workflows turned on | Samyak |
