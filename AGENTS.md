@@ -126,3 +126,12 @@ npm only accepts a trusted publisher for a package that already exists, so the f
 - Playwright is pinned to 1.63.0. It uses an installed Chromium for that version when `PLAYWRIGHT_BROWSERS_PATH` points at one; otherwise run `npx playwright install chromium` once, or set `PLAYWRIGHT_CHROMIUM_PATH` to a Chromium binary.
 - Test file drops in the browser with `dragFiles()` from `e2e/fixtures.ts`, which drags real files, or a folder, in through Chromium's DevTools protocol, so the browser hit-tests each step and decides the drop. Drag events made up in the page skip both, and passed while real drops failed. Like a browser, it repeats dragover while the files rest, so don't make a zone depend on how soon the next one comes: CI runs many workers at once, and is slower between steps than your machine.
 - When you change how something behaves, update its browser test as well as its unit test. CircleCI (`.circleci/config.yml`) runs the type-check, unit tests and browser tests on every push. It runs both test suites with `circleci testsuite run`, as defined in `.circleci/test-suites.yml`, so update a suite there if you change how its tests are found or run. A push that only merges main into a branch ("Merge branch 'main'…" or "Merge remote-tracking branch 'origin/main'…") skips the checks. GitHub Actions is not used.
+
+### Pushing (CircleCI credits)
+
+The project runs on CircleCI's free plan, about 30,000 credits a month, and a full run costs about 115. Each push to a branch runs everything again, so:
+
+- Run the checks yourself before pushing: `npm run typecheck`, `npm test`, and the browser tests your change touches (`npx playwright test <spec files>`). CI is the final check, not the first.
+- Commit as you go, but push once per round of work, when it's ready for review. Don't push a commit only to see what CI says.
+- Put `[skip ci]` in the message of a commit whose changes CI can't test (only screenshots, or only docs or the changelog), when it's the last commit of the push. CircleCI skips a push whose newest commit says so.
+- Merging main into your branch skips the checks by itself (see above). Push your own fix as a separate commit, so it runs.
