@@ -135,3 +135,5 @@ The project runs on CircleCI's free plan, about 30,000 credits a month, and a fu
 - Commit as you go, but push once per round of work, when it's ready for review. Don't push a commit only to see what CI says.
 - Put `[skip ci]` in the message of a commit whose changes CI can't test (only screenshots, or only docs or the changelog), when it's the last commit of the push. CircleCI skips a push whose newest commit says so.
 - Merging main into your branch skips the checks by itself (see above). Push your own fix as a separate commit, so it runs.
+
+`docs/ci.md` records how the CI setup got here: what was measured, what changed, what was tried and dropped, and why. Read it before changing `.circleci/config.yml` or the Playwright workers, and add to it when you change them.
