@@ -1,24 +1,39 @@
 version: 2.1
 
-# Checks run on every push. A tag like ui-components-v0.1.0-beta.1 also stages
-# @samyakbhuta/ui-components on npm with trusted publishing (OIDC), so no npm token is stored.
+# Checks run on every push, except one that only merges main into a branch. A tag like
+# ui-components-v0.1.0-beta.1 stages @samyakbhuta/ui-components on npm with trusted publishing (OIDC), so no npm token is stored.
 # A staged version goes live only once the owner approves it on npm with 2FA.
 
 functions:
   node: github.com/circleci-functions/setup-node@v0.6.0
   playwright: github.com/circleci-functions/setup-playwright@v0.2.0
 
+commands:
+  # A push that only merges main into a branch tests nothing new: main's own run and the branch's
+  # last run checked both sides. Stop early, as a pass, to save credits.
+  skip-merge-of-main:
+    steps:
+      - run:
+          name: Skip a push that only merges main
+          command: |
+            # Git's own message for such a merge; a shallow checkout can't count parents.
+            subject=$(git log -1 --format=%s)
+            if [ -n "${CIRCLE_BRANCH:-}" ] && [ "$CIRCLE_BRANCH" != main ] \
+              && printf '%s\n' "$subject" | grep -Eq "^Merge (remote-tracking )?branch '(origin/)?main'"; then
+              echo "\"$subject\" only merges main into $CIRCLE_BRANCH. Skipping."
+              circleci-agent step halt
+            fi
+
 jobs:
-  test:
+  # Type-check, package build and unit tests run beside the browser tests, in their own job,
+  # so neither waits on the other.
+  unit:
     docker:
-      # Ubuntu 24.04: Playwright 1.63 can't install Chromium's system packages on the newer
-      # Ubuntu that cimg/base:stable runs.
       - image: cimg/base:current-24.04
-    environment:
-      # setup-playwright installs and caches the browsers, so npm ci doesn't download them.
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    # Stays on 4 CPUs: on 2 the unit tests took 3x as long and cost more credits.
     steps:
       - checkout
+      - skip-merge-of-main
       # Vite 8 needs Node 20.19+ or 22.12+.
       - node:
           with:
@@ -34,6 +49,23 @@ jobs:
       - run:
           name: Unit tests
           command: circleci testsuite run "unit"
+
+  e2e:
+    docker:
+      # Ubuntu 24.04: Playwright 1.63 can't install Chromium's system packages on the newer
+      # Ubuntu that cimg/base:stable runs. (Playwright's own image skips that install, but pulling
+      # it took 46s, more than the install saves.)
+      - image: cimg/base:current-24.04
+    environment:
+      # setup-playwright installs and caches the browsers, so npm ci doesn't download them.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    steps:
+      - checkout
+      - skip-merge-of-main
+      - node:
+          with:
+            node-version: "22"
+      - node/install-packages
       - playwright/install:
           with:
             browsers: chromium
@@ -47,10 +79,13 @@ jobs:
   test-newest-ui-sdk:
     docker:
       - image: cimg/base:current-24.04
+    # One spec file: 2 CPUs at half the credits is enough, and it finishes well before e2e.
+    resource_class: medium
     environment:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
     steps:
       - checkout
+      - skip-merge-of-main
       - node:
           with:
             node-version: "22"
@@ -102,20 +137,14 @@ jobs:
 workflows:
   checks:
     jobs:
-      - test
+      - unit
+      - e2e
       - test-newest-ui-sdk
 
+  # A release tag's commit already passed its checks on the way to main, so it only publishes.
   release:
     jobs:
-      - test:
-          filters:
-            tags:
-              only: /^ui-components-v.*/
-            branches:
-              ignore: /.*/
       - publish:
-          requires:
-            - test
           filters:
             tags:
               only: /^ui-components-v.*/

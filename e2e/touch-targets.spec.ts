@@ -95,6 +95,8 @@ test("in a phone's Model sheet, each model takes one 44px row with its descripti
 
   const sheet = page.locator("ui-select-content[data-presentation='sheet'][data-open]");
   await expect(sheet).toBeVisible();
+  // The sheet slides up; measure once it has settled, not part-way (a row read 43.99997px).
+  await sheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
   const item = (name: string) => sheet.getByRole("option", { name });
   // A description that says something sits on its name's line.
   const small = item("Nova Small");
