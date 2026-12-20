@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A chat with warning or failed status cards no longer makes the whole page scroll ([#155](https://github.com/samyakbhuta/ui-components/issues/155)). The screen-reader-only tone word ("Failed", "Needs attention") in `<ai-card>` and in each `<ai-card-list>` row is placed absolutely, and nothing around it was positioned, so it was placed against the page, outside the transcript's scrolling box, and stretched the page below the app. `<ai-card>`, `<ai-message>`, `<ai-composer>` and each `<ai-card-list>` row now have `position: relative`, so their screen-reader-only text stays inside them. Nothing looks different. The unused `announcement` rules left in `<ai-approval>` and `<ai-chat-list>` are gone.
 - A waiting `<ai-question>`'s accent edge is the same 2px on every side ([#150](https://github.com/samyakbhuta/ui-components/issues/150)). Its second pixel was a `box-shadow` outside the card, so where the card sat flush against a scrolling transcript's edge, the left side was clipped to 1px. That pixel is now an inset ring inside the 1px border, so the card's size and content don't move.
 
 ## 0.1.0-beta.8 (2026-12-18)

@@ -3,6 +3,9 @@
  */
 @layer ai-card {
   ai-card {
+    /* Holds its screen-reader-only text, which is placed absolutely: without it, that text is placed
+       against the page and can make the page taller than the window. */
+    position: relative;
     /* Tone colours: 4.5:1 or more for the badge's text on its tint, in light and dark. */
     --_ai-card-good: var(--ai-card-good, var(--ui-success, light-dark(#1f6b3a, #7fd69c)));
     --_ai-card-warning: var(--ai-card-warning, var(--ui-warning, light-dark(#8a5300, #f0b35a)));

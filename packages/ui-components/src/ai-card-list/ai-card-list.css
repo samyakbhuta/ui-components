@@ -29,6 +29,12 @@
     font-weight: 600;
   }
 
+  /* Holds the row's screen-reader-only tone word, which is placed absolutely: without it, the word is
+     placed against the page and can make the page taller than the window. */
+  ai-card-list [data-slot="card-list-item"] {
+    position: relative;
+  }
+
   ai-card-list [data-slot="card-list-item"] + [data-slot="card-list-item"] {
     border-top: 1px solid var(--_ai-card-list-border);
   }
