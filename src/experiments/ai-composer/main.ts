@@ -1060,7 +1060,7 @@ list.addEventListener("cardopen", (event) => open(event.detail.value))`,
     group: "Replies",
     title: "<ai-reminders>",
     intro:
-      "A Reminders button for an app's header, with a count of what needs the person, and the panel it opens: from the side on a wide screen, leaving the page usable, and from the bottom on a phone. Each item is a compact card. The panel changes nothing by itself: your app handles the press and sets the new data. Open it and press Pause.",
+      "A Reminders button for an app's header, with a count of what needs the person, and the panel it opens: from the side on a wide screen, leaving the page usable, and from the bottom on a phone. Each item is a compact card. The panel changes nothing by itself: your app handles the press and sets the new data. Open it and press Pause, or Turn on in the notice at its top.",
     html: `<ai-reminders class="sample-reminders" askable></ai-reminders>`,
     script: `panel.needsYou = 1 // the bubble, and "Reminders, 1 needs you"
 panel.sections = [
@@ -1069,6 +1069,8 @@ panel.sections = [
   { id: "done", heading: "Recently done", collapsed: true, items: [/* … */] },
 ]
 panel.footer = { label: "Open dormouse", href: "https://example.com", newTab: true }
+// A line above the sections; its button fires reminderaction with a null item
+panel.notice = { text: "Reminders won't reach this device.", tone: "warning", action: { value: "turn-on", label: "Turn on" } }
 panel.addEventListener("openchange", (event) => event.detail.value && refresh())
 panel.addEventListener("reminderaction", (event) => act(event.detail.value.item, event.detail.value.action))
 panel.addEventListener("reminderask", (event) => chat.send(\`Tell me about \${event.detail.value}\`))`,
@@ -1094,8 +1096,10 @@ panel.addEventListener("reminderask", (event) => chat.send(\`Tell me about \${ev
         panel.sections = sections;
       };
       panel.footer = { label: "Open dormouse", href: "#reminders" };
+      panel.notice = { text: "Reminders won't reach this device.", tone: "warning", action: { value: "turn-on", label: "Turn on" } };
       panel.addEventListener("reminderaction", (event) => {
         const { item, action } = event.detail.value;
+        if (item === null && action === "turn-on") panel.notice = null;
         const next = item && nextReminderState[action];
         if (!item || !next) return;
         Object.assign(items[item], reminderStates[next], { state: next, details: undefined });

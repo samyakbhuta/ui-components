@@ -39,6 +39,21 @@ export type ReminderMessage = {
   actions?: CardAction[];
 };
 
+/** Its colour: `warning` (the default) tints it and shows a bell with a line through it; `neutral` is plain. */
+export type ReminderNoticeTone = "warning" | "neutral";
+
+/**
+ * A line at the top of the panel, above the sections, like "Reminders won't reach this phone"
+ * with a Turn on button. Unlike a message, the sections still show under it.
+ */
+export type ReminderNotice = {
+  /** Text only. */
+  text: string;
+  tone?: ReminderNoticeTone | string;
+  /** One button. Pressing it fires `reminderaction` with a null item and its `value`. */
+  action?: CardAction;
+};
+
 /** The link at the foot of the panel, like "Open dormouse". */
 export type ReminderLink = {
   label: string;
@@ -80,7 +95,7 @@ export const defaultReminderStrings: ReminderStrings = {
   card: {},
 };
 
-/** What `reminderaction` carries as its value: the item's `id`, or null for a message's button, and the action's `value`. */
+/** What `reminderaction` carries as its value: the item's `id`, or null for a message's or the notice's button, and the action's `value`. */
 export type ReminderActionValue = { item: string | null; action: string };
 
 export type RemindersOptions = {
@@ -93,6 +108,8 @@ export type RemindersOptions = {
   setup?: ReminderMessage | null;
   /** Shown when every section is empty. Without it, `strings.empty`. */
   empty?: ReminderMessage | null;
+  /** A line at the top of the panel that stays above the sections, or whichever message shows. */
+  notice?: ReminderNotice | null;
   footer?: ReminderLink | null;
   /** Adds "Ask about this" to each item, which fires `reminderask`. */
   askable?: boolean;
@@ -121,6 +138,14 @@ const shownSections = (sections: ReminderSection[] | undefined) =>
     .filter((section) => section.items.length > 0)
     .map((section) => ({ ...section, items: section.items.map((item) => ({ ...item, actions: (item.actions ?? []).slice(0, 3) })) }));
 
+const noticeTones: ReminderNoticeTone[] = ["warning", "neutral"];
+
+/** The notice with its tone checked, or null without text. */
+const shownNotice = (notice: ReminderNotice | null | undefined) =>
+  notice?.text
+    ? { ...notice, tone: (noticeTones.includes(notice.tone as ReminderNoticeTone) ? notice.tone : "warning") as ReminderNoticeTone }
+    : null;
+
 const shown = (options: RemindersOptions) => {
   const count = Math.max(0, Math.floor(Number(options.needsYou) || 0));
   return {
@@ -129,6 +154,7 @@ const shown = (options: RemindersOptions) => {
     loading: options.loading ?? false,
     setup: options.setup ?? null,
     empty: options.empty ?? null,
+    notice: shownNotice(options.notice),
     footer: options.footer ?? null,
     askable: options.askable ?? false,
     side: (sides.includes(options.side as ReminderSide) ? options.side : "auto") as ReminderSide,
@@ -148,6 +174,7 @@ export const reminders = definePrimitive({
     loading: "boolean",
     setup: "value",
     empty: "value",
+    notice: "value",
     footer: "value",
     askable: "boolean",
     side: "string",
@@ -188,10 +215,10 @@ export const reminders = definePrimitive({
       setOpen: (open: boolean, options: { event?: Event; reason?: string; source?: ChangeSource } = {}) =>
         change("open", open, { reason: options.reason ?? "imperative", event: options.event, source: options.source }),
       getOpen: () => context.store.get().open,
-      /** Presses an item's action, or a message's with a null item, as a click does. Returns false when nothing happened. */
+      /** Presses an item's action, or a message's or the notice's with a null item, as a click does. Returns false when nothing happened. */
       act(item: string | null, action: string, options: { event?: Event; source?: ChangeSource } = {}) {
-        const { setup, empty } = context.store.get();
-        const actions = item === null ? [...(setup?.actions ?? []), ...(empty?.actions ?? [])] : (findItem(item)?.actions ?? []);
+        const { setup, empty, notice } = context.store.get();
+        const actions = item === null ? [...(notice?.action ? [notice.action] : []), ...(setup?.actions ?? []), ...(empty?.actions ?? [])] : (findItem(item)?.actions ?? []);
         const found = actions.find((entry) => entry.value === action);
         if (!found || found.disabled) return false;
         return !dispatch(context, "onAction", { item, action }, how(options));
@@ -230,6 +257,15 @@ export const reminders = definePrimitive({
     // The bar a bottom sheet shows at its top edge, to say it drags.
     grip: slot({ attrs: () => ({ "aria-hidden": "true" }) }),
     header: slot({}),
+    // Its own row between the header and the scrolling body, so it never scrolls away.
+    notice: slot({
+      attrs: (state) => ({ hidden: state.notice ? undefined : "", "data-tone": state.notice?.tone }),
+    }),
+    // Announced politely when it appears or changes; the button isn't read with it.
+    "notice-text": slot({ role: "status" }),
+    "notice-action": slot({
+      attrs: (state) => ({ hidden: state.notice?.action ? undefined : "" }),
+    }),
     body: slot({
       attrs: (state) => ({ "aria-busy": state.loading ? "true" : undefined, "data-view": reminderView(state) }),
     }),
