@@ -3,6 +3,9 @@
  */
 @layer ai-message {
   ai-message {
+    /* Holds its screen-reader-only text, which is placed absolutely: without it, that text is placed
+       against the page and can make the page taller than the window. */
+    position: relative;
     --_ai-message-bubble: var(--ai-message-bubble, var(--ui-accent-soft, var(--ui-muted, color-mix(in srgb, CanvasText 8%, Canvas))));
     --_ai-message-muted: var(--ai-message-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
     --_ai-message-code-background: var(--ai-message-code-background, var(--ui-muted, color-mix(in srgb, CanvasText 6%, Canvas)));

@@ -4,6 +4,9 @@
  */
 @layer ai-composer {
   ai-composer {
+    /* Holds its screen-reader-only text, which is placed absolutely: without it, that text is placed
+       against the page and can make the page taller than the window. */
+    position: relative;
     --_ai-composer-background: var(--ai-composer-background, var(--ui-surface, Field));
     --_ai-composer-color: var(--ai-composer-color, var(--ui-foreground, FieldText));
     --_ai-composer-border: var(--ai-composer-border, 1px solid var(--ui-input, color-mix(in srgb, FieldText 55%, Field)));

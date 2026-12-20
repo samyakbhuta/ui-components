@@ -318,15 +318,6 @@
     font-weight: 600;
   }
 
-  ai-chat-list [data-part="announcement"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Icon buttons show their name in a ui-sdk Tooltip on hover and keyboard focus. ui-sdk places
      it in the top layer; only its look is ours. */
   ai-chat-list [data-slot="tooltip-content"] {
