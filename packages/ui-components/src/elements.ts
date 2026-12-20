@@ -39,7 +39,7 @@ import type { AiApprovalElement, ApprovalDecisionDetail, ApprovalEvents, Approva
 import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrings } from "./ai-questions/ai-questions.ts";
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
 import type { AiCardElement, CardAction, CardEvents, CardFact, CardStrings, CardTone } from "./ai-card/ai-card.ts";
-import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
+import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderNotice, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
 import type { AiAppearanceElement, Appearance, AppearanceEvents, AppearanceStrings, AppearanceTheme, AppearanceValue } from "./ai-appearance/ai-appearance.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
 import type { AiPlanElement, PlanAcceptOption, PlanDecisionDetail, PlanEvents, PlanStrings } from "./ai-plan/ai-plan.ts";
@@ -321,6 +321,7 @@ export interface AiRemindersProps {
   loading?: boolean;
   setup?: ReminderMessage | null;
   empty?: ReminderMessage | null;
+  notice?: ReminderNotice | null;
   footer?: ReminderLink | null;
   askable?: boolean;
   side?: ReminderSide;

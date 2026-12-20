@@ -69,6 +69,7 @@ panel.addEventListener("reminderask", (event) => {
 - **Items** are compact `<ai-card>`s: a heading, a status badge with a tone, a line, facts, up to three buttons and folded details. Items are kept by `id`, so setting `sections` again changes an item in place, and focus stays on the button that was pressed.
 - **Ask about this**, with `askable`, sits under each card as a quieter button and fires `reminderask`. Its name adds the item's heading, "Ask about this: Water the plants", so screen readers and agents can tell them apart. Leave it off one item with `noAsk: true`.
 - **Messages:** `setup` shows in place of the sections, before the app is set up, like "Get reminders on your phone" with its button. `empty` shows when every section is empty; without it, "Nothing here yet."
+- **Notice:** `notice` is one line at the top of the panel, under its title, like "Reminders won't reach this device." with a **Turn on** button. Unlike the messages, it doesn't replace anything: the sections, or whichever message shows, stay under it. It sits in its own row outside the scrolling body, so it stays in view on the phone sheet and at the end side. `tone: "warning"` (the default) tints it with the warning colour and shows a bell with a line through it; `neutral` is plain. Its one button is never solid, so it doesn't outweigh the cards' main buttons.
 - **Loading:** while `loading` is set and there's nothing to show yet, the panel says "Checking…" in a status line. With items already shown, it keeps them and marks the body busy.
 - **The footer** is a link at the foot of the panel, like "Open dormouse".
 
@@ -91,6 +92,7 @@ panel.addEventListener("reminderask", (event) => {
 | `sections` | `ReminderSection[]` | `{ id, heading, items, collapsed? }`, in order. Each item is `{ id, heading, status?, tone?, text?, facts?, actions?, details?, noAsk? }`, the fields of [`<ai-card>`](../ai-card/README.md#properties) with an `id`. |
 | `setup` | `{ heading?, text?, actions? }` or `null` | Shown in place of the sections, before the app is set up. Its buttons fire `reminderaction` with `item: null`. |
 | `empty` | `{ heading?, text?, actions? }` or `null` | Shown when every section is empty. |
+| `notice` | `{ text, tone?, action? }` or `null` | A line at the top of the panel, above the sections. `tone` is `warning` (the default) or `neutral`; `action` is one button, `{ value, label, disabled?, confirm? }`, which fires `reminderaction` with `item: null`. Without `text`, nothing shows. |
 | `footer` | `{ label, href, newTab? }` or `null` | The link at the foot of the panel. Only safe addresses are kept. |
 | `strings` | `Partial<ReminderStrings>` | Words to replace; see below. |
 
@@ -99,7 +101,7 @@ panel.addEventListener("reminderask", (event) => {
 | Method | What it does |
 | --- | --- |
 | `api.setOpen(open)` | Opens or closes the panel, and fires `openchange`. Returns `false` when a listener cancelled it. |
-| `api.act(item, action)` | Presses an item's action, or a message's with `item` `null`, as a click does, and fires `reminderaction`. Returns `false` for a disabled or unknown action, or when a listener cancelled it. |
+| `api.act(item, action)` | Presses an item's action, or a message's or the notice's with `item` `null`, as a click does, and fires `reminderaction`. Returns `false` for a disabled or unknown action, or when a listener cancelled it. |
 | `api.ask(item)` | Presses "Ask about this" on an item, and fires `reminderask`. |
 | `api.setCollapsed(section, collapsed)` | Folds or unfolds a section, and fires `collapsedchange`. |
 | `api.getCollapsed()` | The `id`s of the folded sections. |
@@ -109,7 +111,7 @@ panel.addEventListener("reminderask", (event) => {
 | Event | `detail` | When |
 | --- | --- | --- |
 | `openchange` | `{ value, reason, source }` | The panel opens or closes. `reason` is the drawer's, like `trigger-press`, `close-press`, `escape-key` or `swipe`. A good time to fetch. Cancelable. |
-| `reminderaction` | `{ value: { item, action }, reason, source }` | A card's button was pressed: `item` is its `id`, and `action` the button's `value`. A message's button gives `item: null`. Cancelable. |
+| `reminderaction` | `{ value: { item, action }, reason, source }` | A card's button was pressed: `item` is its `id`, and `action` the button's `value`. A message's or the notice's button gives `item: null`. Cancelable. |
 | `reminderask` | `{ value, reason, source }` | "Ask about this" was pressed on the item with this `id`. Cancelable. |
 | `collapsedchange` | `{ value, reason, source }` | A section was folded or unfolded. `value` is the `id`s of the folded ones. Cancelable. |
 
@@ -138,6 +140,7 @@ Headings, statuses, text, facts, labels and details are set as text, never parse
 - The panel is named by its title. As a bottom sheet it's modal; at the end side the page behind stays usable.
 - Each section heading is a level 3 heading holding its fold button, which says whether it's expanded. Each item is a card, a group named by its heading. They aren't a list on purpose: ui-sdk's agent bridge reads a list item's whole text as the context of each button in it, so Pause in one card would match every other button there.
 - "Checking…" is a status line, so screen readers hear it.
+- The notice's text is a status line too, so screen readers hear it politely when it appears or changes while the panel is open. Its button isn't part of what's read. The bell icon is hidden from screen readers; the text says what's wrong.
 - Cards and buttons are ui-sdk parts, so agents can open the panel, fold sections and press buttons through ui-sdk's agent bridge. An action with `confirm` carries `data-agent-confirm`, so the bridge asks the person first.
 
 ## Styling
@@ -152,10 +155,12 @@ Set its custom properties on `ai-reminders` itself, or once on an element around
 - `--ai-reminders-hover`
 - `--ai-reminders-accent`, `--ai-reminders-accent-text`: a message's primary button and focus rings
 - `--ai-reminders-count`, `--ai-reminders-count-text`: the bubble
+- `--ai-reminders-warning`: a warning notice's icon and tint, `--ui-warning` by default
+- `--ai-reminders-notice-background`: a warning notice's background, by default 12% of the warning colour over the panel
 - `--ai-reminders-backdrop`: behind the bottom sheet
 - `--ai-reminders-width`: the panel's width at the end side, `24rem` by default
 
-**Parts:** each carries ui-sdk's `data-slot`: `reminders` on the element, `reminders-button-label`, `reminders-count`, `reminders-header`, `reminders-body` (with `data-view`: `sections`, `loading`, `setup` or `empty`), `reminders-status`, `reminders-message` (with `data-kind`), `reminders-message-heading`, `reminders-message-text`, `reminders-message-actions`, `reminders-section` (with `data-collapsed`), `reminders-section-heading`, `reminders-section-label`, `reminders-section-count`, `reminders-items`, `reminders-item`, `reminders-item-ask` and `reminders-footer`. The drawer's own parts carry ui-sdk's, like `drawer-content` with `data-side`. `ai-reminders[data-needs-you]`, `[data-loading]` and `[data-open]` style by state.
+**Parts:** each carries ui-sdk's `data-slot`: `reminders` on the element, `reminders-button-label`, `reminders-count`, `reminders-header`, `reminders-notice` (with `data-tone`), `reminders-notice-text`, `reminders-notice-action`, `reminders-body` (with `data-view`: `sections`, `loading`, `setup` or `empty`), `reminders-status`, `reminders-message` (with `data-kind`), `reminders-message-heading`, `reminders-message-text`, `reminders-message-actions`, `reminders-section` (with `data-collapsed`), `reminders-section-heading`, `reminders-section-label`, `reminders-section-count`, `reminders-items`, `reminders-item`, `reminders-item-ask` and `reminders-footer`. The drawer's own parts carry ui-sdk's, like `drawer-content` with `data-side`. `ai-reminders[data-needs-you]`, `[data-loading]` and `[data-open]` style by state.
 
 ## Tests
 
@@ -166,6 +171,7 @@ Set its custom properties on `ai-reminders` itself, or once on an element around
 - items as named cards, a press firing `reminderaction`, and an item updated in place keeping focus;
 - Ask about this, and `noAsk`;
 - the loading, empty and setup states, and the footer link;
+- the notice above the sections, its tone, its button firing with no item, and its status line;
 - agent use.
 
 The browser tests in `e2e/reminders.spec.ts` cover the docs page demo at the end side with the page still usable, as a bottom sheet at phone width, and contrast in light and dark.
