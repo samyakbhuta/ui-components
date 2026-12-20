@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.9 (2026-12-20)
 
 - A chat with warning or failed status cards no longer makes the whole page scroll ([#155](https://github.com/samyakbhuta/ui-components/issues/155)). The screen-reader-only tone word ("Failed", "Needs attention") in `<ai-card>` and in each `<ai-card-list>` row is placed absolutely, and nothing around it was positioned, so it was placed against the page, outside the transcript's scrolling box, and stretched the page below the app. `<ai-card>`, `<ai-message>`, `<ai-composer>` and each `<ai-card-list>` row now have `position: relative`, so their screen-reader-only text stays inside them. Nothing looks different. The unused `announcement` rules left in `<ai-approval>` and `<ai-chat-list>` are gone.
 - `<ai-reminders>` can show a notice at the top of its panel, above the sections, like "Reminders won't reach this device." with a **Turn on** button ([#154](https://github.com/samyakbhuta/ui-components/issues/154)). Set `notice` to `{ text, tone?, action? }`: `warning` (the default) tints it and shows a bell with a line through it, `neutral` is plain. Its button fires `reminderaction` with `item: null`, and `api.act(null, value)` presses it. It sits in its own row between the title and the scrolling body, so it stays in view, and its text is a polite status line. New slot parts `<ai-reminders-notice>` (with `data-tone`), `<ai-reminders-notice-text>` and `<ai-reminders-notice-action>`, and custom properties `--ai-reminders-warning` and `--ai-reminders-notice-background`.
