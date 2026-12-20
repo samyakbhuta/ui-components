@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A waiting `<ai-question>`'s accent edge is the same 2px on every side ([#150](https://github.com/samyakbhuta/ui-components/issues/150)). Its second pixel was a `box-shadow` outside the card, so where the card sat flush against a scrolling transcript's edge, the left side was clipped to 1px. That pixel is now an inset ring inside the 1px border, so the card's size and content don't move.
+
 ## 0.1.0-beta.8 (2026-12-18)
 
 - With ui-sdk's stylesheet loaded, reply code blocks in `<ai-message>` and `<ai-plan>` look right again ([#135](https://github.com/samyakbhuta/ui-components/issues/135)). ui-sdk pads, rounds and shades every `code`, which indented a block's first line, shaded each line on its own and shrank the text. That's reset inside code blocks, in the components and in the themes' `base.css`, and code-block text is `0.875rem` in every theme, Paper included.

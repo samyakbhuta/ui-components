@@ -72,6 +72,18 @@ test.describe("on the docs page", () => {
     await expect(question.locator("[data-part='answer']")).toBeFocused();
   });
 
+  test("while it waits, the card's 2px edge is drawn inside it, so a clipping ancestor can't thin one side", async ({ page }) => {
+    const question = page.locator("#question .city-question");
+    await expect(question).not.toHaveAttribute("answered");
+    const edge = await question.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { border: style.borderLeftWidth, shadow: style.boxShadow };
+    });
+    expect(edge.border).toBe("1px");
+    // The second pixel is an inset ring, not a shadow outside the box (#150).
+    expect(edge.shadow).toMatch(/ 1px inset$/);
+  });
+
   test("its text, controls and borders are readable @theme", async ({ page }) => {
     const question = page.locator("#question .plans-question");
     await question.getByRole("checkbox", { name: "Food" }).click();
