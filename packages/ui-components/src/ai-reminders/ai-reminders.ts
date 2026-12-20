@@ -15,6 +15,7 @@ import {
   type ReminderItem,
   type ReminderLink,
   type ReminderMessage,
+  type ReminderNotice,
   type ReminderSection,
   type ReminderSide,
   type ReminderStrings,
@@ -27,6 +28,8 @@ export type {
   ReminderItem,
   ReminderLink,
   ReminderMessage,
+  ReminderNotice,
+  ReminderNoticeTone,
   ReminderSection,
   ReminderSide,
   ReminderStrings,
@@ -35,7 +38,7 @@ export type {
 
 type Press = { reason: "press" | "imperative"; source: ChangeSource; event?: Event };
 
-/** What `reminderaction` carries in `event.detail`: which item, or null for a message's button, and which action. */
+/** What `reminderaction` carries in `event.detail`: which item, or null for a message's or the notice's button, and which action. */
 export type ReminderActionDetail = Press & { value: ReminderActionValue };
 
 /** What `reminderask` carries in `event.detail`: the item's `id`. */
@@ -70,6 +73,8 @@ export interface AiRemindersElement extends HTMLElement {
   loading: boolean;
   setup: ReminderMessage | null | undefined;
   empty: ReminderMessage | null | undefined;
+  /** A line at the top of the panel, above the sections, with an optional button. */
+  notice: ReminderNotice | null | undefined;
   footer: ReminderLink | null | undefined;
   askable: boolean;
   side: ReminderSide;
@@ -78,7 +83,7 @@ export interface AiRemindersElement extends HTMLElement {
   open: boolean;
   api: {
     setOpen(open: boolean): boolean;
-    /** Presses an item's action, or a message's with a null item. Returns false when nothing happened. */
+    /** Presses an item's action, or a message's or the notice's with a null item. Returns false when nothing happened. */
     act(item: string | null, action: string): boolean;
     ask(item: string): boolean;
     setCollapsed(section: string, collapsed: boolean): boolean;
@@ -106,6 +111,10 @@ const svg = (paths: string, attributes = "") =>
 const icons = {
   bell: svg('<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>'),
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  bellOff: svg(
+    '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/><path d="M8.67 3.21A6 6 0 0 1 18 8c0 2.45.42 4 .98 5.13"/><path d="m2 2 20 20"/>',
+    ' data-icon="bell-off"',
+  ),
   chevron: svg('<path d="m6 9 6 6 6-6"/>', ' data-icon="chevron"'),
 };
 
@@ -217,7 +226,7 @@ function buildSection(section: ReminderSection, instance: Instance) {
 
 /** Builds the button and the drawer once, then keeps the count, the sections and the messages in line with the state. */
 function render(el: HTMLElement, instance: Instance) {
-  const memory = remember(el, () => ({ message: "", footer: "" }));
+  const memory = remember(el, () => ({ message: "", notice: "", footer: "" }));
 
   if (!el.querySelector(":scope > ui-drawer")) {
     const drawer = make("ui-drawer") as Drawer;
@@ -237,6 +246,10 @@ function render(el: HTMLElement, instance: Instance) {
     close.append(closeButton);
     header.append(make("ui-drawer-title"), withTooltip(close));
 
+    const notice = make("ai-reminders-notice");
+    notice.insertAdjacentHTML("beforeend", icons.bellOff);
+    notice.append(make("ai-reminders-notice-text"), make("ai-reminders-notice-action"));
+
     const body = make("ai-reminders-body");
     const message = make("ai-reminders-message");
     message.append(make("ai-reminders-message-heading"), make("ai-reminders-message-text"), make("ai-reminders-message-actions"));
@@ -244,7 +257,7 @@ function render(el: HTMLElement, instance: Instance) {
 
     const footer = make("ai-reminders-footer");
     footer.append(document.createElement("a"));
-    content.append(make("ai-reminders-grip"), header, body, footer);
+    content.append(make("ai-reminders-grip"), header, notice, body, footer);
     drawer.append(trigger, make("ui-drawer-backdrop", { hidden: "" }), content);
 
     drawer.addEventListener("openchange", (event) => {
@@ -262,7 +275,7 @@ function render(el: HTMLElement, instance: Instance) {
 
   const sync = () => {
     const state = instance.get();
-    const { sections, needsYou, setup, empty, footer, askable, collapsed, strings: s } = state;
+    const { sections, needsYou, setup, empty, notice, footer, askable, collapsed, strings: s } = state;
 
     setText(part("ai-reminders-button-label"), s.label);
     setText(part("ai-reminders-count"), needsYou > 99 ? "99+" : String(needsYou));
@@ -284,6 +297,15 @@ function render(el: HTMLElement, instance: Instance) {
       heading.hidden = !shownMessage.heading;
       setText(part("ai-reminders-message-text"), shownMessage.text ?? "");
       part("ai-reminders-message-actions").replaceChildren(...actionButtons(shownMessage.actions ?? [], (action, source) => instance.api.act(null, action, { source })));
+    }
+
+    const noticeKey = JSON.stringify(notice);
+    if (noticeKey !== memory.notice) {
+      memory.notice = noticeKey;
+      setText(part("ai-reminders-notice-text"), notice?.text ?? "");
+      // Never solid: it sits above the cards and shouldn't outweigh their main buttons.
+      const action = notice?.action ? { ...notice.action, primary: false } : null;
+      part("ai-reminders-notice-action").replaceChildren(...actionButtons(action ? [action] : [], (value, source) => instance.api.act(null, value, { source })));
     }
 
     // Sections and items are kept by id, so an update changes them in place and focus stays where it was.
@@ -383,6 +405,9 @@ const parts = createParts(reminders, {
   count: { tag: "ai-reminders-count", display: "block" },
   grip: { tag: "ai-reminders-grip", display: "block" },
   header: { tag: "ai-reminders-header", display: "block" },
+  notice: { tag: "ai-reminders-notice", display: "block" },
+  "notice-text": { tag: "ai-reminders-notice-text", display: "block" },
+  "notice-action": { tag: "ai-reminders-notice-action", display: "block" },
   body: { tag: "ai-reminders-body", display: "block" },
   status: { tag: "ai-reminders-status", display: "block" },
   message: { tag: "ai-reminders-message", display: "block" },

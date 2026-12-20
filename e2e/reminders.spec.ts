@@ -58,6 +58,29 @@ test.describe("on a wide screen", () => {
     expect(contrastRatio(colours.heading, colours.panel), "section heading").toBeGreaterThanOrEqual(4.5);
     expect(contrastRatio(colours.ask, colours.panel), "Ask about this").toBeGreaterThanOrEqual(4.5);
   });
+
+  test("the notice stays above the scrolling sections, is readable, and Turn on fires with no item @theme", async ({ page }) => {
+    const section = page.locator("#reminders");
+    await section.getByRole("button", { name: /^Reminders/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Reminders" });
+    const notice = dialog.locator("[data-slot='reminders-notice']");
+    await expect(notice).toBeVisible();
+    await expect(notice.getByRole("status")).toHaveText("Reminders won't reach this device.");
+    const colours = await notice.evaluate((element) => ({
+      text: getComputedStyle(element).color,
+      background: getComputedStyle(element).backgroundColor,
+    }));
+    expect(contrastRatio(colours.text, colours.background), "notice text").toBeGreaterThanOrEqual(4.5);
+
+    // Scrolling the sections leaves it where it was.
+    const before = (await notice.boundingBox())!.y;
+    await dialog.locator("[data-slot='reminders-body']").evaluate((body) => body.scrollTo(0, body.scrollHeight));
+    expect((await notice.boundingBox())!.y).toBe(before);
+
+    await notice.getByRole("button", { name: "Turn on" }).click();
+    await expect(section.locator(".event-log")).toHaveText(/^reminderaction .*"value":\{"item":null,"action":"turn-on"\}/);
+    await expect(notice).toBeHidden();
+  });
 });
 
 test.describe("on a phone", () => {

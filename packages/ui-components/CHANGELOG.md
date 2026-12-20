@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `<ai-reminders>` can show a notice at the top of its panel, above the sections, like "Reminders won't reach this device." with a **Turn on** button ([#154](https://github.com/samyakbhuta/ui-components/issues/154)). Set `notice` to `{ text, tone?, action? }`: `warning` (the default) tints it and shows a bell with a line through it, `neutral` is plain. Its button fires `reminderaction` with `item: null`, and `api.act(null, value)` presses it. It sits in its own row between the title and the scrolling body, so it stays in view, and its text is a polite status line. New slot parts `<ai-reminders-notice>` (with `data-tone`), `<ai-reminders-notice-text>` and `<ai-reminders-notice-action>`, and custom properties `--ai-reminders-warning` and `--ai-reminders-notice-background`.
 - A waiting `<ai-question>`'s accent edge is the same 2px on every side ([#150](https://github.com/samyakbhuta/ui-components/issues/150)). Its second pixel was a `box-shadow` outside the card, so where the card sat flush against a scrolling transcript's edge, the left side was clipped to 1px. That pixel is now an inset ring inside the 1px border, so the card's size and content don't move.
 
 ## 0.1.0-beta.8 (2026-12-18)

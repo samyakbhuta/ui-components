@@ -203,7 +203,7 @@ test("loading says Checking… until there's something to show, then keeps the i
   expect(within(dialog).getByRole("status").textContent).toBe("Checking…");
   panel.sections = sections();
   await settle();
-  expect(within(dialog).getByRole("status", { hidden: true }).hasAttribute("hidden")).toBe(true);
+  expect(panel.querySelector("ai-reminders-status")!.hasAttribute("hidden")).toBe(true);
   expect(panel.querySelector("ai-reminders-body")!.getAttribute("aria-busy")).toBe("true");
   panel.loading = false;
   await settle();
@@ -227,6 +227,42 @@ test("the empty and setup messages show in place of the sections, and their butt
   const user = userEvent.setup();
   await user.click(within(dialog).getByRole("button", { name: "Set up" }));
   expect(events.at(-1)).toMatchObject({ type: "reminderaction", value: { item: null, action: "setup" } });
+});
+
+test("the notice shows above the sections, keeps them, and its button fires with no item", async () => {
+  const { panel, events, page } = await open2();
+  const dialog = page.getByRole("dialog", { name: "Reminders" });
+  const notice = panel.querySelector<HTMLElement>("ai-reminders-notice")!;
+  expect(notice.hidden).toBe(true);
+
+  panel.notice = { text: "Reminders won't reach this device.", action: { value: "turn-on", label: "Turn on", primary: true } };
+  await settle();
+  expect(notice.hidden).toBe(false);
+  expect(notice.dataset.slot).toBe("reminders-notice");
+  expect(notice.dataset.tone).toBe("warning");
+  // Its own row, outside the scrolling body.
+  expect(notice.nextElementSibling!.localName).toBe("ai-reminders-body");
+  const status = notice.querySelector("ai-reminders-notice-text")!;
+  expect(status.getAttribute("role")).toBe("status");
+  expect(status.textContent).toBe("Reminders won't reach this device.");
+  expect(panel.querySelector("ai-reminders-section")!.hasAttribute("hidden")).toBe(false);
+  // Never solid, even when asked.
+  expect(notice.querySelector("ui-button")!.hasAttribute("data-primary")).toBe(false);
+
+  const user = userEvent.setup();
+  await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+  expect(events.at(-1)).toMatchObject({ type: "reminderaction", value: { item: null, action: "turn-on" } });
+  expect(panel.api.act(null, "turn-on")).toBe(true);
+
+  panel.notice = { text: "Synced a minute ago.", tone: "neutral" };
+  await settle();
+  expect(notice.dataset.tone).toBe("neutral");
+  expect(notice.querySelector("ai-reminders-notice-action")!.hasAttribute("hidden")).toBe(true);
+  expect(panel.api.act(null, "turn-on")).toBe(false);
+
+  panel.notice = null;
+  await settle();
+  expect(notice.hidden).toBe(true);
 });
 
 test("the footer is a link, keeps only safe addresses and says when it opens a new tab", async () => {

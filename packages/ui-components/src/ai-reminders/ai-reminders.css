@@ -11,6 +11,7 @@
     --_ai-reminders-accent: var(--ai-reminders-accent, var(--ui-primary, CanvasText));
     --_ai-reminders-accent-text: var(--ai-reminders-accent-text, var(--ui-primary-foreground, Canvas));
     /* The count bubble: the page colour on this is 4.5:1 or more in light and dark. */
+    --_ai-reminders-warning: var(--ai-reminders-warning, var(--ui-warning, light-dark(#8a5300, #f0b35a)));
     --_ai-reminders-count: var(--ai-reminders-count, var(--ui-warning, light-dark(#8a5300, #f0b35a)));
     --_ai-reminders-count-text: var(--ai-reminders-count-text, var(--ui-background, Canvas));
     --_ai-reminders-backdrop: var(--ai-reminders-backdrop, var(--ui-overlay, rgb(0 0 0 / 0.3)));
@@ -143,6 +144,44 @@
     height: 1.125rem;
   }
 
+  /* Its own row above the scrolling body, so it stays in view. */
+  ai-reminders [data-slot="reminders-notice"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 1rem 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    border-radius: var(--ui-radius, 0.5rem);
+    background: var(--_ai-reminders-hover);
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  ai-reminders [data-slot="reminders-notice"][data-tone="warning"] {
+    background: var(--ai-reminders-notice-background, color-mix(in srgb, var(--_ai-reminders-warning) 12%, var(--_ai-reminders-background)));
+  }
+
+  ai-reminders [data-slot="reminders-notice"] [data-icon="bell-off"] {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--_ai-reminders-warning);
+  }
+
+  ai-reminders [data-slot="reminders-notice"][data-tone="neutral"] [data-icon="bell-off"] {
+    display: none;
+  }
+
+  ai-reminders [data-slot="reminders-notice-text"] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  ai-reminders [data-slot="reminders-notice-action"] {
+    flex: none;
+  }
+
   /* The scrolling part: a drag scrolls it before it moves the sheet. */
   ai-reminders [data-slot="reminders-body"] {
     flex: 1;
@@ -273,7 +312,7 @@
     color: var(--ui-foreground, CanvasText);
   }
 
-  ai-reminders [data-slot="reminders-message-actions"] button {
+  ai-reminders :is([data-slot="reminders-message-actions"], [data-slot="reminders-notice-action"]) button {
     display: inline-flex;
     align-items: center;
     min-height: 2.25rem;
@@ -347,7 +386,8 @@
       border: 1px solid CanvasText;
     }
 
-    ai-reminders [data-slot="drawer-content"] {
+    ai-reminders [data-slot="drawer-content"],
+    ai-reminders [data-slot="reminders-notice"] {
       border: 1px solid CanvasText;
     }
   }
