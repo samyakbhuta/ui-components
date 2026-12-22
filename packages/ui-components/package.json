@@ -108,6 +108,10 @@
       "types": "./dist/uc-data-table.d.ts",
       "default": "./dist/uc-data-table.js"
     },
+    "./uc-settings": {
+      "types": "./dist/uc-settings.d.ts",
+      "default": "./dist/uc-settings.js"
+    },
     "./uc-form": {
       "types": "./dist/uc-form.d.ts",
       "default": "./dist/uc-form.js"

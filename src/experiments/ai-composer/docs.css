@@ -305,9 +305,9 @@ kbd {
   background: none;
 }
 
-/* ui-sdk Switch */
+/* ui-sdk Switch, in the playground: components style their own. */
 
-[data-slot="switch"] {
+.playground [data-slot="switch"] {
   position: relative;
   display: inline-flex;
   flex: none;
@@ -320,16 +320,16 @@ kbd {
   cursor: default;
 }
 
-[data-slot="switch"][data-checked] {
+.playground [data-slot="switch"][data-checked] {
   background: CanvasText;
 }
 
-[data-slot="switch"]:focus-visible {
+.playground [data-slot="switch"]:focus-visible {
   outline: auto;
   outline-offset: 2px;
 }
 
-[data-slot="switch-thumb"] {
+.playground [data-slot="switch-thumb"] {
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
@@ -337,16 +337,16 @@ kbd {
   transition: translate 150ms;
 }
 
-[data-slot="switch-thumb"][data-checked] {
+.playground [data-slot="switch-thumb"][data-checked] {
   translate: 1rem 0;
 }
 
-[dir="rtl"] [data-slot="switch-thumb"][data-checked] {
+[dir="rtl"] .playground [data-slot="switch-thumb"][data-checked] {
   translate: -1rem 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="switch-thumb"] {
+  .playground [data-slot="switch-thumb"] {
     transition: none;
   }
 }
@@ -572,4 +572,34 @@ kbd {
 .artifact-demo > ai-chat {
   flex: 2 1 0;
   min-width: min(16rem, 100%);
+}
+
+/* The settings dialog's own content: a meter and its words. */
+.sample-usage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 0.875rem;
+}
+
+.sample-usage ui-meter {
+  display: block;
+  width: 9rem;
+  min-width: 0;
+}
+
+.sample-usage ui-meter-track {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: color-mix(in srgb, CanvasText 14%, transparent);
+}
+
+.sample-usage ui-meter-indicator {
+  display: block;
+  height: 100%;
+  background: var(--ui-primary, CanvasText);
 }

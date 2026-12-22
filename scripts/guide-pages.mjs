@@ -26,6 +26,7 @@ const componentOrder = [
   "ai-chat-list",
   "uc-data-table",
   "uc-form",
+  "uc-settings",
   "market-price",
   "market-sparkline",
   "market-range",

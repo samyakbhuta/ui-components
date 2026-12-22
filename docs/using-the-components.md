@@ -100,6 +100,7 @@ Then use the tags:
 | `@samyakbhuta/ui-components/ai-artifact-list` | `<ai-artifact-list>` |
 | `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
 | `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
+| `@samyakbhuta/ui-components/uc-settings` | `<uc-settings>`, plus `searchSettings()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |
 | `@samyakbhuta/ui-components/highlight` | The syntax highlighter on its own |
 | `@samyakbhuta/ui-components/react`, `/vue`, `/svelte` | Types only: every tag's props and events in JSX or templates. See [Types for JSX and templates](#types-for-jsx-and-templates). |

@@ -27,6 +27,7 @@ const tags = [
   "ai-chat",
   "ai-chat-list",
   "uc-data-table",
+  "uc-settings",
   "uc-form",
   "market-price",
   "market-sparkline",
