@@ -562,3 +562,14 @@ kbd {
     align-items: start;
   }
 }
+
+/* The page panel's example: the chat, and the page beside it once it's open. */
+.artifact-demo {
+  display: flex;
+  height: 34rem;
+}
+
+.artifact-demo > ai-chat {
+  flex: 2 1 0;
+  min-width: min(16rem, 100%);
+}

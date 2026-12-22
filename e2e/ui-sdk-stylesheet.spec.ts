@@ -160,3 +160,19 @@ for (const theme of ["default", "studio", "terminal", "paper"]) {
     expect(rows.filter((row) => row.cut)).toEqual([]);
   });
 }
+
+// ui-sdk's stylesheet centres a dialog with auto margins, which pushed this one off to the side.
+test("with ui-sdk's stylesheet, <ai-artifact>'s Share dialog is centred and its buttons keep their size", async ({ page }) => {
+  const demo = page.locator("#artifact");
+  await demo.locator("ai-chat").getByRole("button", { name: /^Open/ }).click();
+  const share = demo.getByRole("button", { name: "Share…" });
+  expect((await share.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+  await share.click();
+  const dialog = page.getByRole("alertdialog", { name: "Share this page?" });
+  await expect
+    .poll(async () => {
+      const box = (await dialog.boundingBox())!;
+      return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    })
+    .toEqual([500, 450]);
+});

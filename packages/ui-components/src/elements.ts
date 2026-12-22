@@ -39,6 +39,8 @@ import type { AiApprovalElement, ApprovalDecisionDetail, ApprovalEvents, Approva
 import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrings } from "./ai-questions/ai-questions.ts";
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
 import type { AiCardElement, CardAction, CardEvents, CardFact, CardStrings, CardTone } from "./ai-card/ai-card.ts";
+import type { AiArtifactElement, ArtifactEvents, ArtifactPage, ArtifactStrings } from "./ai-artifact/ai-artifact.ts";
+import type { AiArtifactListElement, ArtifactListEvents, ArtifactListPage, ArtifactListStrings } from "./ai-artifact-list/ai-artifact-list.ts";
 import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderNotice, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
 import type { AiAppearanceElement, Appearance, AppearanceEvents, AppearanceStrings, AppearanceTheme, AppearanceValue } from "./ai-appearance/ai-appearance.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
@@ -332,6 +334,27 @@ export interface AiRemindersProps {
   debug?: boolean;
 }
 
+export interface AiArtifactProps {
+  page?: ArtifactPage | null;
+  loading?: boolean;
+  error?: string;
+  /** A CSS length in `px`, `rem` or `em`. */
+  coverBelow?: string;
+  strings?: Partial<ArtifactStrings>;
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface AiArtifactListProps {
+  pages?: ArtifactListPage[];
+  selected?: string | null;
+  strings?: Partial<ArtifactListStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 export interface AiNoticeProps {
   heading?: string;
   tone?: NoticeTone;
@@ -537,6 +560,8 @@ export interface CustomElements {
   "ai-card": { element: AiCardElement; props: AiCardProps; events: CardEvents };
   "ai-card-list": { element: AiCardListElement; props: AiCardListProps; events: CardListEvents };
   "ai-reminders": { element: AiRemindersElement; props: AiRemindersProps; events: RemindersEvents };
+  "ai-artifact": { element: AiArtifactElement; props: AiArtifactProps; events: ArtifactEvents };
+  "ai-artifact-list": { element: AiArtifactListElement; props: AiArtifactListProps; events: ArtifactListEvents };
   "ai-appearance": { element: AiAppearanceElement; props: AiAppearanceProps; events: AppearanceEvents };
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };

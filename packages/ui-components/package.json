@@ -84,6 +84,14 @@
       "types": "./dist/ai-reminders.d.ts",
       "default": "./dist/ai-reminders.js"
     },
+    "./ai-artifact": {
+      "types": "./dist/ai-artifact.d.ts",
+      "default": "./dist/ai-artifact.js"
+    },
+    "./ai-artifact-list": {
+      "types": "./dist/ai-artifact-list.d.ts",
+      "default": "./dist/ai-artifact-list.js"
+    },
     "./ai-appearance": {
       "types": "./dist/ai-appearance.d.ts",
       "default": "./dist/ai-appearance.js"

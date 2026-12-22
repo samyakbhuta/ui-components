@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New `<ai-artifact>`: a page the AI made, like a resume or a calculator, in a panel beside the chat ([#159](https://github.com/samyakbhuta/ui-components/issues/159)). In a window up to `72rem` wide (`cover-below`) it covers everything instead, with **Back to chat** first, and the browser's or phone's Back closes it. It has Share, Copy link, Stop sharing, Open full page and a menu of versions, with **Use this version** on an earlier one. Sharing asks first. The panel fetches nothing: it takes a `page`, and fires `pageshare`, `pageunshare`, `pagerestore`, `pageversion` and `pageretry`, each with `waitUntil()` for your app's work, so a button waits and the panel says it worked or why not. The page runs in a frame whose sandbox can't be changed and never has `allow-same-origin`. HTML given as `html` also gets a policy that keeps it from loading anything from another site.
+- New `<ai-artifact-list>`: those pages by title, for a sidebar under `<ai-chat-list>`. It's hidden while there are none, and fires `pageselect`.
+- The themes set their font and colours on both.
+
 ## 0.1.0-beta.9 (2026-12-20)
 
 - A chat with warning or failed status cards no longer makes the whole page scroll ([#155](https://github.com/samyakbhuta/ui-components/issues/155)). The screen-reader-only tone word ("Failed", "Needs attention") in `<ai-card>` and in each `<ai-card-list>` row is placed absolutely, and nothing around it was positioned, so it was placed against the page, outside the transcript's scrolling box, and stretched the page below the app. `<ai-card>`, `<ai-message>`, `<ai-composer>` and each `<ai-card-list>` row now have `position: relative`, so their screen-reader-only text stays inside them. Nothing looks different. The unused `announcement` rules left in `<ai-approval>` and `<ai-chat-list>` are gone.

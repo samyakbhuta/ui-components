@@ -1,0 +1,373 @@
+/*
+ * <ai-artifact> styles, in the `ai-artifact` layer so unlayered page rules win.
+ */
+@layer ai-artifact {
+  ai-artifact {
+    --_ai-artifact-background: var(--ai-artifact-background, var(--ui-background, Canvas));
+    --_ai-artifact-border: var(--ai-artifact-border, var(--ui-border, color-mix(in srgb, CanvasText 18%, Canvas)));
+    --_ai-artifact-muted: var(--ai-artifact-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-artifact-hover: var(--ai-artifact-hover, var(--ui-muted, color-mix(in srgb, CanvasText 6%, Canvas)));
+    --_ai-artifact-accent: var(--ai-artifact-accent, var(--ui-primary, CanvasText));
+    --_ai-artifact-accent-text: var(--ai-artifact-accent-text, var(--ui-primary-foreground, Canvas));
+    --_ai-artifact-error: var(--ai-artifact-error, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
+    --_ai-artifact-backdrop: var(--ai-artifact-backdrop, var(--ui-overlay, rgb(0 0 0 / 0.3)));
+
+    /* Beside a chat with `flex: 2 1 0`, it takes three parts of five. */
+    display: flex;
+    flex: 3 1 0;
+    flex-direction: column;
+    gap: 0.625rem;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.75rem 1rem 1rem;
+    border-inline-start: 1px solid var(--_ai-artifact-border);
+    background: var(--_ai-artifact-background);
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
+  ai-artifact[data-covers] {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    padding: calc(0.5rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+    border: 0;
+  }
+
+  ai-artifact [data-slot="artifact-header"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  ai-artifact [data-slot="artifact-title"] {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ai-artifact :is([data-slot="artifact-back"], [data-slot="artifact-close"]) {
+    flex: none;
+  }
+
+  ai-artifact :is([data-slot="artifact-back"], [data-slot="artifact-close"]) button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: auto;
+    min-height: 2.25rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--ui-radius, 0.5rem);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  ai-artifact [data-slot="artifact-back"] button {
+    padding-inline: 0.25rem 0.625rem;
+  }
+
+  ai-artifact [data-slot="artifact-close"] button {
+    width: 2.25rem;
+    padding: 0;
+    color: var(--_ai-artifact-muted);
+  }
+
+  ai-artifact :is([data-slot="artifact-back"], [data-slot="artifact-close"]) button:hover {
+    background: var(--_ai-artifact-hover);
+    color: var(--ui-foreground, CanvasText);
+  }
+
+  ai-artifact :is([data-slot="artifact-back"], [data-slot="artifact-close"]) svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  ai-artifact [data-icon="back"]:dir(rtl) {
+    scale: -1 1;
+  }
+
+  ai-artifact [data-slot="artifact-tools"] {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  ai-artifact :is([data-slot="artifact-tools"], [data-slot="artifact-earlier"], [data-slot="artifact-problem"], [data-slot="artifact-share-actions"]) :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    height: auto;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--_ai-artifact-border);
+    border-radius: var(--ui-radius, 0.5rem);
+    background: var(--_ai-artifact-background);
+    color: inherit;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  ai-artifact :is([data-slot="artifact-tools"], [data-slot="artifact-earlier"], [data-slot="artifact-problem"], [data-slot="artifact-share-actions"]) :is(button, a):hover {
+    background: var(--_ai-artifact-hover);
+  }
+
+  ai-artifact :is([data-tool="send"] button, [data-slot="artifact-share-actions"] [action] button),
+  ai-artifact :is([data-tool="send"] button, [data-slot="artifact-share-actions"] [action] button):hover {
+    border-color: var(--_ai-artifact-accent);
+    background: var(--_ai-artifact-accent);
+    color: var(--_ai-artifact-accent-text);
+  }
+
+  ai-artifact button[data-pending] {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  ai-artifact [data-icon="chevron"] {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  ai-artifact [data-slot="artifact-note"] {
+    flex: none;
+    color: var(--_ai-artifact-muted);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+  }
+
+  ai-artifact [data-slot="artifact-said"] {
+    display: inline;
+  }
+
+  ai-artifact :is([data-slot="artifact-earlier"], [data-slot="artifact-problem"]) {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    border-radius: var(--ui-radius, 0.5rem);
+    background: var(--_ai-artifact-hover);
+    font-size: 0.875rem;
+  }
+
+  ai-artifact :is([data-slot="artifact-earlier-text"], [data-slot="artifact-problem-text"]) {
+    flex: 1 1 12rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* With no page to show, what went wrong takes its place. */
+  ai-artifact[data-view="error"] [data-slot="artifact-problem"] {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    background: none;
+  }
+
+  ai-artifact[data-view="error"] [data-slot="artifact-problem-text"] {
+    flex: none;
+    color: var(--_ai-artifact-muted);
+    text-align: center;
+  }
+
+  ai-artifact [data-slot="artifact-opening"] {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    color: var(--_ai-artifact-muted);
+  }
+
+  ai-artifact [data-slot="artifact-frame"] {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* The page brings its own colours; without any, it's black on white, so it's white in dark mode too. */
+  ai-artifact iframe {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--_ai-artifact-border);
+    border-radius: var(--ui-radius, 0.5rem);
+    background: white;
+    color-scheme: light;
+  }
+
+  /* The version menu */
+
+  ai-artifact [data-slot="menu-content"] {
+    box-sizing: border-box;
+    min-width: 11rem;
+    max-height: var(--available-height, 60dvh);
+    margin: 0;
+    overflow-y: auto;
+    padding: 0.25rem;
+    border: 1px solid var(--_ai-artifact-border);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 1.25);
+    background: var(--_ai-artifact-background);
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+    box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 18%, transparent);
+  }
+
+  ai-artifact [data-slot="menu-radio-item"] {
+    padding: 0.375rem 0.625rem;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    cursor: default;
+  }
+
+  ai-artifact [data-slot="menu-radio-item"][data-checked] {
+    font-weight: 600;
+  }
+
+  ai-artifact [data-slot="menu-radio-item"][data-highlighted] {
+    background: color-mix(in srgb, CanvasText 12%, var(--_ai-artifact-background));
+  }
+
+  ai-artifact [data-slot="menu-content"][data-presentation="sheet"] {
+    max-height: 70dvh;
+    border-bottom: 0;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 2) calc(var(--ui-radius, 0.5rem) * 2) 0 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  ai-artifact [data-presentation="sheet"] [data-slot="menu-radio-item"] {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+
+  /* The Share dialog */
+
+  ai-artifact [data-slot="alert-dialog-backdrop"] {
+    position: fixed;
+    inset: 0;
+    background: var(--_ai-artifact-backdrop);
+  }
+
+  ai-artifact [data-slot="alert-dialog-content"] {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* ui-sdk's stylesheet centres it with auto margins, which would move it twice. */
+    margin: 0;
+    box-sizing: border-box;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    translate: -50% -50%;
+    border: 1px solid var(--_ai-artifact-border);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 1.75);
+    background: var(--_ai-artifact-background);
+    color: var(--ui-foreground, CanvasText);
+    box-shadow: 0 16px 48px color-mix(in srgb, CanvasText 25%, transparent);
+  }
+
+  ai-artifact [data-slot="alert-dialog-title"] {
+    display: block;
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  ai-artifact [data-slot="alert-dialog-description"] {
+    display: block;
+    color: var(--_ai-artifact-muted);
+  }
+
+  ai-artifact [data-slot="artifact-share-problem"] {
+    margin-top: 0.75rem;
+    color: var(--_ai-artifact-error);
+    overflow-wrap: anywhere;
+  }
+
+  ai-artifact [data-slot="artifact-share-problem"]:empty {
+    display: none;
+  }
+
+  ai-artifact [data-slot="artifact-share-actions"] {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  ai-artifact :is(button, a, iframe):focus-visible {
+    outline: 2px solid var(--_ai-artifact-accent);
+    outline-offset: 2px;
+  }
+
+  ai-artifact [data-slot="tooltip-content"] {
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    /* Transparent, so it only shows where forced colors replace the background. */
+    border: 1px solid transparent;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: CanvasText;
+    color: Canvas;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    transition: opacity 120ms ease-out;
+  }
+
+  ai-artifact [data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  ai-artifact [data-slot="tooltip-content"][data-instant] {
+    transition: none;
+  }
+
+  /* A finger needs 44px each way. */
+  @media (pointer: coarse) {
+    ai-artifact :is([data-slot="artifact-header"], [data-slot="artifact-tools"], [data-slot="artifact-earlier"], [data-slot="artifact-problem"], [data-slot="artifact-share-actions"]) :is(button, a) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    ai-artifact :is([data-slot="artifact-earlier"], [data-slot="artifact-problem"]) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  /* The element's own display would otherwise beat the hidden attribute. */
+  ai-artifact[hidden],
+  ai-artifact [hidden]:not([hidden="until-found"]) {
+    display: none !important;
+  }
+}
