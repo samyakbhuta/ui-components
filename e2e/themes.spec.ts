@@ -83,7 +83,7 @@ for (const [name, path] of pages) {
     await page.goto(pages.find(([other]) => other !== name)![1]);
     await expect(page.locator("html")).toHaveAttribute("data-site-theme", "terminal");
     await page.getByRole("combobox", { name: "Theme" }).first().click();
-    await page.getByRole("option", { name: "Default" }).click();
+    await page.getByRole("option", { name: "Classic" }).click();
     await expect(page.locator("html")).not.toHaveAttribute("data-site-theme");
   });
 }
