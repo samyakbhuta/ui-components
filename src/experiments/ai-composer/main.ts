@@ -1513,6 +1513,7 @@ async function open(id, { version, focus } = {}) {
   try {
     panel.page = await getPage(id, version)
     // { id, title, version: 2, versions: [{ version: 2, savedAt }, { version: 1, savedAt }], shared: false, link, fullPage, html }
+    // For your app's own page, never one an AI wrote: trustedSrc: "/my-page" in place of html. It gets no sandbox.
   } catch (error) {
     panel.error = error.message // shows Try again
   }

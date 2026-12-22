@@ -1,6 +1,6 @@
 import { bindLayer, createChange, definePrimitive, dispatch, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
 import { createCover } from "./cover.ts";
-import { webAddress } from "./frame.ts";
+import { frameSource } from "./frame.ts";
 
 /** One saved version of a page. */
 export type ArtifactVersion = {
@@ -29,6 +29,12 @@ export type ArtifactPage = {
   src?: string;
   /** The page's HTML. It's kept from loading anything from another site. */
   html?: string;
+  /**
+   * The address of the app's own page, shown in place of `src` or `html` with no sandbox, so it runs as
+   * the app, with the person's sign-in. Only for a page the app's makers wrote, never one an AI wrote: such
+   * a page must sandbox any AI page it holds. An address on another origin is refused.
+   */
+  trustedSrc?: string;
 };
 
 /** Every word `<ai-artifact>` shows or announces. Override any of them through `strings`. */
@@ -181,7 +187,7 @@ export const isEarlier = (page: ArtifactPage | null) => (shownVersion(page) ?? 0
 
 /** What the panel's body shows: the page, why it couldn't be opened, or that it's opening. */
 export const artifactView = ({ page, loading, error }: Pick<State, "page" | "loading" | "error">) =>
-  page && (webAddress(page.src) || typeof page.html === "string") ? "page" : error && !loading ? "error" : "loading";
+  frameSource(page) ? "page" : error && !loading ? "error" : "loading";
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : typeof error === "string" ? error : "");
 

@@ -92,12 +92,30 @@ A page is:
 | --- | --- |
 | `id`, `title` | Which page it is, and its title. |
 | `src` or `html` | The address the frame shows, or the page's HTML. With both, `src` is used. |
+| `trustedSrc` | The address of **your app's own page**, in place of `src`. The frame gets no sandbox. Never for a page an AI wrote; see [Your app's own page](#your-apps-own-page). |
 | `version` | The number of the version showing. |
 | `versions` | Every version, `{ version, savedAt? }`. `savedAt` is milliseconds, an ISO time or a `Date`. |
 | `shared` | `true` when anyone with the link can open it, `false` while it's private. Leave it out where pages can't be shared. |
 | `link` | The link Share and Copy link send. |
 | `fullPage` | The page's own address, for Open full page. Without it there's no such button. |
 | `access` | Who can open it, in place of the panel's own words, like "Shared, but only on this network." |
+
+## Your app's own page
+
+`src` and `html` are always locked down, which is right for a page an AI wrote. If your app has a page of its own to show there, like one that holds the AI's page in a locked frame and passes on what it asks for, give its address as `trustedSrc`:
+
+```ts
+panel.page = { id: "walks", title: "Walk tracker", trustedSrc: "/pages/walks/full" };
+```
+
+That frame has no `sandbox`, so the page runs as your app: it has the person's sign-in, and can read your app's storage and change the page around it.
+
+- **Never give it a page an AI wrote**, even one your own server serves. Use `src` or `html` for those.
+- **Your page must sandbox any AI page it holds**, in an `<iframe sandbox="allow-scripts">` without `allow-same-origin`, and check every message that page sends before acting on it.
+- Only an `http:` or `https:` address on the same origin as your app works. Anything else is refused: it counts as left out, so `src` or `html` is shown if there is one, locked down as always, and otherwise the panel stays on "Opening…".
+- The panel checks the address you give, not where it leads, so don't let that address redirect to another site.
+
+Versions, `access`, Open full page and sharing work the same.
 
 ## Methods
 
@@ -151,7 +169,7 @@ Like ui-sdk's change events, they don't bubble: listen on the element, or on an 
 
 ## Safety
 
-An AI writes the page's code, so the frame's limits are fixed and there's no option to loosen them.
+An AI writes the page's code, so the limits on `src` and `html` are fixed and there's no option to loosen them. Only [your app's own page](#your-apps-own-page), given as `trustedSrc`, goes without them.
 
 - The sandbox is `allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads`. Never `allow-same-origin`: even when your own server serves the page, it can't read your app's storage or use the person's sign-in.
 - With `html`, a Content-Security-Policy goes before everything in the page, so scripts, styles, images and requests can't load from or go to another site. With `src`, your server should send the same policy.
@@ -184,6 +202,6 @@ The CSS sits in the `ai-artifact` cascade layer. Set its custom properties on `a
 
 ## Tests
 
-`ai-artifact.test.ts` covers the frame's sandbox and policy, a new frame for each version, the buttons for a private and a shared page, the dialog, `waitUntil` working and failing, versions, the states, focus, and agent use.
+`ai-artifact.test.ts` covers the frame's sandbox and policy, `trustedSrc` and the addresses it refuses, a new frame for each version, the buttons for a private and a shared page, the dialog, `waitUntil` working and failing, versions, the states, focus, and agent use.
 
-The browser tests in `e2e/artifact.spec.ts` cover the column beside a usable chat, the panel covering it with Back and Escape, the history left as it was, what a page in the frame can't reach, sizes on a phone, and contrast in light and dark.
+The browser tests in `e2e/artifact.spec.ts` cover the column beside a usable chat, the panel covering it with Back and Escape, the history left as it was, what a page in the frame can't reach, the app's own page keeping its sign-in while the page it holds stays locked, sizes on a phone, and contrast in light and dark.
