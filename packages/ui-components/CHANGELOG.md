@@ -5,6 +5,7 @@
 - New `<ai-artifact>`: a page the AI made, like a resume or a calculator, in a panel beside the chat ([#159](https://github.com/samyakbhuta/ui-components/issues/159)). In a window up to `72rem` wide (`cover-below`) it covers everything instead, with **Back to chat** first, and the browser's or phone's Back closes it. It has Share, Copy link, Stop sharing, Open full page and a menu of versions, with **Use this version** on an earlier one. Sharing asks first. The panel fetches nothing: it takes a `page`, and fires `pageshare`, `pageunshare`, `pagerestore`, `pageversion` and `pageretry`, each with `waitUntil()` for your app's work, so a button waits and the panel says it worked or why not. The page runs in a frame whose sandbox can't be changed and never has `allow-same-origin`. HTML given as `html` also gets a policy that keeps it from loading anything from another site.
 - New `<ai-artifact-list>`: those pages by title, for a sidebar under `<ai-chat-list>`. It's hidden while there are none, and fires `pageselect`.
 - The themes set their font and colours on both.
+- The plain look in `<ai-appearance>`, with no theme, is called **Classic** instead of Default ([#161](https://github.com/samyakbhuta/ui-components/issues/161)), since "Default" is wrong in an app that starts on another look. Only the label in `defaultAppearanceThemes` changed: its value is still `default`, so saved choices and `data-ai-theme="default"` styles keep working. An app that renamed it to Classic itself can drop that.
 
 ## 0.1.0-beta.9 (2026-12-20)
 

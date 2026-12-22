@@ -38,7 +38,7 @@ test("shows the looks as radios and the modes as a segmented control, named for 
   const themes = view.getByRole("radiogroup", { name: "Theme" });
   expect(within(themes).getAllByRole("radio").map((radio) => radio.textContent?.trim() || radio.closest("label")?.textContent)).toHaveLength(4);
   expect(view.getByRole("radio", { name: "Paper" })).toBeTruthy();
-  expect(view.getByRole("radio", { name: "Default" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("radio", { name: "Classic" }).getAttribute("aria-checked")).toBe("true");
   const modes = picker.querySelector("ui-segmented-control")!;
   expect(modes.getAttribute("aria-label")).toBe("Light or dark");
   expect([...modes.querySelectorAll("ui-segmented-control-item")].map((item) => item.textContent)).toEqual(["Light", "Dark", "Device"]);
@@ -59,7 +59,7 @@ test("picking a look applies its stylesheet, marks the page and remembers it", a
   expect(localStorage.getItem("test:theme")).toBe("paper");
   expect(JSON.parse(localStorage.getItem("test:css")!).theme).toBe("paper");
 
-  await userEvent.click(view.getByRole("radio", { name: "Default" }));
+  await userEvent.click(view.getByRole("radio", { name: "Classic" }));
   await settle();
   expect(document.getElementById("ai-appearance-theme")).toBeNull();
   expect(localStorage.getItem("test:css")).toBeNull();
@@ -156,13 +156,13 @@ test("each tile is drawn from its theme's own tokens", () => {
   expect(paper.readingFont).toContain("Newsreader");
   const studio = themePreview(defaultAppearanceThemes.find((theme) => theme.value === "studio")!);
   expect(studio.readingFont).toBe(studio.font);
-  expect(themePreview({ value: "default", label: "Default" }).background).toBe("Canvas");
+  expect(themePreview({ value: "default", label: "Classic" }).background).toBe("Canvas");
 });
 
 test("the head script applies a saved choice before the page draws", () => {
   const appearance = createAppearance({
     storageKey: "early",
-    themes: [{ value: "default", label: "Default" }, { value: "brand", label: "Brand", href: "/brand.css" }, ...defaultAppearanceThemes.slice(1), { value: "odd", label: "Odd", href: "/</script>.css" }],
+    themes: [{ value: "default", label: "Classic" }, { value: "brand", label: "Brand", href: "/brand.css" }, ...defaultAppearanceThemes.slice(1), { value: "odd", label: "Odd", href: "/</script>.css" }],
   });
   const script = appearance.script();
   expect(script).not.toContain("</");

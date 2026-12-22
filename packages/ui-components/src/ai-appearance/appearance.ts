@@ -27,7 +27,7 @@ export type AppearancePreview = {
 
 /**
  * One look people can pick. A theme with neither `href` nor `css` puts no stylesheet on the page,
- * like Default, which leaves the app's own look.
+ * like Classic, which leaves the app's own look.
  */
 export type AppearanceTheme = {
   value: string;
@@ -49,9 +49,9 @@ const neutral: AppearancePreview = {
   radius: "0.5rem",
 };
 
-/** The looks the package ships: Default (no theme), Studio, Terminal and Paper. */
+/** The looks the package ships: Classic (no theme), Studio, Terminal and Paper. */
 export const defaultAppearanceThemes: readonly AppearanceTheme[] = [
-  { value: "default", label: "Default" },
+  { value: "default", label: "Classic" },
   { value: "studio", label: "Studio", css: studio },
   { value: "terminal", label: "Terminal", css: terminal },
   { value: "paper", label: "Paper", css: paper },

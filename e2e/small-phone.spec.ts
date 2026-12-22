@@ -75,7 +75,7 @@ test("the appearance picker's looks keep their names on one line", async ({ page
   await expect(names).toHaveCount(4);
   const heights = await names.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
   for (const height of heights) expect(height).toBeLessThan(24);
-  // Two columns: Default and Studio share a row, Terminal starts the next.
+  // Two columns: Classic and Studio share a row, Terminal starts the next.
   const top = async (name: string) => (await picker.locator(`[data-slot="appearance-theme"][data-value="${name}"]`).boundingBox())!.y;
   expect(Math.abs((await top("default")) - (await top("studio")))).toBeLessThan(1);
   expect(await top("terminal")).toBeGreaterThan(await top("studio"));
