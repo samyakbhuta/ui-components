@@ -33,6 +33,9 @@ import "@samyakbhuta/ui-components/uc-data-table";
 import type { DataColumn, UcDataTableElement } from "@samyakbhuta/ui-components/uc-data-table";
 import "@samyakbhuta/ui-components/uc-form";
 import type { FormField, UcFormElement } from "@samyakbhuta/ui-components/uc-form";
+import "@samyakbhuta/ui-components/uc-settings";
+import type { SettingSection } from "@samyakbhuta/ui-components/uc-settings";
+import "@ui-sdk/web/meter";
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
@@ -139,6 +142,9 @@ function logEvents(root: HTMLElement) {
     "pageversion",
     "pageretry",
     "pageselect",
+    "settingchange",
+    "settingaction",
+    "sectionchange",
     "appearancechange",
     "collapsedchange",
     "messagequote",
@@ -189,6 +195,78 @@ function resetDemo(root: HTMLElement, settled: string, events: string[], reset: 
     next?.focus();
   });
   sync();
+}
+
+/** An app's settings, for the settings dialog's demo. */
+function settingSections(picker: HTMLElement): SettingSection[] {
+  const usage = document.createElement("div");
+  usage.innerHTML = `<ui-meter value="42" aria-label="Weekly limit used"><ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track></ui-meter><span>42% used</span>`;
+  usage.className = "sample-usage";
+  return [
+    {
+      id: "general",
+      label: "General",
+      icon: "general",
+      items: [
+        { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale", "translation"] },
+        { id: "start", label: "When the app opens", type: "select", options: [{ value: "new", label: "Start a new chat" }, { value: "last", label: "Open the last chat" }], keywords: ["startup", "launch"] },
+        { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line.", keywords: ["keyboard", "return"] },
+      ],
+    },
+    {
+      id: "usage",
+      label: "Usage",
+      icon: "usage",
+      items: [{ id: "limit", label: "Weekly limit", description: "Resets Friday at 1:30 AM.", keywords: ["quota"], content: usage }],
+    },
+    {
+      id: "appearance",
+      label: "Appearance",
+      icon: "appearance",
+      separated: true,
+      items: [{ id: "theme", label: "Theme", keywords: ["dark mode", "light mode", "colour", "color", "look"], content: picker, layout: "bare" }],
+    },
+    {
+      id: "notifications",
+      label: "Notifications",
+      icon: "notifications",
+      items: [
+        { id: "reminders", label: "Reminders", type: "switch", description: "When something you asked for is due.", group: "On this device" },
+        { id: "sound", label: "Play a sound", type: "switch", group: "On this device", keywords: ["mute", "volume"] },
+        { id: "digest", label: "Summary of your chats", type: "select", options: [{ value: "off", label: "Never" }, { value: "daily", label: "Every day" }, { value: "weekly", label: "Every week" }], group: "Email", keywords: ["digest", "newsletter"] },
+      ],
+    },
+    {
+      id: "model",
+      label: "Model",
+      icon: "model",
+      items: [
+        { id: "model", label: "Model for new chats", type: "select", options: [{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: "Deep" }], keywords: ["AI", "default"] },
+        { id: "thinking", label: "Show thinking", type: "switch", description: "The steps behind a reply, folded above it.", keywords: ["reasoning"] },
+      ],
+    },
+    {
+      id: "privacy",
+      label: "Privacy",
+      icon: "privacy",
+      items: [
+        { id: "history", label: "Save chats on this device", type: "switch", keywords: ["storage"] },
+        { id: "improve", label: "Help improve the app", type: "switch", description: "Sends crash reports, never your chats.", keywords: ["telemetry", "analytics"] },
+        { id: "export", label: "Export your chats", type: "button", action: "Export", keywords: ["download", "backup"] },
+        { id: "delete", label: "Delete all chats", type: "button", action: "Delete…", destructive: true, confirm: "Deletes every saved chat", description: "This can't be undone.", keywords: ["clear", "erase"] },
+      ],
+    },
+    {
+      id: "about",
+      label: "About",
+      icon: "about",
+      separated: true,
+      items: [
+        { id: "version", label: "Version", type: "text" },
+        { id: "source", label: "Source code", type: "link", action: "GitHub", href: "https://github.com/samyakbhuta/ui-components", newTab: true },
+      ],
+    },
+  ];
 }
 
 /** Pages an AI could have made, for the panel's demo. */
@@ -1167,6 +1245,45 @@ picker.addEventListener("appearancechange", (event) => {
     },
   },
   {
+    id: "settings",
+    group: "App settings",
+    title: "<uc-settings>",
+    intro:
+      "An app's settings in a modal dialog, with a sidebar of sections and a search over every setting. Press Settings, then search for \"dark\" or \"sound\": settings are found by their name, description, options and your own keywords, and they work right there in the results. Changes apply at once, with no Save. On a phone it fills the screen and shows one section at a time.",
+    html: `<uc-settings class="sample-settings"></uc-settings>`,
+    script: `settings.sections = [
+  { id: "general", label: "General", icon: "general", items: [
+    { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
+    { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line." },
+  ] },
+  { id: "appearance", label: "Appearance", icon: "appearance", items: [
+    // Your own element, found by its keywords.
+    { id: "theme", label: "Theme", keywords: ["dark mode", "colour"], content: document.createElement("ai-appearance"), layout: "bare" },
+  ] },
+  { id: "privacy", label: "Privacy", icon: "privacy", separated: true, items: [
+    { id: "delete", label: "Delete all chats", type: "button", action: "Delete…", destructive: true, confirm: "Deletes every chat" },
+  ] },
+]
+settings.values = await load() // like { language: "English", enter: true }
+settings.addEventListener("settingchange", (event) => {
+  const { setting, value } = event.detail.value
+  save(setting, value) // already showing; preventDefault() keeps the old value
+})
+settings.addEventListener("settingaction", (event) => {
+  if (event.detail.value === "delete") askThenDelete()
+})
+settings.api.show("privacy") // opens it there, from your own menu or link`,
+    setup: (root) => {
+      const settings = root.querySelector("uc-settings")!;
+      const picker = document.createElement("ai-appearance");
+      picker.appearance = siteAppearance;
+      picker.strings = { heading: "Theme" };
+      settings.sections = settingSections(picker);
+      settings.values = { language: "English", start: "new", enter: true, reminders: true, sound: false, digest: "weekly", model: "balanced", thinking: true, history: true, improve: false, version: "0.1.0" };
+      settings.links = [{ label: "API keys", href: "https://openrouter.ai/settings/keys", newTab: true }];
+    },
+  },
+  {
     id: "chat",
     group: "Whole chats",
     title: "<ai-chat>",
@@ -1730,7 +1847,7 @@ main.innerHTML = `
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code> and <code>&lt;uc-form&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
+    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code>, <code>&lt;uc-form&gt;</code> and <code>&lt;uc-settings&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
   <nav class="docs-nav" aria-label="Examples">
     <details open>

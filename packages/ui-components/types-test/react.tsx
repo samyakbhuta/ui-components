@@ -92,6 +92,15 @@ export const valid = (
       onchaterror={(event) => event.detail.value}
     />
     <ai-chat-list chats={[{ id: "1", title: "Chat" }]} selected="1" onchatselect={(event) => event.detail.value} onchatrename={(event) => event.detail.value.title} />
+    <uc-settings
+      shortcut="mod+,"
+      no-button
+      sections={[{ id: "general", label: "General", icon: "general", items: [{ id: "enter", label: "Send with Enter", type: "switch" }] }]}
+      values={{ enter: true }}
+      onsettingchange={(event) => `${event.detail.value.setting}: ${event.detail.value.value}`}
+      onsettingaction={(event) => event.detail.value.toUpperCase()}
+      onopenchange={(event) => event.detail.reason}
+    />
   </>
 );
 
@@ -125,5 +134,7 @@ export const invalid = (
     <ai-chat model={async function* () { yield { type: "video", url: "x" }; }} />
     {/* @ts-expect-error sources need a title and a url */}
     <ai-sources sources={[{ title: "No address" }]} />
+    {/* @ts-expect-error a setting's type is switch, select, button, link or text */}
+    <uc-settings sections={[{ id: "a", label: "A", items: [{ id: "b", label: "B", type: "slider" }] }]} />
   </>
 );

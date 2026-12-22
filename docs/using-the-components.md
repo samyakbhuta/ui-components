@@ -18,6 +18,9 @@ This guide is for developers who want to use the components from this repo in th
 - `<ai-chat-list>`: the sidebar of saved chats
 - `<ai-artifact>`: a page the AI made, in a panel beside the chat, with sharing and versions
 - `<ai-artifact-list>`: the sidebar of those pages
+- `<uc-data-table>`: rows of data to sort, search, page through and select
+- `<uc-form>`: a form from a list of fields
+- `<uc-settings>`: an app's settings in a dialog, with a search over every one
 
 They're standard Web Components, so they work in a plain HTML page and in React, Vue, Svelte or Angular, with types for React, Vue and Svelte templates. They're packaged as `@samyakbhuta/ui-components`. Each component's full API is in its README, in the package's `docs/` folder and in `packages/ui-components/src/` in this repo. This guide covers getting them into your app.
 
@@ -58,7 +61,7 @@ Without it the components stay light even in dark mode. Use `color-scheme: light
 Importing a component registers its tag and adds its styles to the page. Do it once, in your app's entry:
 
 ```ts
-import "@samyakbhuta/ui-components"; // all fourteen
+import "@samyakbhuta/ui-components"; // every element
 ```
 
 Or import only what you use:
@@ -100,6 +103,7 @@ Then use the tags:
 | `@samyakbhuta/ui-components/ai-artifact-list` | `<ai-artifact-list>` |
 | `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
 | `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
+| `@samyakbhuta/ui-components/uc-settings` | `<uc-settings>`, plus `searchSettings()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |
 | `@samyakbhuta/ui-components/highlight` | The syntax highlighter on its own |
 | `@samyakbhuta/ui-components/react`, `/vue`, `/svelte` | Types only: every tag's props and events in JSX or templates. See [Types for JSX and templates](#types-for-jsx-and-templates). |
@@ -401,7 +405,7 @@ Without a theme, each kind of `--ai-*` property falls back to one token:
 | `-warning` | `--ui-warning` |
 | `--ai-thinking-color`, `--ai-tool-call-color`; their `-highlight` | `--ui-muted-foreground`; `--ui-foreground` |
 
-`<uc-data-table>` and `<uc-form>` follow the same rules with `--uc-*` properties, plus `-selected` and `-mark` (`--ui-accent-soft`), `-control` (`--ui-input`), `--uc-form-border` (`--ui-input`) and `--uc-form-error` (`--ui-destructive`). Each README lists them.
+`<uc-data-table>`, `<uc-form>` and `<uc-settings>` follow the same rules with `--uc-*` properties, plus `-selected` and `-mark` (`--ui-accent-soft`), `-control` (`--ui-input`), `--uc-form-border` (`--ui-input`), `--uc-form-error` and `--uc-settings-destructive` (`--ui-destructive`), and `--uc-settings-control` (`--ui-muted-foreground`). Each README lists them.
 
 ## Words and languages
 

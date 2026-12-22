@@ -16,6 +16,7 @@ export const message: SvelteHTMLElements["ai-message"] = {
   onmessageaction: (event) => event.detail,
 };
 export const sources: SvelteHTMLElements["ai-sources"] = { sources: [{ title: "MDN", url: "https://developer.mozilla.org" }], max: 2 };
+export const settings: SvelteHTMLElements["uc-settings"] = { shortcut: "mod+,", values: { enter: true }, onsettingchange: (event) => event.detail.value.setting };
 
 // @ts-expect-error status takes running, done or error
 export const badToolCall: SvelteHTMLElements["ai-tool-call"] = { status: "finished" };

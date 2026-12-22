@@ -7,6 +7,7 @@
  * Vue and Svelte set a property when the element has one, and an attribute otherwise.
  */
 import type { DataColumn, DataRow, DataSelectable, DataSort, DataTableEvents, DataTableStrings, UcDataTableElement } from "./uc-data-table/uc-data-table.ts";
+import type { SettingLink, SettingSection, SettingsEvents, SettingsStrings, SettingValues, UcSettingsElement } from "./uc-settings/uc-settings.ts";
 import type { FormEvents, FormField, FormStrings, FormValues, UcFormElement } from "./uc-form/uc-form.ts";
 import type { AiChatListElement, ChatListAction, ChatListEvents, ChatListStrings, ChatSummary } from "./ai-chat-list/ai-chat-list.ts";
 import type {
@@ -455,6 +456,21 @@ export interface MarketPriceProps {
   debug?: boolean;
 }
 
+export interface UcSettingsProps {
+  sections?: SettingSection[];
+  /** Every setting's value, by `id`. A new object loads it without `settingchange`. */
+  values?: SettingValues;
+  links?: SettingLink[];
+  noButton?: boolean;
+  /** Keys that open it, like `mod+,`. */
+  shortcut?: string;
+  strings?: Partial<SettingsStrings>;
+  open?: boolean;
+  defaultOpen?: boolean;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 export interface UcFormProps {
   fields?: FormField[];
   /** Controls every field's value: set it again on each `valuechange`. */
@@ -566,6 +582,7 @@ export interface CustomElements {
   "ai-chat": { element: AiChatElement; props: AiChatProps; events: ChatEvents };
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
   "uc-data-table": { element: UcDataTableElement; props: UcDataTableProps; events: DataTableEvents };
+  "uc-settings": { element: UcSettingsElement; props: UcSettingsProps; events: SettingsEvents };
   "uc-form": { element: UcFormElement; props: UcFormProps; events: FormEvents };
   "market-price": { element: MarketPriceElement; props: MarketPriceProps; events: {} };
   "market-sparkline": { element: MarketSparklineElement; props: MarketSparklineProps; events: {} };

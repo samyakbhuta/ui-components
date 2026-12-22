@@ -146,7 +146,7 @@ The CSS sits in the `ai-appearance` cascade layer. The picker takes the page's t
 - `--ai-appearance-columns`: tiles per row (2 with a mouse, 4 on a touch screen, 2 where the picker is narrower than `19.75rem`)
 - `--ai-appearance-ring`: the picked and focused tile's ring (defaults to `--ui-ring`, then `--ui-primary`)
 
-**Parts:** each carries ui-sdk's `data-slot`: `appearance` on the element (with `data-theme` and `data-mode`), and `appearance-heading`, `appearance-themes` (around the `ui-radio-group`), `appearance-theme` (one per tile, with `data-value`), `appearance-preview`, `appearance-sample`, `appearance-bar`, `appearance-name` and `appearance-modes` (around the `ui-segmented-control`). A tile's colours are on its `appearance-theme` as `--_ai-appearance-background`, `-foreground`, `-primary`, `-muted`, `-border`, `-font`, `-reading-font` and `-radius`. Style the picked tile with `[data-slot="appearance-theme"]:has([data-checked])`.
+**Parts:** each carries ui-sdk's `data-slot`: `appearance` on the element (with `data-theme` and `data-mode`), and `appearance-heading`, `appearance-themes` (around the `ui-radio-group`), `appearance-theme` (one per tile, with `data-value`), `appearance-preview`, `appearance-sample`, `appearance-bar`, `appearance-name` and `appearance-modes` (around the `ui-segmented-control`). A tile's colours are on its `appearance-theme` as `--_ai-appearance-background`, `-foreground`, `-primary`, `-muted`, `-border`, `-font`, `-reading-font` and `-radius`. Style the picked tile with `[data-slot="appearance-theme"]:has(ui-radio[data-checked])`.
 
 ## Tests
 
