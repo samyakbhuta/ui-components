@@ -1847,7 +1847,7 @@ main.innerHTML = `
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code> and <code>&lt;uc-form&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
+    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code>, <code>&lt;uc-form&gt;</code> and <code>&lt;uc-settings&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
   <nav class="docs-nav" aria-label="Examples">
     <details open>

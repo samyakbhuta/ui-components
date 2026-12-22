@@ -102,7 +102,7 @@ Add this to your page's CSS so the components follow light and dark mode:
 
 ## Docs
 
-Each component's full API is in this package's `docs/` folder: `ai-composer.md`, `ai-message.md`, `ai-transcript.md`, `ai-thinking.md`, `ai-tool-call.md`, `ai-sources.md`, `ai-suggestions.md`, `ai-question.md`, `ai-questions.md`, `ai-approval.md`, `ai-plan.md`, `ai-notice.md`, `ai-chat.md`, `ai-chat-list.md`, `ai-artifact.md` and `ai-artifact-list.md`.
+Each component's full API is in this package's `docs/` folder, in a file named after its tag, like `ai-chat.md`, `uc-form.md` or `uc-settings.md`.
 
 What changed in each release is in the [changelog](https://github.com/samyakbhuta/ui-components/blob/main/packages/ui-components/CHANGELOG.md).
 

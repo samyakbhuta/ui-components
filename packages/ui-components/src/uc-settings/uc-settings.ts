@@ -277,13 +277,10 @@ function buildItem(item: SettingItem, strings: SettingsStrings, instance: Instan
   return part;
 }
 
-const controls = "button, input, a[href], select, textarea, [tabindex]:not([tabindex='-1'])";
-
 /** Builds the dialog once, then keeps the sidebar, the settings and what the search found in line with the state. */
 function render(el: HTMLElement, instance: Instance) {
   const memory = remember(el, () => ({ nav: "", links: "", sections: "", items: new Map<string, { key: string; part: HTMLElement }>() }));
   const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope ${name}`)!;
-  const visible = (element: HTMLElement) => element.checkVisibility();
 
   if (!el.querySelector(":scope > ui-dialog")) {
     memory.nav = memory.links = memory.sections = "";
@@ -301,14 +298,7 @@ function render(el: HTMLElement, instance: Instance) {
     const search = make("ui-input-group");
     search.innerHTML = `${icons.search}<ui-input><input type="search" autocomplete="off" enterkeyhint="search"></ui-input><ui-input-clear><button type="button">${icons.close}</button></ui-input-clear>`;
     sidebar.append(search, make("uc-settings-nav"), make("uc-settings-links"));
-    search.addEventListener("input", (event) => {
-      if (event.target instanceof HTMLInputElement) instance.api.setSearch(event.target.value);
-    });
-    search.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || event.isComposing || !(event.target instanceof HTMLInputElement) || !instance.api.getSearch().trim()) return;
-      event.preventDefault();
-      [...part("uc-settings-main").querySelectorAll<HTMLElement>(`uc-settings-item :is(${controls})`)].find(visible)?.focus();
-    });
+    search.querySelector("ui-input")!.addEventListener("valuechange", (event) => instance.api.setSearch((event as CustomEvent<{ value: string }>).detail.value));
 
     const main = make("uc-settings-main");
     const back = make("uc-settings-back");
@@ -328,7 +318,7 @@ function render(el: HTMLElement, instance: Instance) {
     dialog.addEventListener("openchange", (event) => {
       const { value, reason, event: cause } = (event as CustomEvent<{ value: boolean; reason: string; event?: Event }>).detail;
       // On a phone, Android's Back leaves the section before it leaves the settings.
-      if (!value && reason === "back" && settingsView(instance.get()) === "section" && visible(part("uc-settings-back"))) {
+      if (!value && reason === "back" && instance.api.covered()) {
         event.preventDefault();
         instance.api.back();
         return;
@@ -373,7 +363,7 @@ function render(el: HTMLElement, instance: Instance) {
     const kept = new Map<string, { key: string; part: HTMLElement }>();
     const built = sections.map((section) => {
       const panel = make("uc-settings-section", { value: section.id });
-      panel.append(make("uc-settings-heading"), make("uc-settings-description"));
+      panel.append(make("uc-settings-heading", { value: section.id }), make("uc-settings-description"));
       let group: { name: string; ids: string[]; part: HTMLElement } | null = null;
       for (const item of section.items) {
         const { label, description: _, keywords: __, group: ___, ...shape } = item;
@@ -497,18 +487,9 @@ function render(el: HTMLElement, instance: Instance) {
     sync();
     const state = instance.get();
     const now = { view: settingsView(state), section: currentSection(state), search: state.search };
-    const before = shown;
+    const same = now.view === shown.view && now.section === shown.section && now.search === shown.search;
     shown = now;
-    if (!state.open || (now.view === before.view && now.section === before.section && now.search === before.search)) return;
-    part("uc-settings-main").scrollTop = 0;
-    // Where one thing shows at a time, what had focus is gone: focus the section's heading, or the section it came back from.
-    queueMicrotask(() => {
-      if (now.view === "section" && visible(part("uc-settings-back")) && !visible(part("uc-settings-nav"))) {
-        el.querySelector<HTMLElement>(":scope uc-settings-section:not([hidden]) > uc-settings-heading")?.focus({ preventScroll: true });
-      } else if (now.view === "list" && before.view === "section") {
-        part("uc-settings-nav-item[data-current] button")?.focus();
-      }
-    });
+    if (state.open && !same) part("uc-settings-main").scrollTop = 0;
   };
 
   sync();

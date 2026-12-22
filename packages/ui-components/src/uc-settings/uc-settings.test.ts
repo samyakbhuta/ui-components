@@ -239,24 +239,89 @@ test("words are text, never HTML, and can be translated", async () => {
   expect(element.querySelector("img, b")).toBeNull();
 });
 
-test("an agent finds a section and changes a setting, and needs a person to delete", async () => {
-  const { element } = await opened();
+test("Enter in the search box goes to the first result, and does nothing without a search", async () => {
+  const { view, user } = await opened();
+  const box = view.getByRole("searchbox");
+  await user.keyboard("{Enter}");
+  expect(document.activeElement).toBe(box);
+  await user.type(box, "hindi{Enter}");
+  expect(document.activeElement).toBe(view.getByRole("combobox", { name: "Language" }));
+});
+
+test("a search set from code shows in the box, and its clear button empties it", async () => {
+  const { view, user, element, shown } = await opened();
+  element.api.setSearch("sound");
+  await settle();
+  expect(view.getByRole<HTMLInputElement>("searchbox").value).toBe("sound");
+  await user.click(view.getByRole("button", { name: "Clear search" }));
+  await settle();
+  expect(element.api.getSearch()).toBe("");
+  expect(shown()).toEqual(["language", "enter"]);
+});
+
+test("Space changes every switch that isn't disabled, and leaves a disabled one", async () => {
+  const { view, user, element } = await opened();
+  view.getByRole("switch", { name: "Send with Enter" }).focus();
+  await user.keyboard(" ");
+  await user.click(view.getByRole("button", { name: "Notifications" }));
+  view.getByRole("switch", { name: "Play a sound" }).focus();
+  await user.keyboard(" ");
+  await settle();
+  expect(element.api.getValues()).toMatchObject({ enter: false, sound: true });
+  await user.click(view.getByRole("switch", { name: "Email summary" }));
+  expect(element.api.setValue("digest", true)).toBe(false);
+  expect(element.api.getValues().digest).toBeUndefined();
+});
+
+test("closing gives focus back to the button, and opening again starts without the last search", async () => {
+  const { view, user, element, shown } = await opened();
+  await user.type(view.getByRole("searchbox"), "sound");
+  await user.click(view.getByRole("button", { name: "Close" }));
+  await settle();
+  expect(document.activeElement).toBe(view.getByRole("button", { name: "Settings" }));
+  await user.keyboard("{Enter}");
+  await settle();
+  expect(element.api.getSearch()).toBe("");
+  expect(shown()).toEqual(["language", "enter"]);
+});
+
+test("an agent does all of it by name, and needs a person to delete", async () => {
+  const { element, events } = await mount();
   let approve = false;
   const agent = createAgent({ allow: (step) => !step.confirm || approve });
-  const change = await agent.act({ steps: [{ ref: "Send with Enter", action: "setChecked", args: [false] }] });
-  expect(change.ok, change.error?.message).toBe(true);
-  expect(element.api.getValues().enter).toBe(false);
+  const listed = () => agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more");
+  const act = async (ref: string, action: string, ...args: unknown[]) => {
+    const done = await agent.act({ steps: [{ ref, action, args }] });
+    await settle();
+    return done;
+  };
+  const works = async (ref: string, action: string, ...args: unknown[]) => {
+    const done = await act(ref, action, ...args);
+    expect(done.ok, `${ref} ${action}: ${done.error?.message}`).toBe(true);
+  };
 
-  element.api.showSection("privacy");
-  await settle();
-  const remove = { steps: [{ ref: "Delete…", action: "press" }] };
-  expect((await agent.act(remove)).ok).toBe(false);
+  for (const entry of listed()) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  await works("Settings", "setOpen", true);
+  expect(element.open).toBe(true);
+  for (const entry of listed()) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+  const labels = listed().map((entry) => entry.label);
+  for (const label of ["Search settings", "General", "Notifications", "Privacy", "Language", "Send with Enter"]) expect(labels).toContain(label);
+
+  await works("Language", "setValue", "Hindi");
+  await works("Send with Enter", "setChecked", false);
+  expect(element.api.getValues()).toMatchObject({ language: "hi", enter: false });
+  expect(events.filter(({ type }) => type === "settingchange").map(({ source }) => source)).toEqual(["agent", "agent"]);
+
+  await works("Search settings", "setValue", "sound");
+  expect(element.api.getSearch()).toBe("sound");
+  await works("Search settings", "clear");
+  await works("Privacy", "press");
+  expect(element.api.getSection()).toBe("privacy");
+  expect((await act("Delete…", "press")).ok).toBe(false);
+  expect(events.some(({ type }) => type === "settingaction")).toBe(false);
   approve = true;
-  const done = await agent.act(remove);
-  expect(done.ok, done.error?.message).toBe(true);
-  for (const entry of agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "more")) {
-    expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-  }
+  await works("Delete…", "press");
+  expect(events.at(-1)).toMatchObject({ type: "settingaction", value: "delete", source: "agent" });
 });
 
 test("the primitive renders on a server", () => {

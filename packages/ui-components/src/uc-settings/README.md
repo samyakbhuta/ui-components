@@ -154,7 +154,7 @@ Like ui-sdk's change events, these don't bubble: listen on the element, or on an
 - How many settings a search found is a status, so screen readers hear it.
 - On a narrow screen, opening a section focuses its heading, and going back focuses the section it came from. Android's Back leaves the section first, then the dialog.
 - On a touch screen each of its own controls takes a tap of at least 44px.
-- An agent opens the dialog, goes to a section or searches, then changes the controls it sees by name.
+- An agent does all of it by name, through ui-sdk's own parts: it opens "Settings", presses a section or fills "Search settings", then changes each control by its label. Its changes fire the same events, with `source: "agent"`. Give every setting a label of its own, and a `confirm` to a button an agent must not press alone.
 
 ## Styling
 
@@ -177,4 +177,4 @@ The CSS sits in the `uc-settings` cascade layer. Each colour falls back to one o
 
 ## Tests
 
-`uc-settings.test.ts` covers opening, sections, changes and refusing them, loading values, the search, buttons and links, your own content, focus through new data, the shortcut, translation, agent use and the primitive on a server. `e2e/settings.spec.ts` covers it in a real browser on the components page: the search from the keyboard, the phone layout and its focus, tap sizes, ui-sdk's stylesheet, and contrast in light and dark in every theme.
+`uc-settings.test.ts` covers opening, sections, changes and refusing them, loading values, the search, buttons and links, your own content, focus through new data and after closing, the keyboard, the shortcut, translation, an agent doing all of it by name and the primitive on a server. `e2e/settings.spec.ts` covers it in a real browser on the components page: the search from the keyboard, the phone layout and its focus, tap sizes, ui-sdk's stylesheet, and contrast in light and dark in every theme.

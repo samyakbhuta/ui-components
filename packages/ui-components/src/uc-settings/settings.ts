@@ -192,6 +192,8 @@ const itemShown = (state: SettingsState, id: string) => {
 
 export const settingsView = (state: SettingsState) => (foundSettings(state) ? "results" : state.detail ? "section" : "list");
 
+const resultControls = ["button", "input", "a[href]", "select", "textarea", "[tabindex]:not([tabindex='-1'])"].map((control) => `[data-slot="settings-item"] ${control}`).join(", ");
+
 export const settings = definePrimitive({
   name: "settings",
   options: {
@@ -248,7 +250,16 @@ export const settings = definePrimitive({
       if (!state.sections.some((section) => section.id === id)) return false;
       if (currentSection(state) !== id && dispatch(context, "onSectionChange", id, how(options, "press"))) return false;
       context.store.set({ section: id, detail: true, search: "" });
+      if (state.open) queueMicrotask(focusSection);
       return true;
+    };
+
+    const visible = (element: HTMLElement | null | undefined) => element?.checkVisibility() === true;
+    /** Whether a section covers the list of them, as on a phone. */
+    const covered = () => settingsView(get()) === "section" && visible(context.element("back")) && !visible(context.element("nav"));
+    // Where one thing shows at a time, what had focus is gone, so focus goes to what replaced it.
+    const focusSection = () => {
+      if (covered()) context.element("heading", currentSection(get()) ?? "")?.focus({ preventScroll: true });
     };
 
     return {
@@ -266,7 +277,19 @@ export const settings = definePrimitive({
       getSection: () => currentSection(get()),
       getSections: () => get().sections.map(({ id, label }) => ({ value: id, label })),
       /** Goes back to the list of sections, where the dialog shows one thing at a time. */
-      back: () => context.store.set({ detail: false }),
+      back() {
+        if (!get().detail) return;
+        context.store.set({ detail: false });
+        queueMicrotask(() => context.element("nav-item", currentSection(get()) ?? "")?.querySelector("button")?.focus());
+      },
+      covered,
+      /** Focuses the first control a search found. Returns false when there's none. */
+      focusResult() {
+        if (!foundSettings(get())) return false;
+        const first = [...(context.element("main")?.querySelectorAll<HTMLElement>(resultControls) ?? [])].find(visible);
+        first?.focus();
+        return first !== undefined;
+      },
       setSearch: (search: string) => context.store.set({ search: String(search ?? "") }),
       getSearch: () => get().search,
       /** Changes a setting and fires `settingchange`, as its control does. Returns false when it was cancelled or there's no such setting. */
@@ -291,7 +314,15 @@ export const settings = definePrimitive({
     root: slot({ attrs: (state) => ({ "data-open": state.open ? "" : undefined }) }),
     // `data-view` is what a phone shows: the list of sections, one of them, or what a search found.
     layout: slot({ attrs: (state) => ({ "data-view": settingsView(state) }) }),
-    sidebar: slot({}),
+    sidebar: slot({
+      on: {
+        keydown: (event, { api }) => {
+          if (event.key !== "Enter" || event.isComposing || !(event.target instanceof HTMLInputElement)) return;
+          event.preventDefault();
+          api.focusResult();
+        },
+      },
+    }),
     nav: slot({ role: "navigation", attrs: (state) => ({ "aria-label": state.strings.sections }) }),
     "nav-item": slot<{ value: string }>({
       props: { value: "key" },
@@ -321,7 +352,7 @@ export const settings = definePrimitive({
         return { hidden: (result ? result.has(part.key) : currentSection(state) === part.key) ? undefined : "" };
       },
     }),
-    heading: slot({ role: "heading", attrs: () => ({ "aria-level": "3", tabindex: "-1" }) }),
+    heading: slot<{ value: string }>({ props: { value: "key" }, role: "heading", attrs: () => ({ "aria-level": "3", tabindex: "-1" }) }),
     description: slot({}),
     group: slot<{ value: string }>({
       props: { value: "key" },
@@ -341,9 +372,6 @@ export const settings = definePrimitive({
       attrs: (state, part) => ({ "aria-label": state.sections.flatMap((section) => section.items).find((item) => item.id === part.key)?.label }),
     }),
   }),
-  // The controls inside are ui-sdk's own, which an agent changes by name once their section shows.
-  agent: {
-    actions: ["setOpen", "showSection", "setSearch"],
-    items: (api) => api.getSections(),
-  },
+  // Everything here is a ui-sdk part an agent finds by name: the dialog, the search, each section's button and each control.
+  agent: { actions: [], shown: () => false },
 });
