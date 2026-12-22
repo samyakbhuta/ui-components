@@ -1,0 +1,70 @@
+/*
+ * <ai-artifact-list> styles, in the `ai-artifact-list` layer so unlayered page rules win.
+ * It sits under <ai-chat-list>, so its rows and heading match that list's.
+ */
+@layer ai-artifact-list {
+  ai-artifact-list {
+    --_ai-artifact-list-muted: var(--ai-artifact-list-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_ai-artifact-list-hover: var(--ai-artifact-list-hover, var(--ui-muted, color-mix(in srgb, CanvasText 8%, Canvas)));
+    --_ai-artifact-list-current: var(--ai-artifact-list-current, color-mix(in srgb, CanvasText 12%, Canvas));
+    font-size: 0.875rem;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-heading"] {
+    margin-bottom: 0.25rem;
+    padding: 0 0.75rem;
+    color: var(--_ai-artifact-list-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* minmax(0, 1fr) lets long titles shorten with an ellipsis instead of widening the list. */
+  ai-artifact-list [data-slot="artifact-list-items"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.125rem;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"] button {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    /* ui-sdk's stylesheet fixes buttons at 32px, which cuts off a title in a theme with a taller line. */
+    height: auto;
+    min-height: 2rem;
+    padding: 0.5rem 0.75rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--ui-radius, 0.5rem);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"] button:hover {
+    background: var(--_ai-artifact-list-hover);
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"][data-current] button {
+    background: var(--_ai-artifact-list-current);
+    font-weight: 600;
+  }
+
+  ai-artifact-list button:focus-visible {
+    outline: auto;
+    outline-offset: -2px;
+  }
+
+  @media (pointer: coarse) {
+    ai-artifact-list [data-slot="artifact-list-item"] button {
+      min-height: 2.75rem;
+    }
+  }
+
+  ai-artifact-list[hidden] {
+    display: none !important;
+  }
+}

@@ -16,6 +16,8 @@ This guide is for developers who want to use the components from this repo in th
 - `<ai-notice>`: something that stops the chat and needs action, like a usage limit, with when it resets and your buttons
 - `<ai-chat>`: a whole chat in one tag, given a model that streams
 - `<ai-chat-list>`: the sidebar of saved chats
+- `<ai-artifact>`: a page the AI made, in a panel beside the chat, with sharing and versions
+- `<ai-artifact-list>`: the sidebar of those pages
 
 They're standard Web Components, so they work in a plain HTML page and in React, Vue, Svelte or Angular, with types for React, Vue and Svelte templates. They're packaged as `@samyakbhuta/ui-components`. Each component's full API is in its README, in the package's `docs/` folder and in `packages/ui-components/src/` in this repo. This guide covers getting them into your app.
 
@@ -79,7 +81,7 @@ Then use the tags:
 
 | Import | Gives you |
 | --- | --- |
-| `@samyakbhuta/ui-components` | All sixteen elements, their classes and types, and `renderMarkdown()` |
+| `@samyakbhuta/ui-components` | Every element, their classes and types, and `renderMarkdown()` |
 | `@samyakbhuta/ui-components/ai-composer` | `<ai-composer>`, plus `defaultModes`, `defaultModels`, `defaultThinkingLevels` and its types |
 | `@samyakbhuta/ui-components/ai-message` | `<ai-message>` and `copyText()` |
 | `@samyakbhuta/ui-components/ai-transcript` | `<ai-transcript>` |
@@ -94,6 +96,8 @@ Then use the tags:
 | `@samyakbhuta/ui-components/ai-notice` | `<ai-notice>` |
 | `@samyakbhuta/ui-components/ai-chat` | `<ai-chat>` and the parts it uses |
 | `@samyakbhuta/ui-components/ai-chat-list` | `<ai-chat-list>` |
+| `@samyakbhuta/ui-components/ai-artifact` | `<ai-artifact>` |
+| `@samyakbhuta/ui-components/ai-artifact-list` | `<ai-artifact-list>` |
 | `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
 | `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |

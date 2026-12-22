@@ -40,7 +40,7 @@
   --market-order-radius: var(--ui-radius);
 }
 
-:where(ai-chat, ai-transcript, ai-composer, ai-message, ai-chat-list) {
+:where(ai-chat, ai-transcript, ai-composer, ai-message, ai-chat-list, ai-artifact, ai-artifact-list) {
   color: var(--ui-foreground);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size);
