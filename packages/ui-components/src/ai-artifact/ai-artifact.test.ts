@@ -102,6 +102,45 @@ test("src wins over html, and only web addresses are used", async () => {
   expect(view.queryByRole("link")).toBeNull();
 });
 
+test("trustedSrc shows the app's own page with no sandbox, in place of src and html", async () => {
+  const { panel, view, text, frame } = await mount({ ...privatePage(), shared: undefined, access: "Only on this network.", fullPage: "/full", trustedSrc: "/pages/walks" });
+  const own = frame()!;
+  expect(own.src).toBe(new URL("/pages/walks", location.href).href);
+  expect(own.hasAttribute("sandbox")).toBe(false);
+  expect(own.hasAttribute("srcdoc")).toBe(false);
+  expect(own.title).toBe("My resume");
+  expect(text("access")).toBe("Only on this network.");
+  expect(view.queryByRole("button", { name: "Share…" })).toBeNull();
+  view.getByRole("link", { name: /^Open full page/ });
+
+  // The same address as src is another frame, locked down again.
+  panel.page = { ...privatePage(), src: own.src };
+  await settle();
+  expect(frame()).not.toBe(own);
+  expect(frame()!.src).toBe(own.src);
+  expect(frame()!.getAttribute("sandbox")).toBe(SANDBOX);
+});
+
+test.each([
+  "https://elsewhere.example/page",
+  "//elsewhere.example/page",
+  "/\\elsewhere.example/page",
+  "javascript:alert(1)",
+  "data:text/html,<p>Hello",
+  `blob:${location.origin}/0f8d`,
+  "about:blank",
+  `http://${location.hostname}:1/page`,
+  " ",
+])("trustedSrc refuses %s, and what's shown instead stays locked", async (trustedSrc) => {
+  const { panel, frame } = await mount({ id: "walks", title: "Walks", trustedSrc });
+  expect(frame()).toBeNull();
+  expect(panel.dataset.view).toBe("loading");
+  panel.page = { ...privatePage(), trustedSrc };
+  await settle();
+  expect(frame()!.getAttribute("srcdoc")).toBe(lockedDown("<h1>Resume</h1>"));
+  expect(frame()!.getAttribute("sandbox")).toBe(SANDBOX);
+});
+
 test("a changed page gets a new frame, the same page keeps its own, and closing takes it away", async () => {
   const { panel, frame } = await mount();
   const first = frame();

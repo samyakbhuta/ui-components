@@ -20,7 +20,7 @@ import {
   type ArtifactVersionReason,
   type ArtifactVersionValue,
 } from "./artifact.ts";
-import { createFrame, webAddress } from "./frame.ts";
+import { createFrame, frameSource, webAddress } from "./frame.ts";
 import styles from "./ai-artifact.css?inline";
 
 export { artifact, defaultArtifactStrings } from "./artifact.ts";
@@ -304,11 +304,11 @@ function render(el: HTMLElement, instance: Instance) {
 
     // Closed, the page is taken away, so it can't go on playing or counting.
     const frame = part("ai-artifact-frame");
-    const src = webAddress(page?.src);
-    const frameKey = open && view === "page" ? JSON.stringify([page!.id, version, src || page!.html, Boolean(src)]) : "";
+    const source = open ? frameSource(page) : null;
+    const frameKey = source ? JSON.stringify([page!.id, version, source]) : "";
     if (frameKey !== memory.frame) {
       memory.frame = frameKey;
-      frame.replaceChildren(...(frameKey ? [createFrame({ src, html: page!.html ?? null })] : []));
+      frame.replaceChildren(...(source ? [createFrame(source)] : []));
     }
     const shownFrame = frame.querySelector("iframe");
     if (shownFrame) shownFrame.title = page!.title || s.untitled;

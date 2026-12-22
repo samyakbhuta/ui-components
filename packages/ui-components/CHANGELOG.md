@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `<ai-artifact>` can show the app's own page without the sandbox ([#165](https://github.com/samyakbhuta/ui-components/issues/165)). Give its address as `trustedSrc` in `page`, in place of `src`, and the page keeps the person's sign-in. It's only for a page the app's makers wrote, never one an AI wrote, and such a page must sandbox any AI page it holds. Only an address on the app's own origin works; any other is refused. `src` and `html` stay as locked as before.
+
 ## 0.1.0-beta.10 (2026-12-22)
 
 - New `<ai-artifact>`: a page the AI made, like a resume or a calculator, in a panel beside the chat ([#159](https://github.com/samyakbhuta/ui-components/issues/159)). In a window up to `72rem` wide (`cover-below`) it covers everything instead, with **Back to chat** first, and the browser's or phone's Back closes it. It has Share, Copy link, Stop sharing, Open full page and a menu of versions, with **Use this version** on an earlier one. Sharing asks first. The panel fetches nothing: it takes a `page`, and fires `pageshare`, `pageunshare`, `pagerestore`, `pageversion` and `pageretry`, each with `waitUntil()` for your app's work, so a button waits and the panel says it worked or why not. The page runs in a frame whose sandbox can't be changed and never has `allow-same-origin`. HTML given as `html` also gets a policy that keeps it from loading anything from another site.

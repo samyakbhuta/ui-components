@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { contrastRatio, expect, test } from "./fixtures";
 
-type Panel = HTMLElement & { page: { id: string; title: string; html: string } };
+type Panel = HTMLElement & { page: { id: string; title: string; html?: string; trustedSrc?: string } };
 
 const demo = (page: Page) => page.locator("#artifact");
 const panel = (page: Page) => demo(page).locator("ai-artifact");
@@ -118,6 +118,32 @@ test.describe("on a wide screen", () => {
     await expect.poll(() => pageErrors.length).toBe(5);
     expect(pageErrors.filter((error) => !error.includes("Content Security Policy"))).toEqual([]);
     pageErrors.length = 0;
+  });
+
+  test("the app's own page keeps the sign-in, and the page it holds stays locked", async ({ page }) => {
+    // The app's page, which says what it can reach, and what the AI's page inside it can.
+    const held = `<script>
+      let storage;
+      try { storage = localStorage.getItem("secret") } catch (error) { storage = error.name }
+      parent.postMessage({ storage, origin }, "*");
+    </script>`;
+    const own = `<!doctype html><p id="own"></p><p id="held"></p>
+      <script>
+        own.textContent = [origin, localStorage.getItem("secret"), document.cookie].join(" ");
+        onmessage = ({ data }) => (document.querySelector("#held").textContent = [data.origin, data.storage].join(" "));
+      </script>
+      <iframe sandbox="allow-scripts" srcdoc="${held.replaceAll('"', "&quot;")}"></iframe>`;
+    await page.route("**/own-page", (route) => route.fulfill({ contentType: "text/html", body: own }));
+    await openFromChat(page).click();
+    await expect(inside(page).getByRole("heading")).toBeVisible();
+    await panel(page).evaluate((element) => {
+      localStorage.setItem("secret", "yes");
+      document.cookie = "signed-in=yes; path=/";
+      (element as Panel).page = { id: "own", title: "Walk tracker", trustedSrc: "/own-page" };
+    });
+    await expect(inside(page).locator("#own")).toHaveText(`${new URL(page.url()).origin} yes signed-in=yes`);
+    await expect(inside(page).locator("#held")).toHaveText("null SecurityError");
+    await expect(panel(page).getByRole("button", { name: "Share…" })).toBeHidden();
   });
 
   test("its words are readable, and the page stays white @theme", async ({ page }) => {

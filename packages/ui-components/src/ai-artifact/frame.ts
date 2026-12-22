@@ -1,6 +1,7 @@
 /**
- * What a page may do. Never add `allow-same-origin`, and never make this an option: an AI writes
- * the page's code, and an app may serve it from its own address, so it could use the person's sign-in.
+ * What a page an AI wrote may do. Never add `allow-same-origin`, and never make this an option: an app
+ * may serve the page from its own address, so it could use the person's sign-in. Only the app's own
+ * page, given as `trustedSrc`, goes without it.
  */
 export const SANDBOX = "allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads";
 
@@ -30,12 +31,32 @@ export function webAddress(address: string | undefined) {
   }
 }
 
+/** The full address of a page on the app's own origin. Anything else gives "". */
+export function ownAddress(address: string | undefined) {
+  const web = webAddress(address);
+  if (!web) return "";
+  const url = new URL(web, globalThis.document?.baseURI ?? "https://localhost/");
+  return url.origin === (globalThis.location?.origin ?? "https://localhost") ? url.href : "";
+}
+
+/** What a frame shows: an address or HTML, and whether it's the app's own page, which gets no sandbox. */
+export type FrameSource = { trusted: boolean; src: string } | { trusted: false; html: string };
+
+/** What to show for a page: `trustedSrc`, then `src`, then `html`. An address that isn't allowed counts as left out. */
+export function frameSource(page: { trustedSrc?: string; src?: string; html?: string } | null): FrameSource | null {
+  const own = ownAddress(page?.trustedSrc);
+  if (own) return { trusted: true, src: own };
+  const src = webAddress(page?.src);
+  if (src) return { trusted: false, src };
+  return typeof page?.html === "string" ? { trusted: false, html: page.html } : null;
+}
+
 /** A new frame for a page. Always a new one: changing a frame's address adds a step to the browser's Back. */
-export function createFrame(page: { src: string; html: string | null }) {
+export function createFrame(source: FrameSource) {
   const frame = document.createElement("iframe");
-  frame.setAttribute("sandbox", SANDBOX);
+  if (!source.trusted) frame.setAttribute("sandbox", SANDBOX);
   frame.setAttribute("referrerpolicy", "no-referrer");
-  if (page.src) frame.src = page.src;
-  else frame.srcdoc = lockedDown(page.html ?? "");
+  if ("src" in source) frame.src = source.src;
+  else frame.srcdoc = lockedDown(source.html);
   return frame;
 }
