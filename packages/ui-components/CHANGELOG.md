@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.11 (2026-12-23)
 
 - `<ai-artifact>` can show the app's own page without the sandbox ([#165](https://github.com/samyakbhuta/ui-components/issues/165)). Give its address as `trustedSrc` in `page`, in place of `src`, and the page keeps the person's sign-in. It's only for a page the app's makers wrote, never one an AI wrote, and such a page must sandbox any AI page it holds. Only an address on the app's own origin works; any other is refused. `src` and `html` stay as locked as before.
 
