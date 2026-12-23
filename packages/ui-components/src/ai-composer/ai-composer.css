@@ -1107,8 +1107,10 @@
       --_ai-composer-max-height: var(--ai-composer-max-height, 5rem);
     }
 
+    /* With attachments on, the box is ui-sdk's drop zone, a column in its stylesheet. */
     ai-composer [data-part="card"] {
       display: flex;
+      flex-direction: row;
       flex-wrap: wrap;
       align-items: flex-end;
       gap: 0.375rem 0.25rem;
