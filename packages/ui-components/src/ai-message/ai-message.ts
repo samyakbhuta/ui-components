@@ -27,6 +27,7 @@ import {
   type MessageFeedback,
   type MessageFeedbackReason,
   type MessageIcons,
+  type MessageInsert,
   type MessageOpenReason,
   type MessageQuote,
   type MessageQuoteOpen,
@@ -47,6 +48,7 @@ export type {
   MessageFeedback,
   MessageFeedbackReason,
   MessageIcons,
+  MessageInsert,
   MessageOpenReason,
   MessageOptions,
   MessageQuote,
@@ -117,6 +119,8 @@ export interface AiMessageElement extends HTMLElement {
   get model(): string | undefined;
   set model(value: string | null | undefined);
   quotes: MessageQuote[] | undefined;
+  /** Elements of yours shown between the words, like a tool call where the model ran it: `{ element, at }`. */
+  inserts: MessageInsert[] | undefined;
   attachments: MessageAttachment[] | undefined;
   strings: Partial<MessageStrings> | undefined;
   icons: Partial<MessageIcons> | undefined;
@@ -268,6 +272,7 @@ type Memory = {
   frame: number;
   shownText: string | null;
   bodyKey: string;
+  inserts: MessageInsert[];
   attachments: { list: MessageAttachment[]; key: string } | null;
   objectUrls: string[];
   images: Image[];
@@ -294,6 +299,7 @@ function render(el: HTMLElement, instance: Instance) {
     frame: 0,
     shownText: null,
     bodyKey: "",
+    inserts: [],
     attachments: null,
     objectUrls: [],
     images: [],
@@ -349,33 +355,67 @@ function render(el: HTMLElement, instance: Instance) {
       state.format === "markdown"
         ? renderMarkdown(text, { copyLabel: s.copyCode, copyName: s.copyCodeName, highlight: state.highlighter })
         : renderPlainText(text);
-    // Quotes go between the words, each where it was written, so they all look alike.
-    if (state.quotes.length) {
-      body.replaceChildren();
-      let position = 0;
-      const placed = state.quotes.map((quote, index) => ({ quote, index })).sort((a, b) => (a.quote.at ?? 0) - (b.quote.at ?? 0));
-      for (const { quote, index } of placed) {
-        const at = Math.min(Math.max(quote.at ?? 0, position), source.length);
-        for (const block of blocksOf(source.slice(position, at).trim())) body.append(block.node);
-        body.append(quoteElement(quote, index, s));
-        position = at;
-      }
-      for (const block of blocksOf(source.slice(position).trim())) body.append(block.node);
-      return;
+
+    // An insert taken out is the app's again.
+    for (const { element } of memory.inserts) {
+      if (state.inserts.some((insert) => insert.element === element)) continue;
+      element.removeAttribute("data-insert");
+      if (element.parentElement === body) element.remove();
     }
-    const blocks = blocksOf(source);
-    const current = [...body.children] as Rendered[];
-    let keep = 0;
-    if (!force) {
-      while (keep < blocks.length && keep < current.length && current[keep].aiSource === blocks[keep].source) keep++;
+    memory.inserts = state.inserts;
+
+    // Quotes and inserts go between the words, each where it was written.
+    const placed = [
+      ...state.quotes.map((quote, index) => ({ at: quote.at ?? 0, source: `quote ${index}`, node: () => quoteElement(quote, index, s) as HTMLElement })),
+      ...state.inserts.map(({ element, at }) => ({ at: at ?? 0, element })),
+    ].sort((a, b) => a.at - b.at);
+    const wanted: ({ source: string; node: () => HTMLElement } | { element: HTMLElement })[] = [];
+    const addWords = (words: string) => {
+      const text = state.quotes.length || (placed.length && state.format === "text") ? words.trim() : words;
+      for (const { source, node } of blocksOf(text)) wanted.push({ source, node: () => node });
+    };
+    let position = 0;
+    for (const item of placed) {
+      const at = Math.min(Math.max(item.at, position), source.length);
+      addWords(source.slice(position, at));
+      wanted.push(item);
+      position = at;
     }
-    for (const stale of current.slice(keep)) stale.remove();
+    addWords(source.slice(position));
+
     const sources = el.querySelector<HTMLElement & { api?: { citation?: (number: number) => HTMLElement | null } }>(":scope > ai-sources");
     const citation = sources?.api?.citation;
-    for (const block of blocks.slice(keep)) {
-      (block.node as Rendered).aiSource = block.source;
-      if (typeof citation === "function") cite(block.node, (number) => citation(number));
-      body.append(block.node);
+    // Blocks that didn't change stay, and an insert never leaves the page, so it keeps its focus and state.
+    let next = body.firstElementChild as Rendered | null;
+    const following = (node: Element) => node.nextElementSibling as Rendered | null;
+    for (const item of wanted) {
+      if ("element" in item) {
+        const { element } = item;
+        element.setAttribute("data-insert", "");
+        const ahead = element.parentElement === body && next && (next === element || next.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (!ahead) {
+          body.insertBefore(element, next);
+          continue;
+        }
+        while (next && next !== element) {
+          const stale: Rendered = next;
+          next = following(stale);
+          stale.remove();
+        }
+        next = following(element);
+      } else if (!force && next && !next.hasAttribute("data-insert") && next.aiSource === item.source) {
+        next = following(next);
+      } else {
+        const node = item.node() as Rendered;
+        node.aiSource = item.source;
+        if (typeof citation === "function" && node.dataset.part !== "quote") cite(node, (number) => citation(number));
+        body.insertBefore(node, next);
+      }
+    }
+    while (next) {
+      const stale: Rendered = next;
+      next = following(stale);
+      stale.remove();
     }
   };
 
@@ -415,6 +455,10 @@ function render(el: HTMLElement, instance: Instance) {
     const s = state.strings;
     return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
   };
+
+  const insertsChanged = (state: State) =>
+    state.inserts.length !== memory.inserts.length ||
+    state.inserts.some(({ element, at }, index) => element !== memory.inserts[index].element || at !== memory.inserts[index].at);
 
   // ---- The error ----
 
@@ -786,6 +830,8 @@ function render(el: HTMLElement, instance: Instance) {
     if (key !== memory.bodyKey) {
       memory.bodyKey = key;
       renderBody(true);
+    } else if (insertsChanged(state)) {
+      renderBody(false);
     } else if (state.text !== memory.shownText) {
       // Streamed text renders at most once a frame; anything else, like a new version, at once.
       const appended = state.streaming && memory.shownText !== null && state.text.startsWith(memory.shownText);
@@ -816,23 +862,23 @@ function render(el: HTMLElement, instance: Instance) {
   };
 
   // Header and footer children added later move into place.
-  const adopt = (records: MutationRecord[]) => {
-    for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (!(node instanceof HTMLElement) || node.parentElement !== el) continue;
-        const first = el.querySelector(":scope > [data-part='attachments']");
-        const meta = el.querySelector(":scope > [data-part='meta']");
-        if (!first || !meta) continue;
-        const before = (other: Node) => Boolean(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-        // Moving a node records another mutation, so only move what is out of place.
-        if (node.slot === "header" && !before(first)) first.before(node);
-        else if (node.slot === "footer" && (before(first) || !before(meta))) meta.before(node);
-      }
+  const adopt = (nodes: Iterable<Node>) => {
+    for (const node of nodes) {
+      if (!(node instanceof HTMLElement) || node.parentElement !== el) continue;
+      const first = el.querySelector(":scope > [data-part='attachments']");
+      const meta = el.querySelector(":scope > [data-part='meta']");
+      if (!first || !meta) continue;
+      const before = (other: Node) => Boolean(node.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+      // Moving a node records another mutation, so only move what is out of place.
+      if (node.slot === "header" && !before(first)) first.before(node);
+      else if (node.slot === "footer" && (before(first) || !before(meta))) meta.before(node);
     }
   };
   memory.observer?.disconnect();
-  memory.observer = new MutationObserver(adopt);
+  memory.observer = new MutationObserver((records) => adopt(records.flatMap((record) => [...record.addedNodes])));
   memory.observer.observe(el, { childList: true });
+  // Any added while an earlier run's observer was being replaced.
+  adopt([...el.children]);
 
   const onCodeCopy = async (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("[data-part='code-copy']");

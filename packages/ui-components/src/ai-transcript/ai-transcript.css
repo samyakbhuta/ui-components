@@ -23,6 +23,8 @@
     padding-inline: max(var(--_ai-transcript-inset), (100% - var(--_ai-transcript-max-width)) / 2);
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* What's scrolled to by its top lands clear of the faded edge below. */
+    scroll-padding-block-start: var(--ai-transcript-fade, 1.5rem);
   }
 
   /* Once there's content above, the top edge fades in over --ai-transcript-fade, so a line scrolled

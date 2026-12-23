@@ -31,6 +31,7 @@ import type {
   MessageEvents,
   MessageFeedback,
   MessageIcons,
+  MessageInsert,
   MessageQuote,
   MessageStrings,
 } from "./ai-message/ai-message.ts";
@@ -139,6 +140,8 @@ export interface AiMessageProps {
   highlighter?: Highlighter | null;
   icons?: Partial<MessageIcons>;
   quotes?: MessageQuote[];
+  /** Elements shown between the words, like a tool call where the model ran it. */
+  inserts?: MessageInsert[];
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;
 }

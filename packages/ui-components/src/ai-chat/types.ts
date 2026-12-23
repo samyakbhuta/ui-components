@@ -154,6 +154,8 @@ export type ChatToolCall = {
   output?: unknown;
   error?: string;
   running?: boolean;
+  /** How many characters of the reply's `text` came before it, so it shows there. Absent or 0: above the words. */
+  at?: number;
 };
 
 /** One message of the conversation, as `messages` holds it: plain data, to save and set again. */
@@ -242,6 +244,10 @@ export type ChatStrings = {
   slowStop: string;
   starters: string;
   followUps: string;
+  /** Over the message box while a message of yours is being edited. */
+  editing: string;
+  /** The button beside `editing` that puts the box back as it was. */
+  editingCancel: string;
   /** The composer's placeholder while a question waits for an answer. */
   answerPlaceholder: string;
   /** The composer's placeholder while an approval waits for a decision. */
@@ -306,6 +312,13 @@ export type ChatRunner = {
   stop(): void;
   /** Asks again for the reply at `index`, or the newest one. Returns false when there's nothing to retry. */
   retry(index?: number, options?: { source?: ChangeSource; model?: string }): boolean;
+  /**
+   * Sends your message at `index` again as `prompt`: it's replaced, everything after it goes, and
+   * the model runs from there. A card waiting for an answer is dropped with the rest. `attachments`
+   * are ones the message keeps, beside the prompt's files. Returns false while a reply comes in, or
+   * when the message isn't yours.
+   */
+  edit(index: number, prompt: ChatPrompt, options?: { source?: ChangeSource; model?: string; attachments?: MessageAttachment[] }): boolean;
   /**
    * Replaces the conversation. With `"replace"` (the default) or `"clear"`, any reply coming in
    * stops; with `"feedback"`, `"unlock"` or `"card"` it carries on, since only a finished message changed.

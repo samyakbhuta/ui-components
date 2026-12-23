@@ -93,7 +93,7 @@ const shown = (options: TranscriptOptions) => ({
   strings: { ...defaultTranscriptStrings, ...options.strings } as TranscriptStrings,
 });
 
-type State = ReturnType<typeof shown> & { following: boolean; atBottom: boolean; atTop: boolean; unseen: boolean; busy: boolean };
+type State = ReturnType<typeof shown> & { following: boolean; atBottom: boolean; atTop: boolean; unseen: boolean; busy: boolean; empty: boolean };
 
 export const transcript = definePrimitive({
   name: "transcript",
@@ -104,20 +104,30 @@ export const transcript = definePrimitive({
     strings: "value",
     onQuote: "callback",
   },
-  state: (options: TranscriptOptions): State => ({ ...shown(options), following: true, atBottom: true, atTop: true, unseen: false, busy: false }),
+  state: (options: TranscriptOptions): State => ({ ...shown(options), following: true, atBottom: true, atTop: true, unseen: false, busy: false, empty: false }),
   sync: (options) => shown(options),
   api: (context) => {
     // ui-sdk's own follow-the-end behavior: it follows new content while the reader is at the
     // bottom, and lets go once they scroll up.
     const stick = createStickToBottom({ threshold: nearBottom });
+    /** Let go from code while empty, so the first message doesn't bring the end into view. */
+    let letGo = false;
     const reflect = () => {
       const { following, atBottom, unseen } = stick.get();
-      context.store.set({ following, atBottom, unseen });
+      // An empty conversation rests at its top, but its first message is still followed.
+      context.store.set({ following: following || (context.store.get().empty && !letGo), atBottom, unseen });
     };
     stick.subscribe(reflect);
 
     const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     let host: HTMLElement | null = null;
+
+    let sizes: ResizeObserver | null = null;
+    let sized: { elements: Element[]; listener?: () => void } = { elements: [] };
+    const observeSizes = () => {
+      sizes?.disconnect();
+      for (const element of sized.elements) sizes?.observe(element);
+    };
 
     return {
       /** Follows the end of the scroller once it's on the page, and prepares the live region. */
@@ -125,6 +135,9 @@ export const transcript = definePrimitive({
         host = el;
         prepareAnnouncements(el.ownerDocument);
         const disconnect = stick.connect(el);
+        // Made after the follower's own observer, so it runs after it, and still before a paint.
+        if (typeof ResizeObserver !== "undefined") sizes = new ResizeObserver(() => sized.listener?.());
+        observeSizes();
         reflect();
         // Whether anything is above the view, for the fade at the top edge. Scrolling fires when the
         // content shrinks under it too, so the scroll event alone keeps this right.
@@ -137,6 +150,8 @@ export const transcript = definePrimitive({
         return () => {
           el.removeEventListener("scroll", edge);
           disconnect();
+          sizes?.disconnect();
+          sizes = null;
           if (host === el) host = null;
         };
       },
@@ -151,11 +166,33 @@ export const transcript = definePrimitive({
         reflect();
       },
       /** Whether it follows new content: true at the bottom, false once scrolled up. */
-      isFollowing: () => stick.get().following,
+      isFollowing: () => context.store.get().following,
       /** Stops following, as scrolling up does. */
       release() {
+        letGo = context.store.get().empty;
         stick.release();
         reflect();
+      },
+      /** Whether there are no messages yet: once the first arrives, it follows from there. */
+      setEmpty(empty: boolean) {
+        if (context.store.get().empty === empty) return;
+        const follow = !empty && !letGo;
+        letGo = false;
+        context.store.set({ empty });
+        if (follow) stick.scrollToBottom();
+        reflect();
+      },
+      /** Rests at a place above the end, like the top of a card too tall to show whole. */
+      restAt(top: number, options: { smooth?: boolean } = {}) {
+        stick.release();
+        if (options.smooth && !reducedMotion()) host?.scrollTo({ top, behavior: "smooth" });
+        else if (host) host.scrollTop = top;
+        reflect();
+      },
+      /** Calls `listener` when any of these changes size, once the follower has scrolled for it. */
+      watchSizes(elements: Element[], listener?: () => void) {
+        sized = { elements, listener };
+        observeSizes();
       },
       setBusy: (busy: boolean) => context.store.set({ busy }),
       /** Reports quoted words. Returns false when a listener cancelled it. */

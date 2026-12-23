@@ -64,6 +64,16 @@ test("it's busy while a message streams, and reads each finished reply out once"
   expect(transcript.hasAttribute("aria-busy")).toBe(false);
   expect(announced()).toBe("Hello there.");
 
+  // Tool calls between the words announce themselves, so they're left out.
+  const steps = document.createElement("ai-message");
+  steps.streaming = true;
+  transcript.append(steps);
+  steps.text = "First.Then.";
+  steps.inserts = [{ element: Object.assign(document.createElement("div"), { textContent: "Ran it" }), at: 6 }];
+  steps.done();
+  await frame();
+  expect(announced()).toBe("First. Then.");
+
   transcript.strings = { reply: (text) => `Reply: ${text}` };
   const second = document.createElement("ai-message");
   second.streaming = true;
@@ -161,7 +171,7 @@ test('announce="none" keeps replies quiet', async () => {
 });
 
 test("it follows new content until scrolled up, and a new message of yours follows again", async () => {
-  const { transcript } = await mount();
+  const { transcript } = await mount("<ai-transcript><ai-message></ai-message></ai-transcript>");
   expect(transcript.api.isFollowing()).toBe(true);
 
   // jsdom has no layout, so give the element sizes to scroll with.
@@ -190,6 +200,30 @@ test("it follows new content until scrolled up, and a new message of yours follo
   expect(transcript.api.isFollowing()).toBe(true);
   expect(top).toBe(700);
   expect((transcript.querySelector("[data-part='jump']") as HTMLElement).hidden).toBe(true);
+});
+
+test("empty, it stays at its top and still follows the first message, unless code let go", async () => {
+  const { transcript } = await mount('<ai-transcript><p slot="empty">Ask me anything</p></ai-transcript>');
+  const at = sized(transcript);
+  at.top = 700;
+  transcript.append(Object.assign(document.createElement("p"), { slot: "empty" }));
+  await settle();
+  expect(at.top).toBe(0);
+  expect(transcript.api.isFollowing()).toBe(true);
+  expect((transcript.querySelector("[data-part='jump']") as HTMLElement).hidden).toBe(true);
+
+  transcript.append(document.createElement("ai-message"));
+  await settle();
+  expect(at.top).toBe(700);
+  expect(transcript.api.isFollowing()).toBe(true);
+
+  const second = await mount();
+  const other = sized(second.transcript);
+  second.transcript.api.release();
+  expect(second.transcript.api.isFollowing()).toBe(false);
+  second.transcript.append(document.createElement("ai-message"));
+  await settle();
+  expect(other.top).toBe(0);
 });
 
 test("it marks when it's scrolled to the top, for the fade at its top edge", async () => {

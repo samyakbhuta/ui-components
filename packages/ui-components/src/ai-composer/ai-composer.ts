@@ -381,6 +381,7 @@ function markup(state: ComposerState, id: string) {
 
   const voice = state.voice !== "off" && (speechOf(state).supported || state.voice !== "hide");
   const card = `
+    <div data-part="header"></div>
     ${
       state.attachments
         ? `<ui-file-input-list data-part="attachments" aria-label="${escape(s.attachments)}">
@@ -504,7 +505,7 @@ function render(el: HTMLElement, instance: Instance) {
   /** Moves a `slot`ted child into its place in the bar or footer. */
   const place = (child: HTMLElement) => {
     const region =
-      child.slot === "start" ? find("[data-part='start']") : child.slot === "end" ? find("[data-part='end']") : child.slot === "footer" ? find("[data-part='footer']") : null;
+      child.slot === "header" ? find("[data-part='header']") : child.slot === "start" ? find("[data-part='start']") : child.slot === "end" ? find("[data-part='end']") : child.slot === "footer" ? find("[data-part='footer']") : null;
     if (!region) return;
     if (child.slot === "footer") find("[data-part='hint']")?.remove();
     if (child.slot === "end") {

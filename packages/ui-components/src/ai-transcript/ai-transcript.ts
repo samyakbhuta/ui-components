@@ -84,6 +84,9 @@ const notQuotable =
 /** Keys a widget in a message uses, like a question's choices, which also mean "scroll up" to the follower. */
 const widgetKeys = ["ArrowUp", "PageUp", "Home"];
 
+/** What the person does in the conversation that makes where it's scrolled theirs. */
+const settling = ["pointerdown", "wheel", "keydown", "focusin"];
+
 const kindOf = (card: Element): WaitingKind =>
   card.localName === "ai-approval" ? "approval" : card.localName === "ai-plan" ? "review" : card.localName === "ai-notice" ? "notice" : "answer";
 
@@ -125,6 +128,12 @@ function render(el: HTMLElement, instance: Instance) {
     pressing: false,
     /** The waiting card the jump button names, if it does. */
     pointsTo: null as HTMLElement | null,
+    /** What must show from its start: the newest waiting card, or the transcript itself while it's empty. */
+    opening: null as HTMLElement | null,
+    /** The person has touched the conversation since, so where it's scrolled is theirs. */
+    settled: false,
+    /** It rests at the top of `opening`, a card too tall to show whole, rather than at the end. */
+    resting: false,
   }));
   const s = () => instance.get().strings;
 
@@ -177,9 +186,69 @@ function render(el: HTMLElement, instance: Instance) {
     return card.getBoundingClientRect().top >= el.getBoundingClientRect().bottom ? card : null;
   };
 
+  /**
+   * Where to scroll to show a card from its top, clear of the faded edge, or null when it already
+   * does with the end of its message in view.
+   */
+  const topOf = (card: HTMLElement, message: HTMLElement): number | null => {
+    const style = getComputedStyle(el);
+    const view = el.getBoundingClientRect().top + el.clientTop - el.scrollTop;
+    const top = card.getBoundingClientRect().top - view - (parseFloat(style.scrollPaddingTop) || 0);
+    const last = el.scrollHeight - el.clientHeight;
+    const end =
+      message === messages().at(-1)
+        ? last
+        : Math.min(last, message.getBoundingClientRect().bottom - view - el.clientHeight + (parseFloat(style.scrollPaddingBottom) || 0));
+    return top < end ? Math.max(0, top) : null;
+  };
+
+  const inView = (card: HTMLElement) => {
+    const view = el.getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    return box.bottom > view.top && box.top < view.bottom;
+  };
+
+  /**
+   * The end is the wrong place to open on when its start is what matters: an empty chat's greeting,
+   * or what a new card asks. Keeps that start in view as things load and resize, until the person
+   * touches the conversation.
+   */
+  const showStart = () => {
+    const all = messages();
+    const message = all.at(-1);
+    instance.api.setEmpty(!message);
+    const waiting = instance.api.getWaiting();
+    const opening = !message ? el : waiting && message.contains(waiting) ? waiting : null;
+    if (opening !== memory.opening) {
+      const answered = memory.resting && memory.opening?.isConnected && inView(memory.opening);
+      // The card it rested at was answered: follow what comes next.
+      if (answered) instance.api.scrollToLatest();
+      memory.opening = opening;
+      memory.resting = false;
+      // Someone reading further up stays there.
+      memory.settled = !instance.api.isFollowing();
+      watchSizes();
+    }
+    if (!opening || memory.settled) return;
+    if (!message) {
+      instance.api.restAt(0);
+      return;
+    }
+    if (opening.getClientRects().length === 0) return;
+    const top = topOf(opening, message);
+    if (top !== null) {
+      memory.resting = true;
+      if (Math.abs(el.scrollTop - top) >= 1 || instance.api.isFollowing()) instance.api.restAt(top);
+    } else if (memory.resting) {
+      memory.resting = false;
+      instance.api.scrollToLatest();
+    }
+  };
+
   const updateJump = () => {
     const jump = memory.jump!;
     const quote = memory.quote!;
+    if (memory.resting && memory.settled && instance.get().following) memory.resting = false;
     const card = waitingBelow();
     // Keep pointing at the card while the button has focus, so pressing it still goes there.
     if (card || !jump.matches(":focus") || !memory.pointsTo?.matches(waitingCards)) memory.pointsTo = card;
@@ -187,7 +256,9 @@ function render(el: HTMLElement, instance: Instance) {
     const { following, atBottom } = instance.get();
     // A docked Quote button takes Jump to latest's place while it shows.
     const quoting = !quote.hidden && quote.hasAttribute("data-docked");
-    const hidden = quoting || (!card && (following || atBottom));
+    // Resting at a tall card, the card itself says it waits, and the button would cover its choices.
+    const resting = memory.resting && inView(memory.opening!);
+    const hidden = quoting || (!card && (following || atBottom || resting));
     // Only touch what changed: the observer watches `hidden`.
     if (jump.hidden !== hidden) jump.hidden = hidden;
     if (jump.hasAttribute("data-waiting") !== Boolean(card)) jump.toggleAttribute("data-waiting", Boolean(card));
@@ -197,12 +268,17 @@ function render(el: HTMLElement, instance: Instance) {
   };
 
   /**
-   * Scrolls the whole message holding the waiting card into view, down to its time and buttons,
-   * and focuses the card's first control so it can be answered at once.
+   * Scrolls the whole message holding the waiting card into view, down to its time and buttons, or
+   * the card from its top when it's too tall for that, and focuses the card's first control so it can be answered at once.
    */
   const goTo = (card: HTMLElement) => {
     const message = messages().find((child) => child.contains(card)) ?? card;
-    if (message === messages().at(-1)) {
+    const top = topOf(card, message);
+    if (top !== null) {
+      memory.resting = card === memory.opening;
+      memory.settled = true;
+      instance.api.restAt(top, { smooth: true });
+    } else if (message === messages().at(-1)) {
       // The newest message: go to the bottom, and follow new content again.
       instance.api.scrollToLatest({ smooth: true });
     } else {
@@ -335,6 +411,17 @@ function render(el: HTMLElement, instance: Instance) {
   const quote = memory.quote!;
   let frame = 0;
 
+  const watchSizes = () => {
+    const last = messages().at(-1);
+    instance.api.watchSizes([el, ...(last ? (memory.opening ? [last] : []) : el.children)], () => {
+      showStart();
+      updateJump();
+    });
+  };
+  const settle = () => {
+    memory.settled = true;
+  };
+
   const onSelection = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
@@ -382,8 +469,11 @@ function render(el: HTMLElement, instance: Instance) {
     if (message.getAttribute("from") === "user") return;
     syncBusy();
     const strings = s();
-    const body = message.querySelector("[data-part='body']");
-    const text = (body ?? message).textContent?.trim() ?? "";
+    // Without what sits between its words, like tool calls, which say their own news.
+    const text = [...(message.querySelector("[data-part='body']") ?? message).childNodes]
+      .map((node) => (node instanceof Element && node.hasAttribute("data-insert") ? " " : node.textContent))
+      .join("")
+      .trim();
     // A question, an approval or a plan the reply asks for is read after it, so people know the
     // agent is waiting on them; so is a notice, like a usage limit.
     const waiting = [...message.querySelectorAll("ai-question:not([answered]), ai-approval:not([decided]), ai-plan:not([decided]), ai-questions:not([answered]), ai-notice:not([expired]):not([hidden])")]
@@ -433,6 +523,7 @@ function render(el: HTMLElement, instance: Instance) {
     // Keep the jump bar last, after anything appended.
     if (el.lastElementChild !== memory.jumpBar) el.append(memory.jumpBar!);
     if (busyChanged) syncBusy();
+    showStart();
     updateJump();
   });
 
@@ -455,6 +546,7 @@ function render(el: HTMLElement, instance: Instance) {
     attributeFilter: ["data-streaming", "answered", "decided", "expired", "hidden"],
   });
   el.addEventListener("scroll", onScroll, { passive: true });
+  for (const type of settling) el.addEventListener(type, settle, { capture: true, passive: true });
   el.addEventListener("keydown", onWidgetKey, true);
   // A message's events don't bubble, so they're caught on their way down to it.
   el.addEventListener("messagecomplete", onComplete, true);
@@ -463,6 +555,9 @@ function render(el: HTMLElement, instance: Instance) {
   document.addEventListener("pointerdown", onPointer, true);
   if (el.lastElementChild !== memory.jumpBar) el.append(memory.jumpBar!);
   syncBusy();
+  showStart();
+  // Render can run again on the same element, with a new observer to point at what it shows.
+  watchSizes();
   sync();
   const unsubscribe = instance.subscribe(sync);
   return () => {
@@ -470,6 +565,8 @@ function render(el: HTMLElement, instance: Instance) {
     mutations.disconnect();
     cancelAnimationFrame(frame);
     el.removeEventListener("scroll", onScroll);
+    instance.api.watchSizes([]);
+    for (const type of settling) el.removeEventListener(type, settle, true);
     el.removeEventListener("keydown", onWidgetKey, true);
     el.removeEventListener("messagecomplete", onComplete, true);
     document.removeEventListener("selectionchange", onSelection);

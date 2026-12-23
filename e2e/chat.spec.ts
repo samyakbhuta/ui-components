@@ -19,6 +19,9 @@ test("a starter sends, and the reply streams in with thinking, a tool call, sour
   const reply = chat.locator("ai-message:not([from='user'])").last();
   await expect(reply.locator("ai-thinking")).toHaveAttribute("data-done", "");
   await expect(reply.locator("ai-tool-call")).toHaveAttribute("data-done", "");
+  // It reads in the order it happened: the tool call sits between the words around it.
+  const body = reply.locator("[data-part='body'] > *");
+  await expect(body).toHaveText([/^I'll look that up first\.$/, /Searched the web/, /^Custom elements let you/]);
   await expect(reply.getByRole("link", { name: "Source 1: Using custom elements" })).toBeVisible();
   await expect(reply.getByRole("list", { name: "Follow-up questions" })).toBeVisible();
   await expect(page.locator("#chat .event-log")).toHaveText('chatchange {"value": 2 messages}');
@@ -162,4 +165,45 @@ test("Stop on a slow reply stops it, and focus goes back to the box", async ({ p
   await expect(chat.locator("ai-chat-stopped")).toHaveText("Stopped");
   await expect(line).toHaveCount(0);
   await expect(chat.getByRole("textbox", { name: "Prompt" })).toBeFocused();
+});
+
+test("Edit replaces the message and what came after it, with a readable line over the box @theme", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  const prompt = chat.getByRole("textbox", { name: "Prompt" });
+  await chat.evaluate((element) => {
+    Object.assign(element, {
+      model: async function* ({ messages }: { messages: { text: string }[] }) {
+        yield `Echo: ${messages.at(-1)!.text}`;
+      },
+      messages: ["one", "two", "three"].flatMap((text) => [
+        { role: "user", text },
+        { role: "assistant", text: `Echo: ${text}` },
+      ]),
+    });
+  });
+  const first = chat.locator("ai-message[from='user']").first();
+  await first.hover();
+  await first.getByRole("button", { name: "Edit" }).click();
+  await expect(prompt).toBeFocused();
+  await expect(prompt).toHaveValue("one");
+  const line = chat.locator("ai-chat-editing");
+  await expect(line).toBeVisible();
+  const [text, background] = await line.evaluate((element) => [getComputedStyle(element).color, getComputedStyle(element.closest("[data-part='card']")!).backgroundColor]);
+  expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+  expect(await sidewaysOverflow(page)).toBe(0);
+
+  await prompt.press("Escape");
+  await expect(line).toHaveCount(0);
+  await expect(chat.locator("ai-message")).toHaveCount(6);
+
+  await first.hover();
+  await first.getByRole("button", { name: "Edit" }).click();
+  await prompt.fill("uno");
+  await prompt.press("Enter");
+  await idle(page);
+  await expect(chat.locator("ai-message")).toHaveCount(2);
+  await expect(first).toContainText("uno");
+  await expect(chat.locator("ai-message").last()).toContainText("Echo: uno");
+  await expect(line).toHaveCount(0);
+  await expect(prompt).toHaveValue("");
 });

@@ -146,4 +146,28 @@ test.describe("on a phone", () => {
     expect(shown.cut).toBe(0);
     expect(shown.chosen.bottom).toBeLessThanOrEqual(shown.shownTo + 0.5);
   });
+
+  for (const viewport of [{ width: 320, height: 568 }, { width: 393, height: 659 }]) {
+    test(`nothing shows above the sheet's search while its list scrolls, at ${viewport.width}px (#174)`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const composer = await open(page, { webcss: true });
+      await composer.getByRole("button", { name: /^Options/ }).tap();
+      // Tapping while the Options sheet still slides up can scroll the page away from it.
+      await settled(page, composer.locator("[data-part='options'] [data-part='popup']"));
+      await page.getByRole("menuitem", { name: /^Model: Tide Large/ }).tap();
+      const sheet = composer.locator("ui-select[data-part='model'] [data-part='popup']");
+      await expect(sheet).toHaveAttribute("data-presentation", "sheet");
+      await settled(page, sheet);
+      const gaps = await sheet.evaluate((element) => {
+        const field = element.querySelector("ui-select-input")!;
+        const end = element.scrollHeight - element.clientHeight;
+        return [0, 0.25, 0.5, 0.75, 1].map((part) => {
+          element.scrollTop = end * part;
+          return { scrolled: element.scrollTop, gap: field.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop };
+        });
+      });
+      expect(gaps.at(-1)!.scrolled).toBeGreaterThan(200);
+      for (const { gap } of gaps) expect(Math.abs(gap)).toBeLessThan(0.5);
+    });
+  }
 });
