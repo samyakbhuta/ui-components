@@ -382,8 +382,11 @@ function render(el: HTMLElement, instance: Instance) {
     if (message.getAttribute("from") === "user") return;
     syncBusy();
     const strings = s();
-    const body = message.querySelector("[data-part='body']");
-    const text = (body ?? message).textContent?.trim() ?? "";
+    // Without what sits between its words, like tool calls, which say their own news.
+    const text = [...(message.querySelector("[data-part='body']") ?? message).childNodes]
+      .map((node) => (node instanceof Element && node.hasAttribute("data-insert") ? " " : node.textContent))
+      .join("")
+      .trim();
     // A question, an approval or a plan the reply asks for is read after it, so people know the
     // agent is waiting on them; so is a notice, like a usage limit.
     const waiting = [...message.querySelectorAll("ai-question:not([answered]), ai-approval:not([decided]), ai-plan:not([decided]), ai-questions:not([answered]), ai-notice:not([expired]):not([hidden])")]

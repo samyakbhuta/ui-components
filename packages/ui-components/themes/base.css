@@ -169,6 +169,13 @@ ai-message[from="assistant"] [data-part="body"] {
   font-family: var(--ui-font-reading, var(--ui-font-sans));
 }
 
+/* A tool call between a reply's words looks as it does above them, not like the words. */
+ai-message [data-part="body"] > ai-tool-call {
+  font-family: var(--ui-font-sans);
+  font-variation-settings: normal;
+  line-height: var(--ui-line-height);
+}
+
 ai-message :not(pre) > code {
   padding: 0.1em 0.35em;
   border-radius: calc(var(--ui-radius) * 0.4);

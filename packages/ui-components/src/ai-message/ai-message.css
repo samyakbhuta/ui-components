@@ -141,6 +141,11 @@
     margin-bottom: 0;
   }
 
+  /* Steps one after another sit close, as they do above the text. */
+  ai-message [data-part="body"] > [data-insert] + [data-insert] {
+    margin-top: 0.25rem;
+  }
+
   /* :where keeps these easy to override, here and on your page. */
   ai-message :where(p, ul, ol, blockquote, hr, [data-part="table"], [data-part="code-block"]) {
     margin: 0.75em 0;
@@ -761,7 +766,7 @@
 
   /* While streaming: a caret after the text. */
 
-  ai-message[data-streaming] [data-part="body"] > :last-child::after {
+  ai-message[data-streaming] [data-part="body"] > :last-child:not([data-insert])::after {
     content: "";
     display: inline-block;
     width: 0.5em;
@@ -785,7 +790,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ai-message[data-streaming] [data-part="body"] > :last-child::after {
+    ai-message[data-streaming] [data-part="body"] > :last-child:not([data-insert])::after {
       animation: none;
     }
   }

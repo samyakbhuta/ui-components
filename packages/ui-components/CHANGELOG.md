@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.
+- New `inserts` property on `<ai-message>`: elements of yours shown between the words, as `{ element, at? }[]`, like an `<ai-tool-call>` in a chat built from the parts. They're never taken off the page while the text around them streams in, so they keep focus and stay open.
+- `<ai-transcript>` leaves inserts out when it reads a finished reply to screen readers, since a tool call announces itself.
+
 ## 0.1.0-beta.9 (2026-12-20)
 
 - A chat with warning or failed status cards no longer makes the whole page scroll ([#155](https://github.com/samyakbhuta/ui-components/issues/155)). The screen-reader-only tone word ("Failed", "Needs attention") in `<ai-card>` and in each `<ai-card-list>` row is placed absolutely, and nothing around it was positioned, so it was placed against the page, outside the transcript's scrolling box, and stretched the page below the app. `<ai-card>`, `<ai-message>`, `<ai-composer>` and each `<ai-card-list>` row now have `position: relative`, so their screen-reader-only text stays inside them. Nothing looks different. The unused `announcement` rules left in `<ai-approval>` and `<ai-chat-list>` are gone.

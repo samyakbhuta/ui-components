@@ -272,7 +272,7 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
               endThinking();
               write(ensureReply(), (message) => ({
                 ...message,
-                tools: [...(message.tools ?? []), { id: chunk.id, name: chunk.name, label: chunk.label, input: chunk.input, running: true }],
+                tools: [...(message.tools ?? []), { id: chunk.id, name: chunk.name, label: chunk.label, input: chunk.input, running: true, ...(message.text.trim() ? { at: message.text.length } : {}) }],
               }));
               break;
             }

@@ -24,6 +24,13 @@ export type MessageQuote = {
   at?: number;
 };
 
+/** An element of yours shown between the message's words, like an `<ai-tool-call>` where the model ran it. */
+export type MessageInsert = {
+  element: HTMLElement;
+  /** Where it sits in the message's text: how many characters come before. Absent or 0: before the words. */
+  at?: number;
+};
+
 /** A file shown with the message. A `File` works as it is, like the ones `<ai-composer>` sends. */
 export type MessageAttachment = File | { name: string; type?: string; size?: number; url?: string };
 
@@ -199,6 +206,8 @@ export type MessageOptions = {
   model?: string;
   /** Words quoted from earlier in the conversation. */
   quotes?: MessageQuote[];
+  /** Elements shown between the words, each where its `at` says. */
+  inserts?: MessageInsert[];
   /** Files shown with the message. */
   attachments?: MessageAttachment[];
   strings?: Partial<MessageStrings>;
@@ -238,6 +247,7 @@ const shown = (options: MessageOptions) => {
     model: options.model ?? "",
     errorAction: errorActionOf(options.errorAction),
     quotes: (options.quotes ?? []).filter((quote) => quote?.text).map((quote) => ({ ...quote })),
+    inserts: (options.inserts ?? []).filter((insert) => insert?.element).map((insert) => ({ ...insert })),
     attachments: [...(options.attachments ?? [])],
     strings: { ...defaultMessageStrings, ...options.strings } as MessageStrings,
     icons: { ...defaultMessageIcons, ...options.icons } as MessageIcons,
@@ -296,6 +306,7 @@ export const message = definePrimitive({
     time: text,
     model: "string",
     quotes: "value",
+    inserts: "value",
     attachments: "value",
     strings: "value",
     icons: "value",

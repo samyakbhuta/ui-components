@@ -126,7 +126,7 @@ test("Anthropic: the key stays on the server, and thinking, text and tool calls 
   expect(reply.model).toBe("claude-opus-5-5");
   expect(reply.thinking?.text).toBe("They want the time.");
   expect(reply.text).toBe("Let me check. It's noon.");
-  expect(reply.tools).toEqual([{ id: "toolu_1", name: "get_time", label: "Checking the time", input: {}, output: "noon" }]);
+  expect(reply.tools).toEqual([{ id: "toolu_1", name: "get_time", label: "Checking the time", input: {}, output: "noon", at: "Let me check. ".length }]);
 
   // The server set the model, its settings and the key; the page sent only messages and tools.
   const [first, second] = sent;

@@ -19,7 +19,7 @@ import type { AiApprovalElement } from "../ai-approval/ai-approval.ts";
 import type { AiCardElement, CardActionDetail } from "../ai-card/ai-card.ts";
 import type { AiCardListElement, CardOpenDetail } from "../ai-card-list/ai-card-list.ts";
 import type { AiComposerElement, ComposerPrompt } from "../ai-composer/ai-composer.ts";
-import type { AiMessageElement, MessageErrorActionDetail } from "../ai-message/ai-message.ts";
+import type { AiMessageElement, MessageErrorActionDetail, MessageInsert } from "../ai-message/ai-message.ts";
 import { type AiNoticeElement, type NoticeActionDetail, resetDate } from "../ai-notice/ai-notice.ts";
 import type { AiPlanElement } from "../ai-plan/ai-plan.ts";
 import type { AiQuestionElement } from "../ai-question/ai-question.ts";
@@ -643,29 +643,44 @@ function render(el: AiChatElement, instance: Instance) {
       shown.thinking = null;
     }
 
-    // Tool calls, by id.
+    // Tool calls, by id: above the words, or between them where the model ran them.
     const ids = new Set<string>();
+    const inserts: MessageInsert[] = [];
     for (const tool of data.tools ?? []) {
       ids.add(tool.id);
       let call = shown.tools.get(tool.id);
       if (!call) {
         call = part("ai-tool-call");
-        call.slot = "header";
         call.name = tool.name;
         if (tool.label) call.label = tool.label;
         call.input = tool.input;
         shown.tools.set(tool.id, call);
-        element.append(call);
       }
-      if (tool.summary && call.summary !== tool.summary) call.summary = tool.summary;
-      if (!tool.running && call.status === "running") {
-        if (tool.error !== undefined) call.api.fail(tool.error);
-        else call.api.done(tool.output);
+      if (tool.at && data.text.slice(0, tool.at).trim()) {
+        call.removeAttribute("slot");
+        inserts.push({ element: call, at: tool.at });
+      } else if (call.slot !== "header") {
+        call.slot = "header";
+        element.append(call);
       }
     }
     for (const [id, call] of shown.tools) if (!ids.has(id)) {
       call.remove();
       shown.tools.delete(id);
+    }
+    const places = json(data.tools?.map(({ id, at }) => [id, at]));
+    if (inserts.length || element.inserts?.length) {
+      if (shown.keys.inserts !== places || inserts.length !== element.inserts?.length) element.inserts = inserts;
+    }
+    shown.keys.inserts = places;
+    // Once each is on the page: before that, a call has no state to finish.
+    for (const tool of data.tools ?? []) {
+      const call = shown.tools.get(tool.id)!;
+      if (tool.summary && call.summary !== tool.summary) call.summary = tool.summary;
+      if (!tool.running && call.status === "running") {
+        if (tool.error !== undefined) call.api.fail(tool.error);
+        else call.api.done(tool.output);
+      }
     }
 
     // Before anything arrives: a waiting line, so people see the reply is on its way.
