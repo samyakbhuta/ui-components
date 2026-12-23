@@ -4,6 +4,7 @@
 
 - **Edit** on a message in `<ai-chat>` edits that message, instead of sending a second copy at the end ([#172](https://github.com/samyakbhuta/ui-components/issues/172)). The box says "Editing your message. Later messages will be removed.", with **Cancel** (or Escape), and the message is outlined. Sending replaces it, drops what came after, and the model answers from there. Its quotes and files come back into the box, and what was typed there before returns afterwards. It fires the new cancelable `chatedit` instead of `chatsend`; a chat with `runner = null` should handle it. New: `api.startEdit()`, `api.cancelEdit()`, `api.getEditing()` and `api.edit()`, `edit()` on the runner, the strings `editing` and `editingCancel`, and `data-editing`.
 - `<ai-composer>` takes children with `slot="header"`, over the prompt inside the box.
+- On a phone, no model's name shows above the search box in `<ai-composer>`'s Model menu while the list scrolls ([#174](https://github.com/samyakbhuta/ui-components/issues/174)). The sheet kept 8px of padding above the pinned box, and rows scrolled through it.
 - On a short screen, like a phone turned sideways, `<ai-composer>` with `attachments` stays one row with ui-sdk's stylesheet loaded ([#170](https://github.com/samyakbhuta/ui-components/issues/170)). ui-sdk lays its drop zone out as a column, which stacked the buttons and a narrow text box at the end side and took over half the height. An attached file still gets a row of its own above.
 
 ## 0.1.0-beta.11 (2026-12-23)
