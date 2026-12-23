@@ -6,6 +6,7 @@
 - `<ai-composer>` takes children with `slot="header"`, over the prompt inside the box.
 - On a phone, no model's name shows above the search box in `<ai-composer>`'s Model menu while the list scrolls ([#174](https://github.com/samyakbhuta/ui-components/issues/174)). The sheet kept 8px of padding above the pinned box, and rows scrolled through it.
 - On a short screen, like a phone turned sideways, `<ai-composer>` with `attachments` stays one row with ui-sdk's stylesheet loaded ([#170](https://github.com/samyakbhuta/ui-components/issues/170)). ui-sdk lays its drop zone out as a column, which stacked the buttons and a narrow text box at the end side and took over half the height. An attached file still gets a row of its own above.
+- On a small screen, `<ai-transcript>`, and so `<ai-chat>`, opens on what matters instead of always at its end ([#171](https://github.com/samyakbhuta/ui-components/issues/171)). An empty chat shows its greeting from the top. A waiting card too tall to show whole, like a question, an approval or a plan, shows from its top, so what it asks is read first, and answering it follows the reply again. That holds as the room changes, until the person touches the conversation. A card that fits still shows whole, down to the end.
 
 ## 0.1.0-beta.11 (2026-12-23)
 
