@@ -5,7 +5,7 @@ test.use({ viewport: { width: 1000, height: 900 } });
 const openDemo = async (page: import("@playwright/test").Page) => {
   await page.goto("/experiments/ai-composer.html#appearance");
   const picker = page.locator("#appearance ai-appearance");
-  await expect(picker.getByRole("radio", { name: "Default" })).toBeChecked();
+  await expect(picker.getByRole("radio", { name: "Classic" })).toBeChecked();
   return picker;
 };
 

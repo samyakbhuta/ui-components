@@ -1,6 +1,6 @@
-// The site's theme picker: Default, Studio, Terminal or Paper, shared by every page that shows the
+// The site's theme picker: Classic, Studio, Terminal or Paper, shared by every page that shows the
 // chat. The choice is kept in this browser, so it carries from page to page, and `?theme=paper`
-// opens any page in one. Default is no theme at all: the components' own look.
+// opens any page in one. Classic (`default`) is no theme at all: the components' own look.
 import "@ui-sdk/web/select";
 import "@ui-sdk/web/tooltip";
 // The themes' fonts. A browser only downloads a face once a theme uses it.
@@ -36,7 +36,7 @@ export function themePickerMarkup(className = "", { compact }: { compact?: strin
     <ui-select-label class="theme-picker-label">Theme</ui-select-label>
     ${compact ? `<ui-tooltip type="label"><ui-tooltip-trigger>${trigger}</ui-tooltip-trigger><ui-tooltip-content class="${compact}" data-agent-hidden>Theme</ui-tooltip-content></ui-tooltip>` : trigger}
     <ui-select-content class="theme-picker-list" hidden>
-      <ui-select-item value="${DEFAULT}">Default</ui-select-item>
+      <ui-select-item value="${DEFAULT}">Classic</ui-select-item>
       <ui-select-item value="studio">Studio</ui-select-item>
       <ui-select-item value="terminal">Terminal</ui-select-item>
       <ui-select-item value="paper">Paper</ui-select-item>

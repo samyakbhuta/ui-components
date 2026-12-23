@@ -12,7 +12,7 @@ import "@samyakbhuta/ui-components/ai-appearance"; // registers <ai-appearance>,
 <ai-appearance></ai-appearance>
 ```
 
-That's all a page needs to offer the package's four looks: Default (no theme, the app's own look), Studio, Terminal and Paper. The themes' fonts aren't bundled; load them as the [Themes](../../../../docs/using-the-components.md#themes) section says, or the tiles and the page use the fallbacks.
+That's all a page needs to offer the package's four looks: Classic (no theme, the app's own look), Studio, Terminal and Paper. The themes' fonts aren't bundled; load them as the [Themes](../../../../docs/using-the-components.md#themes) section says, or the tiles and the page use the fallbacks.
 
 ## How it looks and behaves
 
@@ -45,8 +45,8 @@ import { createAppearance, defaultAppearanceThemes } from "@samyakbhuta/ui-compo
 
 export const appearance = createAppearance({
   themes: [
-    // Rename Default, and leave Terminal out.
-    { value: "default", label: "Classic" },
+    // Rename Classic, and leave Terminal out.
+    { value: "default", label: "Plain" },
     ...defaultAppearanceThemes.filter((theme) => theme.value === "studio" || theme.value === "paper"),
     // A look of your own, with the colours its tile is drawn in.
     {
@@ -64,7 +64,7 @@ export const appearance = createAppearance({
 document.querySelector("ai-appearance")!.appearance = appearance;
 ```
 
-- A theme is `{ value, label, href?, css?, preview? }`. One with neither `href` nor `css` puts no stylesheet on the page, like Default.
+- A theme is `{ value, label, href?, css?, preview? }`. One with neither `href` nor `css` puts no stylesheet on the page, like Classic.
 - A tile is drawn from the theme's `preview`, and anything it leaves out is read from the `--ui-*` tokens in its `css` (`--ui-background`, `--ui-foreground`, `--ui-primary`, `--ui-muted`, `--ui-border`, `--ui-font-sans`, `--ui-font-reading`, `--ui-radius`), else a plain look. A theme with only an `href` needs its `preview`.
 - `href` is the fastest to apply before the first paint. To use the package's own stylesheets that way, point each at its file, like `import studio from "@samyakbhuta/ui-components/themes/studio.css?url"` in Vite: `{ ...defaultAppearanceThemes[1], css: undefined, href: studio }`.
 - `defaultTheme` and `defaultMode` choose where it starts, before anything is saved. `storageKey: ""` saves nothing.
@@ -146,7 +146,7 @@ The CSS sits in the `ai-appearance` cascade layer. The picker takes the page's t
 - `--ai-appearance-columns`: tiles per row (2 with a mouse, 4 on a touch screen, 2 where the picker is narrower than `19.75rem`)
 - `--ai-appearance-ring`: the picked and focused tile's ring (defaults to `--ui-ring`, then `--ui-primary`)
 
-**Parts:** each carries ui-sdk's `data-slot`: `appearance` on the element (with `data-theme` and `data-mode`), and `appearance-heading`, `appearance-themes` (around the `ui-radio-group`), `appearance-theme` (one per tile, with `data-value`), `appearance-preview`, `appearance-sample`, `appearance-bar`, `appearance-name` and `appearance-modes` (around the `ui-segmented-control`). A tile's colours are on its `appearance-theme` as `--_ai-appearance-background`, `-foreground`, `-primary`, `-muted`, `-border`, `-font`, `-reading-font` and `-radius`. Style the picked tile with `[data-slot="appearance-theme"]:has([data-checked])`.
+**Parts:** each carries ui-sdk's `data-slot`: `appearance` on the element (with `data-theme` and `data-mode`), and `appearance-heading`, `appearance-themes` (around the `ui-radio-group`), `appearance-theme` (one per tile, with `data-value`), `appearance-preview`, `appearance-sample`, `appearance-bar`, `appearance-name` and `appearance-modes` (around the `ui-segmented-control`). A tile's colours are on its `appearance-theme` as `--_ai-appearance-background`, `-foreground`, `-primary`, `-muted`, `-border`, `-font`, `-reading-font` and `-radius`. Style the picked tile with `[data-slot="appearance-theme"]:has(ui-radio[data-checked])`.
 
 ## Tests
 

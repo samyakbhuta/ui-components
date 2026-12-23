@@ -90,7 +90,7 @@
             <ui-select-label class="theme-picker-label">Theme</ui-select-label>
             <ui-select-trigger><button type="button" class="theme-picker-trigger"><ui-select-value></ui-select-value></button></ui-select-trigger>
             <ui-select-content class="theme-picker-list" hidden>
-              <ui-select-item value="default">Default</ui-select-item>
+              <ui-select-item value="default">Classic</ui-select-item>
               <ui-select-item value="studio">Studio</ui-select-item>
               <ui-select-item value="terminal">Terminal</ui-select-item>
               <ui-select-item value="paper">Paper</ui-select-item>
@@ -167,7 +167,7 @@
 &lt;/script&gt;</code></pre>
             <p class="home-note">
               For a plain HTML file, with nothing to install. esm.sh serves the package and ui-sdk as modules. Pin a
-              version, like <code>@0.1.0-beta.9</code>, before you ship.
+              version, like <code>@0.1.0-beta.11</code>, before you ship.
             </p>
           </ui-tabs-panel>
           <ui-tabs-panel value="bun">
@@ -491,6 +491,16 @@ const save = (messages: ChatMessage[]) =&gt; localStorage.setItem("chat", JSON.s
             <a class="home-api" href="/guides/components/ai-chat-list.html" aria-label="ai-chat-list API">API</a>
             <p>Saved chats for a sidebar, with Rename, Export and Delete.</p>
           </li>
+          <li>
+            <a href="/experiments/ai-composer.html#artifact"><code>&lt;ai-artifact&gt;</code></a>
+            <a class="home-api" href="/guides/components/ai-artifact.html" aria-label="ai-artifact API">API</a>
+            <p>A page the AI made, like a resume or a calculator, in a panel beside the chat, with sharing and versions.</p>
+          </li>
+          <li>
+            <a href="/experiments/ai-composer.html#artifact"><code>&lt;ai-artifact-list&gt;</code></a>
+            <a class="home-api" href="/guides/components/ai-artifact-list.html" aria-label="ai-artifact-list API">API</a>
+            <p>The pages the AI made, for a sidebar, each opening in the panel.</p>
+          </li>
         </ul>
       </section>
 
@@ -543,6 +553,11 @@ const save = (messages: ChatMessage[]) =&gt; localStorage.setItem("chat", JSON.s
             <a href="/experiments/ai-composer.html#form"><code>&lt;uc-form&gt;</code></a>
             <a class="home-api" href="/guides/components/uc-form.html" aria-label="uc-form API">API</a>
             <p>A whole form from a list of fields, with the browser's checks shown under each field and errors from your server.</p>
+          </li>
+          <li>
+            <a href="/experiments/ai-composer.html#settings"><code>&lt;uc-settings&gt;</code></a>
+            <a class="home-api" href="/guides/components/uc-settings.html" aria-label="uc-settings API">API</a>
+            <p>An app's settings in a modal dialog, with sections in a sidebar and a search over every setting.</p>
           </li>
         </ul>
       </section>

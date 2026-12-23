@@ -1,6 +1,6 @@
 {
   "name": "@samyakbhuta/ui-components",
-  "version": "0.1.0-beta.9",
+  "version": "0.1.0-beta.11",
   "description": "Web Components for AI chat apps, built on ui-sdk: a composer, messages with safe Markdown and coloured code, a streaming transcript, a thinking indicator, agent tool calls, cited sources, prompt suggestions, questions with choices, sets of questions, approval prompts, plans to review, notices like a usage limit, status cards and lists of them, a whole chat in one tag, and a list of saved chats; a data table with sorting, search, pages and selection, and a form built from a list of fields; and market components for stocks, funds and indices: a price ticker, a sparkline, a day's range, a holdings table and an order ticket.",
   "license": "MIT",
   "type": "module",
@@ -84,6 +84,14 @@
       "types": "./dist/ai-reminders.d.ts",
       "default": "./dist/ai-reminders.js"
     },
+    "./ai-artifact": {
+      "types": "./dist/ai-artifact.d.ts",
+      "default": "./dist/ai-artifact.js"
+    },
+    "./ai-artifact-list": {
+      "types": "./dist/ai-artifact-list.d.ts",
+      "default": "./dist/ai-artifact-list.js"
+    },
     "./ai-appearance": {
       "types": "./dist/ai-appearance.d.ts",
       "default": "./dist/ai-appearance.js"
@@ -99,6 +107,10 @@
     "./uc-data-table": {
       "types": "./dist/uc-data-table.d.ts",
       "default": "./dist/uc-data-table.js"
+    },
+    "./uc-settings": {
+      "types": "./dist/uc-settings.d.ts",
+      "default": "./dist/uc-settings.js"
     },
     "./uc-form": {
       "types": "./dist/uc-form.d.ts",

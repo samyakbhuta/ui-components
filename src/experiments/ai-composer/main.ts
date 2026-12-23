@@ -22,6 +22,8 @@ import type { CardAction, CardTone } from "@samyakbhuta/ui-components/ai-card";
 import type { CardListItem } from "@samyakbhuta/ui-components/ai-card-list";
 import "@samyakbhuta/ui-components/ai-reminders";
 import type { ReminderItem, ReminderSection } from "@samyakbhuta/ui-components/ai-reminders";
+import "@samyakbhuta/ui-components/ai-artifact";
+import "@samyakbhuta/ui-components/ai-artifact-list";
 import "@samyakbhuta/ui-components/ai-chat";
 import { describeAttachments } from "../../attachment-demo.ts";
 import type { ChatModel } from "@samyakbhuta/ui-components/ai-chat";
@@ -31,6 +33,9 @@ import "@samyakbhuta/ui-components/uc-data-table";
 import type { DataColumn, UcDataTableElement } from "@samyakbhuta/ui-components/uc-data-table";
 import "@samyakbhuta/ui-components/uc-form";
 import type { FormField, UcFormElement } from "@samyakbhuta/ui-components/uc-form";
+import "@samyakbhuta/ui-components/uc-settings";
+import type { SettingSection } from "@samyakbhuta/ui-components/uc-settings";
+import "@ui-sdk/web/meter";
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
@@ -131,6 +136,15 @@ function logEvents(root: HTMLElement) {
     "cardopen",
     "reminderaction",
     "reminderask",
+    "pageshare",
+    "pageunshare",
+    "pagerestore",
+    "pageversion",
+    "pageretry",
+    "pageselect",
+    "settingchange",
+    "settingaction",
+    "sectionchange",
     "appearancechange",
     "collapsedchange",
     "messagequote",
@@ -182,6 +196,110 @@ function resetDemo(root: HTMLElement, settled: string, events: string[], reset: 
   });
   sync();
 }
+
+/** An app's settings, for the settings dialog's demo. */
+function settingSections(picker: HTMLElement): SettingSection[] {
+  const usage = document.createElement("div");
+  usage.innerHTML = `<ui-meter value="42" aria-label="Weekly limit used"><ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track></ui-meter><span>42% used</span>`;
+  usage.className = "sample-usage";
+  return [
+    {
+      id: "general",
+      label: "General",
+      icon: "general",
+      items: [
+        { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale", "translation"] },
+        { id: "start", label: "When the app opens", type: "select", options: [{ value: "new", label: "Start a new chat" }, { value: "last", label: "Open the last chat" }], keywords: ["startup", "launch"] },
+        { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line.", keywords: ["keyboard", "return"] },
+      ],
+    },
+    {
+      id: "usage",
+      label: "Usage",
+      icon: "usage",
+      items: [{ id: "limit", label: "Weekly limit", description: "Resets Friday at 1:30 AM.", keywords: ["quota"], content: usage }],
+    },
+    {
+      id: "appearance",
+      label: "Appearance",
+      icon: "appearance",
+      separated: true,
+      items: [{ id: "theme", label: "Theme", keywords: ["dark mode", "light mode", "colour", "color", "look"], content: picker, layout: "bare" }],
+    },
+    {
+      id: "notifications",
+      label: "Notifications",
+      icon: "notifications",
+      items: [
+        { id: "reminders", label: "Reminders", type: "switch", description: "When something you asked for is due.", group: "On this device" },
+        { id: "sound", label: "Play a sound", type: "switch", group: "On this device", keywords: ["mute", "volume"] },
+        { id: "digest", label: "Summary of your chats", type: "select", options: [{ value: "off", label: "Never" }, { value: "daily", label: "Every day" }, { value: "weekly", label: "Every week" }], group: "Email", keywords: ["digest", "newsletter"] },
+      ],
+    },
+    {
+      id: "model",
+      label: "Model",
+      icon: "model",
+      items: [
+        { id: "model", label: "Model for new chats", type: "select", options: [{ value: "fast", label: "Fast" }, { value: "balanced", label: "Balanced" }, { value: "deep", label: "Deep" }], keywords: ["AI", "default"] },
+        { id: "thinking", label: "Show thinking", type: "switch", description: "The steps behind a reply, folded above it.", keywords: ["reasoning"] },
+      ],
+    },
+    {
+      id: "privacy",
+      label: "Privacy",
+      icon: "privacy",
+      items: [
+        { id: "history", label: "Save chats on this device", type: "switch", keywords: ["storage"] },
+        { id: "improve", label: "Help improve the app", type: "switch", description: "Sends crash reports, never your chats.", keywords: ["telemetry", "analytics"] },
+        { id: "export", label: "Export your chats", type: "button", action: "Export", keywords: ["download", "backup"] },
+        { id: "delete", label: "Delete all chats", type: "button", action: "Delete…", destructive: true, confirm: "Deletes every saved chat", description: "This can't be undone.", keywords: ["clear", "erase"] },
+      ],
+    },
+    {
+      id: "about",
+      label: "About",
+      icon: "about",
+      separated: true,
+      items: [
+        { id: "version", label: "Version", type: "text" },
+        { id: "source", label: "Source code", type: "link", action: "GitHub", href: "https://github.com/samyakbhuta/ui-components", newTab: true },
+      ],
+    },
+  ];
+}
+
+/** Pages an AI could have made, for the panel's demo. */
+const tipPage = (heading: string, tip: number) => `<!doctype html>
+<meta name="viewport" content="width=device-width">
+<style>
+  body { margin: 0; padding: 1.5rem; font: 1rem/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 1rem; font-size: 1.375rem; }
+  label { display: block; max-width: 16rem; margin-bottom: 0.75rem; }
+  input { display: block; box-sizing: border-box; width: 100%; padding: 0.5rem; border: 1px solid #767676; border-radius: 0.375rem; font: inherit; }
+  output { display: block; font-size: 1.25rem; font-weight: 600; }
+</style>
+<h1>${heading}</h1>
+<label>Bill <input id="bill" type="number" min="0" value="1200"></label>
+<label>Tip, percent <input id="tip" type="number" min="0" value="${tip}"></label>
+<label>People <input id="people" type="number" min="1" value="4"></label>
+<output id="each"></output>
+<script>
+  const value = (id) => Number(document.getElementById(id).value) || 0;
+  const work = () => {
+    const each = (value("bill") * (1 + value("tip") / 100)) / Math.max(1, value("people"));
+    document.getElementById("each").textContent = "Each pays ₹" + each.toFixed(2);
+  };
+  addEventListener("input", work);
+  work();
+</script>`;
+
+const packingPage = `<!doctype html>
+<meta name="viewport" content="width=device-width">
+<h1>Packing list for Goa</h1>
+<p><label><input type="checkbox"> Sunscreen</label></p>
+<p><label><input type="checkbox"> Swimwear</label></p>
+<p><label><input type="checkbox"> Phone charger</label></p>`;
 
 /** The questions of the gift demos: someone to buy for, what they like, and a budget. */
 const giftQuestions = [
@@ -1128,6 +1246,45 @@ picker.addEventListener("appearancechange", (event) => {
     },
   },
   {
+    id: "settings",
+    group: "App settings",
+    title: "<uc-settings>",
+    intro:
+      "An app's settings in a modal dialog, with a sidebar of sections and a search over every setting. Press Settings, then search for \"dark\" or \"sound\": settings are found by their name, description, options and your own keywords, and they work right there in the results. Changes apply at once, with no Save. On a phone it fills the screen and shows one section at a time.",
+    html: `<uc-settings class="sample-settings"></uc-settings>`,
+    script: `settings.sections = [
+  { id: "general", label: "General", icon: "general", items: [
+    { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
+    { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line." },
+  ] },
+  { id: "appearance", label: "Appearance", icon: "appearance", items: [
+    // Your own element, found by its keywords.
+    { id: "theme", label: "Theme", keywords: ["dark mode", "colour"], content: document.createElement("ai-appearance"), layout: "bare" },
+  ] },
+  { id: "privacy", label: "Privacy", icon: "privacy", separated: true, items: [
+    { id: "delete", label: "Delete all chats", type: "button", action: "Delete…", destructive: true, confirm: "Deletes every chat" },
+  ] },
+]
+settings.values = await load() // like { language: "English", enter: true }
+settings.addEventListener("settingchange", (event) => {
+  const { setting, value } = event.detail.value
+  save(setting, value) // already showing; preventDefault() keeps the old value
+})
+settings.addEventListener("settingaction", (event) => {
+  if (event.detail.value === "delete") askThenDelete()
+})
+settings.api.show("privacy") // opens it there, from your own menu or link`,
+    setup: (root) => {
+      const settings = root.querySelector("uc-settings")!;
+      const picker = document.createElement("ai-appearance");
+      picker.appearance = siteAppearance;
+      picker.strings = { heading: "Theme" };
+      settings.sections = settingSections(picker);
+      settings.values = { language: "English", start: "new", enter: true, reminders: true, sound: false, digest: "weekly", model: "balanced", thinking: true, history: true, improve: false, version: "0.1.0" };
+      settings.links = [{ label: "API keys", href: "https://openrouter.ai/settings/keys", newTab: true }];
+    },
+  },
+  {
     id: "chat",
     group: "Whole chats",
     title: "<ai-chat>",
@@ -1336,6 +1493,128 @@ connectChats({ chat, list, store })`,
         }
       };
       connectChats({ chat, list, store: createChatStore({ key: "components-saved-chats" }) });
+    },
+  },
+  {
+    id: "artifact",
+    group: "Whole chats",
+    title: "<ai-artifact> and <ai-artifact-list>",
+    intro:
+      "A page the AI made, like a calculator, in a panel beside the chat, with sharing and versions. Where there's no room for both, it covers everything, with Back to chat, and the browser's Back closes it too. The page runs in a locked-down frame. Press Open, then Share…, or go back to version 1. The list under it is for a sidebar.",
+    html: `<div class="artifact-demo">
+  <ai-chat></ai-chat>
+  <ai-artifact></ai-artifact>
+</div>
+<ai-artifact-list></ai-artifact-list>`,
+    script: `// The app fetches the page; the panel only shows it.
+async function open(id, { version, focus } = {}) {
+  if (panel.page?.id !== id) panel.page = null // "Opening…"
+  Object.assign(panel, { loading: true, error: "" })
+  panel.api.setOpen(true, { focus })
+  try {
+    panel.page = await getPage(id, version)
+    // { id, title, version: 2, versions: [{ version: 2, savedAt }, { version: 1, savedAt }], shared: false, link, fullPage, html }
+    // For your app's own page, never one an AI wrote: trustedSrc: "/my-page" in place of html. It gets no sandbox.
+  } catch (error) {
+    panel.error = error.message // shows Try again
+  }
+  panel.loading = false
+}
+chat.addEventListener("cardaction", (event) => open(event.detail.card, { focus: true }))
+list.addEventListener("pageselect", (event) => open(event.detail.value, { focus: true }))
+panel.addEventListener("pageversion", (event) => open(event.detail.value.id, event.detail.value))
+panel.addEventListener("pageretry", (event) => open(event.detail.value))
+// The button waits for the promise, then the panel says it worked, or why not.
+panel.addEventListener("pageshare", (event) => event.detail.waitUntil(share(event.detail.value)))
+panel.addEventListener("pageunshare", (event) => event.detail.waitUntil(stopSharing(event.detail.value)))
+panel.addEventListener("pagerestore", (event) => event.detail.waitUntil(restore(event.detail.value)))`,
+    setup: (root) => {
+      const chat = root.querySelector("ai-chat")!;
+      const panel = root.querySelector("ai-artifact")!;
+      const list = root.querySelector("ai-artifact-list")!;
+      const wait = () => new Promise((resolve) => setTimeout(resolve, 400));
+      const minutes = 60_000;
+      // What a server would keep.
+      const pages: Record<string, { title: string; shared: boolean; versions: { version: number; savedAt: number; html: string }[] }> = {
+        tip: {
+          title: "Tip calculator",
+          shared: false,
+          versions: [
+            { version: 1, savedAt: Date.now() - 50 * minutes, html: tipPage("Tip calculator", 10) },
+            { version: 2, savedAt: Date.now() - 5 * minutes, html: tipPage("Split the bill", 15) },
+          ],
+        },
+        packing: {
+          title: "Packing list for Goa",
+          shared: true,
+          versions: [{ version: 1, savedAt: Date.now() - 3000 * minutes, html: packingPage }],
+        },
+      };
+      const show = (id: string, version?: number) => {
+        const { title, shared, versions } = pages[id]!;
+        const current = versions.find((entry) => entry.version === version) ?? versions.at(-1)!;
+        panel.page = {
+          id,
+          title,
+          shared,
+          version: current.version,
+          versions: versions.map(({ version, savedAt }) => ({ version, savedAt })),
+          link: `https://pages.example/${id}`,
+          html: current.html,
+        };
+        list.selected = id;
+      };
+      const showList = () => {
+        list.pages = Object.entries(pages).map(([id, { title, versions }]) => ({ id, title, updatedAt: versions.at(-1)!.savedAt }));
+      };
+      const open = async (id: string, { version, focus }: { version?: number; focus?: boolean } = {}) => {
+        if (panel.page?.id !== id) panel.page = null;
+        panel.loading = true;
+        panel.api.setOpen(true, { focus });
+        await wait();
+        show(id, version);
+        panel.loading = false;
+      };
+
+      chat.messages = [
+        { role: "user", text: "Make me a tip calculator for a group." },
+        {
+          role: "assistant",
+          text: "Here it is. Type the bill and how many of you there are.",
+          cards: [{ type: "card", id: "tip", heading: "Tip calculator", status: "Only you", actions: [{ value: "open", label: "Open", primary: true }] }],
+        },
+      ];
+      chat.model = async function* () {
+        yield "This pretend chat can't change the page. Try the panel's own buttons.";
+      };
+      chat.addEventListener("cardaction", (event) => void open(event.detail.card, { focus: true }));
+      list.addEventListener("pageselect", (event) => void open(event.detail.value, { focus: true }));
+      panel.addEventListener("openchange", (event) => {
+        if (!event.detail.value) list.selected = null;
+      });
+      panel.addEventListener("pageversion", (event) => event.detail.waitUntil(open(event.detail.value.id, event.detail.value)));
+      const setShared = async (id: string, shared: boolean) => {
+        await wait();
+        pages[id]!.shared = shared;
+        show(id, panel.page?.version);
+        chat.updateCard(id, shared ? { status: "Shared", tone: "good" } : { status: "Only you", tone: "neutral" });
+      };
+      panel.addEventListener("pageshare", (event) => event.detail.waitUntil(setShared(event.detail.value, true)));
+      panel.addEventListener("pageunshare", (event) => event.detail.waitUntil(setShared(event.detail.value, false)));
+      panel.addEventListener("pagerestore", (event) => {
+        const { id, version } = event.detail.value;
+        const restore = async () => {
+          await wait();
+          const { versions } = pages[id]!;
+          const next = versions.at(-1)!.version + 1;
+          versions.push({ version: next, savedAt: Date.now(), html: versions.find((entry) => entry.version === version)!.html });
+          show(id);
+          showList();
+          return `Brought back. It's now version ${next}.`;
+        };
+        event.detail.waitUntil(restore());
+      });
+      showList();
     },
   },
   {
@@ -1570,7 +1849,7 @@ main.innerHTML = `
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of all sixteen components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code> and <code>&lt;uc-form&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
+    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code>, <code>&lt;uc-form&gt;</code> and <code>&lt;uc-settings&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
   <nav class="docs-nav" aria-label="Examples">
     <details open>
