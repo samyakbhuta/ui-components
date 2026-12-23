@@ -792,18 +792,19 @@
   }
 
   /* In a phone's sheet the whole sheet scrolls (ui-sdk wraps it in a viewport), so the field pins
-     itself to the top, and the group's heading pins just under it. */
+     itself to the top, and the group's heading pins just under it. The input sits 1rem down, or
+     ui-sdk scrolls the list to give it that room, which cuts a row through. */
   ai-composer [data-presentation="sheet"] ui-select-input {
     position: sticky;
     top: 0;
     z-index: 2;
-    padding-top: 0.5rem;
+    padding-top: 1rem;
   }
 
   /* The field's own padding takes the sheet's top padding, so nothing shows above it. */
-  ai-composer [data-presentation="sheet"]:has(ui-select-input) {
+  ai-composer [data-part="popup"][data-presentation="sheet"]:has(ui-select-input) {
     padding-top: 0;
-    scroll-padding-block: 5rem 0;
+    scroll-padding-block: 6rem 0;
   }
 
   /* The list mustn't be a scroll box of its own there, or its headings would pin to it instead. */
@@ -812,7 +813,7 @@
   }
 
   ai-composer [data-presentation="sheet"]:has(ui-select-input) [data-slot="select-group-label"] {
-    top: 3.75rem;
+    top: 4.25rem;
   }
 
   /* 16px, or iOS zooms the page in as the field takes focus. */
