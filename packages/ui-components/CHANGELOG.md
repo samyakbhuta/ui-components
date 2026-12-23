@@ -5,6 +5,7 @@
 - A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.
 - New `inserts` property on `<ai-message>`: elements of yours shown between the words, as `{ element, at? }[]`, like an `<ai-tool-call>` in a chat built from the parts. They're never taken off the page while the text around them streams in, so they keep focus and stay open.
 - `<ai-transcript>` leaves inserts out when it reads a finished reply to screen readers, since a tool call announces itself.
+- On a short screen, like a phone turned sideways, `<ai-composer>` with `attachments` stays one row with ui-sdk's stylesheet loaded ([#170](https://github.com/samyakbhuta/ui-components/issues/170)). ui-sdk lays its drop zone out as a column, which stacked the buttons and a narrow text box at the end side and took over half the height. An attached file still gets a row of its own above.
 
 ## 0.1.0-beta.11 (2026-12-23)
 

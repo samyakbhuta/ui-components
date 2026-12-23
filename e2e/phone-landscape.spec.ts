@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, skipThinking, test, waitForReply } from "./fixtures";
 
@@ -8,6 +9,8 @@ import { expect, skipThinking, test, waitForReply } from "./fixtures";
  */
 const prompt = (page: Page) => page.getByRole("textbox", { name: "Prompt" });
 const hint = (page: Page) => page.locator("ai-composer [data-part='hint']");
+// ui-sdk's stylesheet, which the package doesn't export and this site doesn't load, but many apps do.
+const webCss = fileURLToPath(new URL("../node_modules/@ui-sdk/web/browser/web.css", import.meta.url));
 const top = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 
 test.describe("on a phone in landscape", () => {
@@ -54,6 +57,52 @@ test.describe("on a phone in landscape", () => {
     const box = await top(page, "ai-composer textarea");
     expect(box.height).toBeLessThanOrEqual(81);
     expect(box.height).toBeGreaterThan(40);
+  });
+});
+
+// Issue #170: with attachments the box is ui-sdk's drop zone, which its stylesheet lays out as a column.
+test.describe("on a phone in landscape, with attachments and ui-sdk's stylesheet", () => {
+  test.use({ viewport: { width: 734, height: 343 }, hasTouch: true, isMobile: true });
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/experiments/ai-composer.html");
+    await page.addStyleTag({ path: webCss });
+    // One menu, so there's no Options menu to fold it into.
+    await page.evaluate(() => {
+      const composer = document.createElement("ai-composer");
+      for (const name of ["attachments", "voice"]) composer.setAttribute(name, "");
+      Object.assign(composer, { models: [{ value: "fast", label: "Fast" }, { value: "smart", label: "Smart" }] });
+      document.body.replaceChildren(composer);
+    });
+    await expect(prompt(page)).toBeVisible();
+  });
+
+  const expectOneRow = async (page: Page) => {
+    const box = await top(page, "ai-composer textarea");
+    let end = 0;
+    for (const part of ["[data-part='attach']", "[data-part='model-trigger']", "[data-part='voice'] button", "[data-part='send-button']"]) {
+      const button = await top(page, `ai-composer ${part}`);
+      expect(Math.abs(button.y + button.height / 2 - (box.y + box.height / 2)), part).toBeLessThan(8);
+      expect(button.x, part).toBeGreaterThanOrEqual(end);
+      end = button.x + button.width;
+    }
+    expect(box.width).toBeGreaterThan(734 / 2);
+  };
+
+  test("the box stays one row", async ({ page }) => {
+    await expectOneRow(page);
+    expect((await top(page, "ai-composer [data-part='card']")).height).toBeLessThan(70);
+  });
+
+  test("an attached file takes a row of its own above", async ({ page }) => {
+    await page.locator("ai-composer input[type='file']").setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Hello") });
+    const file = page.locator("ai-composer [data-part='attachment']");
+    await expect(file).toBeVisible();
+    await expectOneRow(page);
+    const box = await top(page, "ai-composer textarea");
+    const card = (await file.boundingBox())!;
+    expect(card.y + card.height).toBeLessThanOrEqual(box.y);
+    expect(card.x).toBeLessThan(box.x + 8);
   });
 });
 
