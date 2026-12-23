@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- On a short screen, like a phone turned sideways, `<ai-composer>` with `attachments` stays one row with ui-sdk's stylesheet loaded ([#170](https://github.com/samyakbhuta/ui-components/issues/170)). ui-sdk lays its drop zone out as a column, which stacked the buttons and a narrow text box at the end side and took over half the height. An attached file still gets a row of its own above.
+
 ## 0.1.0-beta.11 (2026-12-23)
 
 - `<ai-artifact>` can show the app's own page without the sandbox ([#165](https://github.com/samyakbhuta/ui-components/issues/165)). Give its address as `trustedSrc` in `page`, in place of `src`, and the page keeps the person's sign-in. It's only for a page the app's makers wrote, never one an AI wrote, and such a page must sandbox any AI page it holds. Only an address on the app's own origin works; any other is refused. `src` and `html` stay as locked as before.
