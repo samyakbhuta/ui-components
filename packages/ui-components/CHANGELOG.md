@@ -3,6 +3,7 @@
 ## Unreleased
 
 - On a phone, no model's name shows above the search box in `<ai-composer>`'s Model menu while the list scrolls ([#174](https://github.com/samyakbhuta/ui-components/issues/174)). The sheet kept 8px of padding above the pinned box, and rows scrolled through it.
+- On a short screen, like a phone turned sideways, `<ai-composer>` with `attachments` stays one row with ui-sdk's stylesheet loaded ([#170](https://github.com/samyakbhuta/ui-components/issues/170)). ui-sdk lays its drop zone out as a column, which stacked the buttons and a narrow text box at the end side and took over half the height. An attached file still gets a row of its own above.
 
 ## 0.1.0-beta.11 (2026-12-23)
 
