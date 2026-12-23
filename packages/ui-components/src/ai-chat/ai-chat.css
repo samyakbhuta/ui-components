@@ -97,6 +97,58 @@
     }
   }
 
+  /* Over the prompt while a message is edited: what sending does, and Cancel. */
+  ai-chat-editing {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-inline-start: 0.25rem;
+    color: var(--_ai-chat-muted);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  ai-chat-editing button {
+    box-sizing: border-box;
+    min-height: 1.75rem;
+    padding: 0.125rem 0.5rem;
+    border: 0;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: none;
+    color: var(--ui-foreground, CanvasText);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  ai-chat-editing button:hover {
+    background: color-mix(in srgb, CanvasText 6%, transparent);
+  }
+
+  ai-chat-editing button:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    ai-chat-editing button {
+      position: relative;
+    }
+
+    ai-chat-editing button::before {
+      content: "";
+      position: absolute;
+      inset: min(0px, calc((100% - 2.75rem) / 2));
+    }
+  }
+
+  /* The message being edited. */
+  ai-chat ai-message[data-editing] [data-part="body"] {
+    outline: 2px solid var(--_ai-chat-muted);
+    outline-offset: 2px;
+  }
+
   /* A reply with nothing in it yet: three dots that pulse in turn (the indicator and its two
      pseudo-elements), then strings.working. */
   ai-chat-pending {

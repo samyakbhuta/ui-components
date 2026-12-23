@@ -270,3 +270,27 @@ test("a reply that ends with nothing in it becomes an error, but one with a card
   expect(answers.every((message) => !message.streaming)).toBe(true);
   expect(errors.map((error) => (error as Error).name)).toEqual(["EmptyReplyError", "EmptyReplyError"]);
 });
+
+test("edit replaces a message of yours and what follows, but not while a reply comes in", async () => {
+  let release = () => {};
+  const runner = createChatRunner({
+    messages: [
+      { role: "user", text: "one" },
+      { role: "assistant", text: "1" },
+      { role: "user", text: "two" },
+      { role: "assistant", text: "2" },
+    ],
+    model: async function* ({ messages }) {
+      await new Promise<void>((resolve) => (release = resolve));
+      yield `${messages.length}: ${messages.at(-1)!.text}`;
+    },
+  });
+  const prompt = { text: "uno", files: [], references: [] };
+  expect(runner.edit(1, prompt)).toBe(false);
+  expect(runner.edit(0, prompt)).toBe(true);
+  expect(runner.getState().messages.map((message) => message.text)).toEqual(["uno"]);
+  expect(runner.edit(0, prompt)).toBe(false);
+  release();
+  await vi.waitFor(() => expect(runner.getState().status).toBe("idle"));
+  expect(runner.getState().messages.map((message) => message.text)).toEqual(["uno", "1: uno"]);
+});

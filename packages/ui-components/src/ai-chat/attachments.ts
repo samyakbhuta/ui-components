@@ -75,6 +75,19 @@ async function bytesOf(attachment: MessageAttachment, signal?: AbortSignal): Pro
   return new Uint8Array(await response.arrayBuffer());
 }
 
+/** An attachment as a `File` again, for the message box: one already, or one saved as a `data:` address. Null for any other. */
+export function attachmentFile(attachment: MessageAttachment): File | null {
+  if (typeof File === "undefined") return null;
+  if (attachment instanceof File) return attachment;
+  const data = "url" in attachment ? /^data:[^,]*;base64,(.*)$/s.exec(attachment.url ?? "")?.[1] : undefined;
+  if (data === undefined) return null;
+  try {
+    return new File([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], attachment.name, { type: attachmentType(attachment) });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reads an attachment, from a `File` like the composer sends, or from the `url` of one saved with
  * `storeAttachment()`. Resolves to null when there's nothing to read, like a file saved by name

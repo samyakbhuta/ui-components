@@ -219,6 +219,7 @@ Children with a `slot` attribute move into place, whether they're there at the s
 
 | `slot` | Where it goes |
 | --- | --- |
+| `header` | In the box, over the prompt, attachments and quotes. |
 | `start` | The left of the bar, after Attach and Mode. |
 | `end` | The right of the bar, before Voice and Send. Send always comes last. |
 | `footer` | Under the box, replacing the hint. |
