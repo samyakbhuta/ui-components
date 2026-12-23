@@ -1348,3 +1348,215 @@ test("a reply that ends with nothing in it shows an error with Retry, not an emp
   expect(chat.messages.at(-1)!.error).toBeUndefined();
   expect(chat.messages.at(-1)!.text).toBe("Found it.");
 });
+
+/** A chat of three turns, whose model echoes what it was asked. */
+async function threeTurns(markup?: string, setup?: (chat: AiChatElement) => void) {
+  const seen: ChatRequest[] = [];
+  const mounted = await mount(markup, (c) => {
+    c.model = async function* (request) {
+      seen.push(request);
+      yield `Echo: ${request.messages.at(-1)!.text}`;
+    };
+    c.messages = ["one", "two", "three"].flatMap((text): ChatMessage[] => [
+      { role: "user", text },
+      { role: "assistant", text: `Echo: ${text}` },
+    ]);
+    setup?.(c);
+  });
+  const { chat } = mounted;
+  const mine = (index: number) => chat.querySelectorAll<HTMLElementTagNameMap["ai-message"]>("ai-message[from='user']")[index];
+  return {
+    ...mounted,
+    seen,
+    mine,
+    user: userEvent.setup(),
+    texts: () => chat.messages.map((message) => message.text),
+    edit: async (index: number) => {
+      within(mine(index)).getByRole("button", { name: "Edit" }).click();
+      await settle();
+    },
+    line: () => chat.querySelector("ai-chat-editing"),
+  };
+}
+
+test("Edit replaces the message and everything after it, and the model answers from there", async () => {
+  const { chat, seen, texts, edit, line, mine, prompt, changes, idle, user } = await threeTurns();
+  const edits: unknown[] = [];
+  const sends = vi.fn();
+  chat.addEventListener("chatedit", (event) => edits.push([event.detail.value.index, event.detail.value.prompt.text, event.detail.reason]));
+  chat.addEventListener("chatsend", sends);
+
+  await edit(0);
+  expect(prompt.value).toBe("one");
+  expect(document.activeElement).toBe(prompt);
+  expect(line()!.getAttribute("data-slot")).toBe("chat-editing");
+  expect(line()!.textContent).toContain("Editing your message. Later messages will be removed.");
+  expect(chat.hasAttribute("data-editing")).toBe(true);
+  expect(mine(0).hasAttribute("data-editing")).toBe(true);
+  expect(texts()).toHaveLength(6);
+
+  await user.clear(prompt);
+  await user.type(prompt, "uno{Enter}");
+  await idle();
+  await settle();
+  expect(texts()).toEqual(["uno", "Echo: uno"]);
+  expect(chat.querySelectorAll("ai-message")).toHaveLength(2);
+  expect(seen).toHaveLength(1);
+  expect(seen[0].messages.map((message) => message.text)).toEqual(["uno"]);
+  expect(edits).toEqual([[0, "uno", "submit"]]);
+  expect(sends).not.toHaveBeenCalled();
+  expect(changes.at(-1)).toEqual(chat.messages);
+  expect(line()).toBeNull();
+  expect(chat.querySelector("[data-editing]")).toBeNull();
+  expect(prompt.value).toBe("");
+});
+
+test("Cancel and Escape leave the conversation alone and give back what was being typed", async () => {
+  const { chat, texts, edit, line, prompt, view, user } = await threeTurns("<ai-chat><ai-composer attachments></ai-composer></ai-chat>");
+  const file = new File(["a"], "notes.txt", { type: "text/plain" });
+  chat.composer.api.addFiles([file]);
+  await user.type(prompt, "half a thought");
+
+  await edit(0);
+  expect(chat.composer.api.getFiles()).toEqual([]);
+  // Editing another one instead keeps the first draft.
+  await edit(1);
+  expect(prompt.value).toBe("two");
+  expect(chat.querySelectorAll("ai-chat-editing")).toHaveLength(1);
+  await user.click(view.getByRole("button", { name: "Cancel" }));
+  await settle();
+  expect(line()).toBeNull();
+  expect(prompt.value).toBe("half a thought");
+  expect(chat.composer.api.getFiles()).toEqual([file]);
+  expect(document.activeElement).toBe(prompt);
+
+  await edit(2);
+  await user.type(prompt, " more{Escape}");
+  await settle();
+  expect(line()).toBeNull();
+  expect(prompt.value).toBe("half a thought");
+  expect(texts()).toHaveLength(6);
+});
+
+test("what was being typed comes back once the edit is sent, and a cancelled chatedit keeps the edit in the box", async () => {
+  const { chat, texts, edit, line, prompt, idle, user } = await threeTurns();
+  await user.type(prompt, "a draft");
+  await edit(2);
+  chat.addEventListener("chatedit", (event) => event.preventDefault(), { once: true });
+  await user.type(prompt, "!{Enter}");
+  await settle();
+  expect(texts()).toHaveLength(6);
+  expect(prompt.value).toBe("three!");
+  expect(line()).not.toBeNull();
+
+  await user.type(prompt, "{Enter}");
+  await idle();
+  await settle();
+  expect(texts()).toEqual(["one", "Echo: one", "two", "Echo: two", "three!", "Echo: three!"]);
+  expect(prompt.value).toBe("a draft");
+});
+
+test("an edited message's files come back into the box, and one saved by name only stays on the message", async () => {
+  const { chat, seen, edit, prompt, idle, user } = await threeTurns("<ai-chat><ai-composer attachments></ai-composer></ai-chat>", (c) => {
+    c.messages = [
+      {
+        role: "user",
+        text: "Look",
+        attachments: [
+          { name: "a.txt", type: "text/plain", size: 2, url: "data:text/plain;base64,aGk=" },
+          { name: "big.pdf", type: "application/pdf", size: 9_000_000 },
+        ],
+      },
+      { role: "assistant", text: "Seen." },
+    ];
+  });
+  await edit(0);
+  const [file] = chat.composer.api.getFiles();
+  expect(chat.composer.api.getFiles()).toHaveLength(1);
+  expect(file.name).toBe("a.txt");
+  expect(await file.text()).toBe("hi");
+  await user.type(prompt, " again{Enter}");
+  await idle();
+  expect(seen[0].prompt.files).toEqual([file]);
+  expect(chat.messages[0].attachments!.map((attachment) => attachment.name)).toEqual(["big.pdf", "a.txt"]);
+
+  // Where the box takes no files, they all stay.
+  document.body.replaceChildren();
+  const plain = await threeTurns(undefined, (c) => (c.messages = [{ role: "user", text: "Look", attachments: [file] }]));
+  await plain.edit(0);
+  await plain.user.type(plain.prompt, "!{Enter}");
+  await plain.idle();
+  expect(plain.chat.messages[0]).toMatchObject({ text: "Look!", attachments: [file] });
+});
+
+test("sending an edit while a card waits drops the card instead of answering it", async () => {
+  const { chat, texts, edit, prompt, waiting, idle, user } = await threeTurns();
+  const answered = vi.fn();
+  chat.addEventListener("chatanswer", answered);
+  const echo = chat.model!;
+  chat.model = async function* () {
+    yield { type: "approval", name: "delete_files" } as ChatChunk;
+    yield "Deleted.";
+  };
+  await send(chat, "Clean up");
+  await waiting();
+  chat.model = echo;
+  await edit(3);
+  await user.type(prompt, " later{Enter}");
+  await idle();
+  expect(answered).not.toHaveBeenCalled();
+  expect(texts().slice(-2)).toEqual(["Clean up later", "Echo: Clean up later"]);
+  expect(chat.querySelector("ai-approval")).toBeNull();
+});
+
+test("a suggestion and chat.send() are messages of their own while editing", async () => {
+  const { chat, texts, edit, line, idle, view, user } = await threeTurns(undefined, (c) => {
+    c.messages = [...c.messages.slice(0, -1), { role: "assistant", text: "Echo: three", suggestions: ["Tell me more"] }];
+  });
+  await edit(0);
+  await user.click(view.getByRole("button", { name: "Tell me more" }));
+  await idle();
+  expect(line()).toBeNull();
+  expect(texts()).toHaveLength(8);
+  await edit(0);
+  await send(chat, "four");
+  await idle();
+  expect(line()).toBeNull();
+  expect(texts()).toHaveLength(10);
+});
+
+test("showing another chat ends the edit, and a locked box offers no Edit", async () => {
+  const { chat, edit, line, prompt, mine } = await threeTurns();
+  await edit(0);
+  chat.messages = chat.messages;
+  await settle();
+  expect(line()).not.toBeNull();
+  chat.messages = [
+    { role: "user", text: "Another chat" },
+    { role: "assistant", text: "Limit", notice: { type: "notice", heading: "Limit reached" } },
+  ];
+  await settle();
+  expect(line()).toBeNull();
+  expect(prompt.value).toBe("");
+  expect(within(mine(0)).queryByRole("button", { name: "Edit" })).toBeNull();
+  expect(chat.api.startEdit(0)).toBe(false);
+  chat.unlock();
+  await settle();
+  expect(within(mine(0)).getByRole("button", { name: "Edit" })).toBeDefined();
+});
+
+test("without a runner, chatedit asks the app to replace the message", async () => {
+  const { chat, edit, line, prompt, user } = await threeTurns(undefined, (c) => (c.runner = null));
+  chat.messages = [{ role: "user", text: "Hi" }];
+  await settle();
+  chat.addEventListener("chatedit", (event) => {
+    const { index, prompt } = event.detail.value;
+    chat.messages = [...chat.messages.slice(0, index), { role: "user", text: prompt.text }];
+  });
+  await edit(0);
+  await user.type(prompt, " there{Enter}");
+  await settle();
+  expect(chat.messages.map((message) => message.text)).toEqual(["Hi there"]);
+  expect(line()).toBeNull();
+  expect(prompt.value).toBe("");
+});

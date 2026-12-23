@@ -1,7 +1,7 @@
 import { createChange, definePrimitive, dispatch, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
 import type { ApprovalDecisionDetail } from "../ai-approval/approval.ts";
 import { quotesToMarkdown } from "../ai-composer/composer.ts";
-import type { MessageFeedback } from "../ai-message/message.ts";
+import type { MessageAttachment, MessageFeedback } from "../ai-message/message.ts";
 import type { PlanDecisionDetail } from "../ai-plan/plan.ts";
 import type { QuestionAnswer } from "../ai-question/question.ts";
 import type { Suggestion } from "../ai-suggestions/suggestions.ts";
@@ -35,6 +35,8 @@ export const defaultChatStrings: ChatStrings = {
   slowStop: "Stop",
   starters: "Suggestions",
   followUps: "Follow-up questions",
+  editing: "Editing your message. Later messages will be removed.",
+  editingCancel: "Cancel",
   answerPlaceholder: "Answer the question above, or type your answer",
   approvalPlaceholder: "Allow or deny above, or tell it what to do instead",
   planPlaceholder: "Accept or reject the plan above, or say what to change",
@@ -85,6 +87,9 @@ export type ChatSlowAction = "model" | "stop";
 /** What `chatanswer` carries as `value`: the message whose card was answered, and the answer. */
 export type ChatAnswerValue = { index: number; answer: ChatAnswer };
 
+/** What `chatedit` carries as `value`: which message of yours is replaced, and what replaces it. */
+export type ChatEditValue = { index: number; prompt: ChatPrompt };
+
 export type ChatOptions = {
   /**
    * Runs the conversation: a `createChatRunner()`. Left unset, the chat makes its own from
@@ -129,6 +134,8 @@ export type ChatOptions = {
   onStop?: (value: null, details: ChangeDetails<ChatPressReason>) => void;
   /** Retry was pressed on the reply at this index. `details.cancel()` keeps it from the runner. */
   onRetry?: (value: number, details: ChangeDetails<ChatPressReason>) => void;
+  /** An edited message is about to replace the one at `index`, and everything after it. `details.cancel()` keeps it from the runner. */
+  onEdit?: (value: ChatEditValue, details: ChangeDetails<ChatSendReason>) => void;
   /** The model threw. */
   onError?: (value: unknown, details: ChangeDetails<"model">) => void;
 };
@@ -229,6 +236,7 @@ export const chat = definePrimitive({
     onAnswer: "callback",
     onStop: "callback",
     onRetry: "callback",
+    onEdit: "callback",
     onError: "callback",
   },
   controlled: ["messages"],
@@ -237,6 +245,8 @@ export const chat = definePrimitive({
     status: statusOf(options.status),
     /** A reply has shown no words for `slowAfter` seconds. */
     slow: false,
+    /** The index of the message of yours being edited in the box, or null. */
+    editing: null as number | null,
     ...shown(options),
   }),
   sync: (options) => ({
@@ -266,6 +276,16 @@ export const chat = definePrimitive({
       if (since !== null) timer = setTimeout(() => context.store.set({ slow: true }), slowAfter * 1000);
     };
     context.onDestroy(() => clearTimeout(timer));
+
+    /** The message being edited, to notice when the conversation no longer has it. */
+    let edited: ChatMessage | null = null;
+    context.store.subscribe(() => {
+      const { editing, messages } = context.store.get();
+      if (editing === null) return;
+      const now = messages[editing];
+      // Another chat was shown, or this one cleared: there's nothing left to edit.
+      if (now?.role !== "user" || now.text !== edited?.text || now.createdAt !== edited.createdAt) context.store.set({ editing: null });
+    });
 
     const fromRunner = (state: ChatRunnerState, { reason, source, error }: ChatRunnerChange) => {
       context.store.set({ messages: state.messages, status: state.status });
@@ -395,6 +415,36 @@ export const chat = definePrimitive({
         return runner ? runner.retry(at, options) : true;
       },
 
+      /**
+       * Starts editing your message at `index`, as its Edit button does: it goes into the box, and
+       * sending replaces it. Returns false when it isn't yours, or a notice locks the box.
+       */
+      startEdit(index: number) {
+        const { messages } = context.store.get();
+        if (messages[index]?.role !== "user" || lockedBy(messages) >= 0) return false;
+        edited = messages[index];
+        context.store.set({ editing: index });
+        return true;
+      },
+      /** Stops editing, leaving the message as it was. Returns false when none was being edited. */
+      cancelEdit() {
+        if (context.store.get().editing === null) return false;
+        context.store.set({ editing: null });
+        return true;
+      },
+      getEditing: () => context.store.get().editing,
+      /**
+       * Replaces your message at `index` with `prompt`, drops everything after it and asks again.
+       * Returns false when it isn't yours, a reply is coming in or a listener cancelled it.
+       */
+      edit(index: number, prompt: ChatPrompt, options: { source?: ChangeSource; model?: string; attachments?: MessageAttachment[] } = {}) {
+        const { messages, status } = context.store.get();
+        if (messages[index]?.role !== "user" || status === "streaming") return false;
+        if (dispatch(context, "onEdit", { index, prompt }, { reason: options.source ? "submit" : "imperative", source: options.source })) return false;
+        context.store.set({ editing: null });
+        return runner ? runner.edit(index, prompt, options) : true;
+      },
+
       /** Rates the reply at `index`. */
       rate(index: number, feedback: MessageFeedback | null, options: { source?: ChangeSource } = {}) {
         const messages = context.store.get().messages.slice();
@@ -455,6 +505,9 @@ export const chat = definePrimitive({
     // A reply that has shown no words for a while: strings.slow, with Try another model and Stop.
     slow: slot({}),
     "slow-label": slot({}),
+    // Over the message box while a message is edited: strings.editing, with Cancel.
+    editing: slot({}),
+    "editing-label": slot({}),
   }),
   // Everything people do happens in the parts inside, which are ui-sdk parts an agent can use.
   agent: { actions: [], shown: () => false },

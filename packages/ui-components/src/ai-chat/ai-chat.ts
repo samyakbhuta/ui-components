@@ -18,8 +18,8 @@ import { needsPerson } from "../agent.ts";
 import type { AiApprovalElement } from "../ai-approval/ai-approval.ts";
 import type { AiCardElement, CardActionDetail } from "../ai-card/ai-card.ts";
 import type { AiCardListElement, CardOpenDetail } from "../ai-card-list/ai-card-list.ts";
-import type { AiComposerElement, ComposerPrompt } from "../ai-composer/ai-composer.ts";
-import type { AiMessageElement, MessageErrorActionDetail } from "../ai-message/ai-message.ts";
+import type { AiComposerElement, ComposerPrompt, ComposerQuote } from "../ai-composer/ai-composer.ts";
+import type { AiMessageElement, MessageAttachment, MessageErrorActionDetail } from "../ai-message/ai-message.ts";
 import { type AiNoticeElement, type NoticeActionDetail, resetDate } from "../ai-notice/ai-notice.ts";
 import type { AiPlanElement } from "../ai-plan/ai-plan.ts";
 import type { AiQuestionElement } from "../ai-question/ai-question.ts";
@@ -38,10 +38,12 @@ import {
   type ChatAnswerReason,
   type ChatCardChanges,
   type ChatAnswerValue,
+  type ChatEditValue,
   type ChatPressReason,
   type ChatSendReason,
   type ChatSlowAction,
 } from "./chat.ts";
+import { attachmentFile } from "./attachments.ts";
 import { lastIndex } from "./runner.ts";
 import type {
   ChatAnswer,
@@ -60,7 +62,7 @@ import type {
 import styles from "./ai-chat.css?inline";
 
 export { chat, defaultChatStrings } from "./chat.ts";
-export type { ChatAnswerReason, ChatAnswerValue, ChatCardChanges, ChatOptions, ChatPressReason, ChatSendReason, ChatSlowAction } from "./chat.ts";
+export type { ChatAnswerReason, ChatAnswerValue, ChatCardChanges, ChatEditValue, ChatOptions, ChatPressReason, ChatSendReason, ChatSlowAction } from "./chat.ts";
 export { createChatRunner } from "./runner.ts";
 export { attachmentKind, attachmentType, readAttachment, storeAttachment } from "./attachments.ts";
 export type { AttachmentData, AttachmentKind } from "./attachments.ts";
@@ -79,6 +81,8 @@ export type ChatAnswerDetail = { value: ChatAnswerValue; reason: ChatAnswerReaso
 export type ChatStopDetail = { value: null; reason: ChatPressReason; source: ChangeSource };
 /** What `chatretry` carries in `event.detail`: the index of the reply asked again. */
 export type ChatRetryDetail = { value: number; reason: ChatPressReason; source: ChangeSource };
+/** What `chatedit` carries in `event.detail`: which message is replaced, and the prompt that replaces it. */
+export type ChatEditDetail = { value: ChatEditValue; reason: ChatSendReason; source: ChangeSource };
 /** What `slowaction` carries in `event.detail`: which button on the slow-reply line, `"model"` or `"stop"`. */
 export type ChatSlowActionDetail = { value: ChatSlowAction; reason: ChatPressReason; source: ChangeSource };
 
@@ -93,6 +97,8 @@ export type ChatEvents = {
   chatstop: CustomEvent<ChatStopDetail>;
   /** Retry was pressed. Cancelable. */
   chatretry: CustomEvent<ChatRetryDetail>;
+  /** An edited message is about to replace the one it was, and everything after it. Cancelable. */
+  chatedit: CustomEvent<ChatEditDetail>;
   /** Try another model or Stop was pressed on the slow-reply line. Cancelable. */
   slowaction: CustomEvent<ChatSlowActionDetail>;
   /** A failed reply's error action was pressed, like Connect AI, passed on with the message's `index`. Cancelable. */
@@ -177,6 +183,12 @@ export interface AiChatElement extends HTMLElement {
     answer(index: number, answer: ChatAnswer): boolean;
     stop(): void;
     retry(index?: number): boolean;
+    /** Puts your message at `index` in the box to edit, as its Edit button does. */
+    startEdit(index: number): boolean;
+    /** Stops editing, and puts the box back as it was. */
+    cancelEdit(): boolean;
+    /** Replaces your message at `index`, drops everything after it and asks again. */
+    edit(index: number, prompt: ChatPrompt): boolean;
     rate(index: number, feedback: "good" | "bad" | null): boolean;
     unlock(): boolean;
     updateCard(id: string, changes: ChatCardChanges): boolean;
@@ -185,6 +197,8 @@ export interface AiChatElement extends HTMLElement {
     slowAction(value: ChatSlowAction): boolean;
     /** The card the conversation waits on, or null. */
     getWaiting(): ChatWaiting | null;
+    /** The index of the message being edited in the box, or null. */
+    getEditing(): number | null;
     getRunner(): ChatRunner | null;
   };
   addEventListener<K extends keyof ChatElementEventMap>(
@@ -227,6 +241,9 @@ type Shown = {
   cards: Map<string, HTMLElement>;
 };
 
+/** What was typed, quoted and attached in the box. */
+type Draft = { text: string; quotes: ComposerQuote[]; files: File[] };
+
 type Instance = ReturnType<typeof chat>;
 
 const json = (value: unknown) => {
@@ -260,6 +277,10 @@ function render(el: AiChatElement, instance: Instance) {
     early: null as Shown | null,
     /** The slow-reply line, while a reply is slow. */
     slow: null as HTMLElement | null,
+    /** The message being edited, and what was in the box before it. `kept` are its attachments the box can't hold. */
+    edit: null as { index: number; draft: Draft; kept: MessageAttachment[]; line: HTMLElement } | null,
+    /** An edit is being sent, so the box is about to empty by itself. */
+    sending: false,
   }));
   memory.instance = instance;
   const api = () => memory.instance.api;
@@ -287,7 +308,21 @@ function render(el: AiChatElement, instance: Instance) {
     transcript.append(starters);
     el.append(transcript, composer);
 
-    composer.addEventListener("promptsubmit", (event) => submit(event.detail.value, event.detail.source));
+    composer.addEventListener("promptsubmit", (event) => {
+      if (memory.edit) {
+        // Refused, the edited text stays in the box.
+        if (!sendEdit(event.detail.value, event.detail.source)) event.preventDefault();
+      } else submit(event.detail.value, event.detail.source);
+    });
+    composer.addEventListener("keydown", (event) => {
+      // A menu over the box takes Escape first, and marks it handled.
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || !(event.target instanceof HTMLTextAreaElement)) return;
+      if (!api().cancelEdit()) return;
+      event.preventDefault();
+      composer.focus();
+    });
+    // A suggestion is a message of its own, not the edit. This runs before it's put in the box.
+    el.addEventListener("suggestionselect", () => void api().cancelEdit(), { capture: true });
     composer.addEventListener("promptstop", (event) => api().stop({ source: event.detail.source }));
     // Selected words in a message can be quoted into the box, and a quote takes you back to them.
     transcript.quotable = true;
@@ -313,6 +348,73 @@ function render(el: AiChatElement, instance: Instance) {
       return;
     }
     api().send(prompt, { source, model: chosenModel() });
+  }
+
+  function sendEdit(prompt: ComposerPrompt, source: ChangeSource) {
+    const { index, kept } = memory.edit!;
+    memory.sending = true;
+    try {
+      return api().edit(index, prompt, { source, model: chosenModel(), attachments: kept });
+    } finally {
+      memory.sending = false;
+    }
+  }
+
+  const readBox = (): Draft => {
+    const composer = composerOf();
+    return { text: composer.value, quotes: composer.quotes, files: composer.api.getFiles() };
+  };
+  function fillBox({ text, quotes, files }: Draft) {
+    const composer = composerOf();
+    composer.api.stopVoice();
+    composer.api.clear();
+    composer.value = text;
+    if (quotes.length) composer.quotes = quotes;
+    if (files.length) composer.api.addFiles(files);
+  }
+
+  /** Puts the message being edited in the box, with a line over it, or puts back what was there before. */
+  function editBox(index: number | null, messages: ChatMessage[], strings: ChatStrings) {
+    if (memory.edit && memory.edit.index !== index) {
+      const { draft, line } = memory.edit;
+      line.remove();
+      memory.edit = null;
+      if (index !== null) startEditing(index, messages[index], draft, strings);
+      // Once sent, the composer empties the box after this, so the draft waits for that.
+      else if (memory.sending) queueMicrotask(() => !memory.edit && fillBox(draft));
+      else fillBox(draft);
+    } else if (!memory.edit && index !== null) startEditing(index, messages[index], null, strings);
+
+    if (memory.edit) {
+      const label = memory.edit.line.querySelector("ai-chat-editing-label")!;
+      if (label.textContent !== strings.editing) label.textContent = strings.editing;
+      const cancel = memory.edit.line.querySelector("button")!;
+      if (cancel.textContent !== strings.editingCancel) cancel.textContent = strings.editingCancel;
+    }
+    el.toggleAttribute("data-editing", index !== null);
+    memory.shown.forEach(({ element }, at) => element.toggleAttribute("data-editing", at === index));
+  }
+
+  function startEditing(index: number, message: ChatMessage, draft: Draft | null, strings: ChatStrings) {
+    const line = document.createElement("ai-chat-editing");
+    line.slot = "header";
+    const wrapper = document.createElement("ui-button");
+    const press = document.createElement("button");
+    press.type = "button";
+    wrapper.append(press);
+    wrapper.addEventListener("action", () => {
+      api().cancelEdit();
+      composerOf().focus();
+    });
+    line.append(document.createElement("ai-chat-editing-label"), wrapper);
+
+    const files = (message.attachments ?? []).map((attachment) => ({ attachment, file: attachmentFile(attachment) }));
+    memory.edit = { index, draft: draft ?? readBox(), kept: [], line };
+    fillBox({ text: message.text, quotes: message.quotes ?? [], files: files.flatMap(({ file }) => file ?? []) });
+    const held = new Set(composerOf().api.getFiles());
+    memory.edit.kept = files.filter(({ file }) => !file || !held.has(file)).map(({ attachment }) => attachment);
+    composerOf().append(line);
+    announce(strings.editing);
   }
 
   /** A button on the slow-reply line was pressed. */
@@ -394,11 +496,8 @@ function render(el: AiChatElement, instance: Instance) {
     element.addEventListener("messageaction", (event) => {
       if (event.detail.value === "retry") api().retry(indexOf(element), { source: event.detail.source, model: chosenModel() });
       else if (event.detail.value === "edit") {
-        composerOf().value = element.text;
-        // Its quotes come back too.
-        const quotes = memory.instance.get().messages[indexOf(element)]?.quotes;
-        if (quotes?.length) composerOf().quotes = quotes;
-        composerOf().focus();
+        // The box holds the message until it's sent or cancelled.
+        if (api().startEdit(indexOf(element))) composerOf().focus();
       }
     });
     // The app does what the error's action asks, like connecting a service, then may retry.
@@ -755,7 +854,7 @@ function render(el: AiChatElement, instance: Instance) {
   measure?.observe(composerOf());
 
   const sync = () => {
-    const { messages, status, strings, suggestions, actions, floating, dropTarget, slow } = memory.instance.get();
+    const { messages, status, strings, suggestions, actions, floating, dropTarget, slow, editing } = memory.instance.get();
     const transcript = transcriptOf();
     const composer = composerOf();
     el.toggleAttribute("data-floating", floating);
@@ -831,10 +930,18 @@ function render(el: AiChatElement, instance: Instance) {
     slowLine(slow, strings);
     el.toggleAttribute("data-slow", slow);
 
-    // Only the newest turn can be retried, so earlier replies drop Retry.
+    editBox(editing, messages, strings);
+    const locking = lockedBy(messages);
+
+    // Only the newest turn can be retried, so earlier replies drop Retry. Nothing can be edited
+    // while a notice locks the box.
     const lastUser = lastIndex(messages, (message) => message.role === "user");
     memory.shown.forEach(({ data, element }, index) => {
-      if (data.role !== "assistant") return;
+      if (data.role !== "assistant") {
+        if (locking < 0) element.removeAttribute("actions");
+        else if (element.getAttribute("actions") !== "copy") element.setAttribute("actions", "copy");
+        return;
+      }
       const offered = (index > lastUser ? actions : actions.filter((word) => word !== "retry")).join(" ");
       if (element.getAttribute("actions") !== offered) element.setAttribute("actions", offered);
     });
@@ -858,15 +965,15 @@ function render(el: AiChatElement, instance: Instance) {
       memory.placeholder = null;
     }
     el.toggleAttribute("waiting", waiting !== null);
-    // What's typed while an approval or a plan waits decides it, so an agent's Send needs the person too.
+    // What's typed while an approval or a plan waits decides it, so an agent's Send needs the person
+    // too. An edit decides nothing: it drops the card.
     const send = composer.querySelector<HTMLElement>(":scope [data-part='send']");
     if (send) {
       const name = waiting?.kind === "approval" ? messages[waiting.index].approval!.name : "";
-      needsPerson(send, waiting?.kind === "approval" ? strings.approvalSendConfirm(name) : waiting?.kind === "plan" ? strings.planSendConfirm : "");
+      needsPerson(send, editing !== null ? "" : waiting?.kind === "approval" ? strings.approvalSendConfirm(name) : waiting?.kind === "plan" ? strings.planSendConfirm : "");
     }
 
     // A notice that locks the box, until it resets, it's dismissed or the app unlocks it.
-    const locking = lockedBy(messages);
     if (locking >= 0) {
       const lock = (memory.lock ??= { index: locking, disabled: composer.disabled, hint: composer.getAttribute("hint") });
       lock.index = locking;
@@ -900,6 +1007,7 @@ const parts = createParts(chat, {
       onAnswer: "chatanswer",
       onStop: "chatstop",
       onRetry: "chatretry",
+      onEdit: "chatedit",
       onSlowAction: "slowaction",
     },
     state: {
@@ -907,7 +1015,7 @@ const parts = createParts(chat, {
       status: { get: (api) => api.getStatus(), set: (api, value) => api.setStatus(value as ChatStatus) },
       alwaysAllowed: { get: (api) => api.getAlwaysAllowed(), set: (api, value) => api.setAlwaysAllowed(value as string[]) },
     },
-    api: ["send", "answer", "stop", "retry", "rate", "unlock", "updateCard", "clear", "slowAction", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked", "isSlow"],
+    api: ["send", "answer", "stop", "retry", "startEdit", "cancelEdit", "edit", "getEditing", "rate", "unlock", "updateCard", "clear", "slowAction", "getWaiting", "getRunner", "isBusy", "isWaiting", "isLocked", "isSlow"],
     render: (el, instance) => render(el as unknown as AiChatElement, instance),
   },
   pending: { tag: "ai-chat-pending" },
@@ -916,6 +1024,8 @@ const parts = createParts(chat, {
   stopped: { tag: "ai-chat-stopped", display: "block" },
   slow: { tag: "ai-chat-slow", display: "block" },
   "slow-label": { tag: "ai-chat-slow-label" },
+  editing: { tag: "ai-chat-editing", display: "block" },
+  "editing-label": { tag: "ai-chat-editing-label" },
 });
 
 /** The element's class, for `instanceof` checks. Undefined on a server, where nothing is defined. */
@@ -948,6 +1058,8 @@ if (AiChatElement) {
   }
   const methods: Record<string, (chat: AiChatElement, ...args: never[]) => unknown> = {
     send: (chat, text: string) => {
+      // A message of its own, even while another is being edited.
+      apiOf(chat)?.cancelEdit();
       chat.composer.value = text;
       return chat.composer.api.submit();
     },
@@ -979,5 +1091,7 @@ declare global {
     "ai-chat-stopped": HTMLElement;
     "ai-chat-slow": HTMLElement;
     "ai-chat-slow-label": HTMLElement;
+    "ai-chat-editing": HTMLElement;
+    "ai-chat-editing-label": HTMLElement;
   }
 }

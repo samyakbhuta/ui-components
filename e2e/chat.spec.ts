@@ -163,3 +163,44 @@ test("Stop on a slow reply stops it, and focus goes back to the box", async ({ p
   await expect(line).toHaveCount(0);
   await expect(chat.getByRole("textbox", { name: "Prompt" })).toBeFocused();
 });
+
+test("Edit replaces the message and what came after it, with a readable line over the box @theme", async ({ page }) => {
+  const chat = page.locator("#chat ai-chat");
+  const prompt = chat.getByRole("textbox", { name: "Prompt" });
+  await chat.evaluate((element) => {
+    Object.assign(element, {
+      model: async function* ({ messages }: { messages: { text: string }[] }) {
+        yield `Echo: ${messages.at(-1)!.text}`;
+      },
+      messages: ["one", "two", "three"].flatMap((text) => [
+        { role: "user", text },
+        { role: "assistant", text: `Echo: ${text}` },
+      ]),
+    });
+  });
+  const first = chat.locator("ai-message[from='user']").first();
+  await first.hover();
+  await first.getByRole("button", { name: "Edit" }).click();
+  await expect(prompt).toBeFocused();
+  await expect(prompt).toHaveValue("one");
+  const line = chat.locator("ai-chat-editing");
+  await expect(line).toBeVisible();
+  const [text, background] = await line.evaluate((element) => [getComputedStyle(element).color, getComputedStyle(element.closest("[data-part='card']")!).backgroundColor]);
+  expect(contrastRatio(text, background)).toBeGreaterThanOrEqual(4.5);
+  expect(await sidewaysOverflow(page)).toBe(0);
+
+  await prompt.press("Escape");
+  await expect(line).toHaveCount(0);
+  await expect(chat.locator("ai-message")).toHaveCount(6);
+
+  await first.hover();
+  await first.getByRole("button", { name: "Edit" }).click();
+  await prompt.fill("uno");
+  await prompt.press("Enter");
+  await idle(page);
+  await expect(chat.locator("ai-message")).toHaveCount(2);
+  await expect(first).toContainText("uno");
+  await expect(chat.locator("ai-message").last()).toContainText("Echo: uno");
+  await expect(line).toHaveCount(0);
+  await expect(prompt).toHaveValue("");
+});

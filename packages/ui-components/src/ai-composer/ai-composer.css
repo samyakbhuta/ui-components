@@ -87,6 +87,11 @@
     color: color-mix(in srgb, var(--_ai-composer-color) 60%, var(--_ai-composer-background));
   }
 
+  /* What's slotted over the prompt, like the chat's "Editing your message". */
+  ai-composer [data-part="header"]:empty {
+    display: none;
+  }
+
   /* Attachments */
 
   /* The tray and its cards are ui-sdk's File Input list and items, which its stylesheet draws as a
@@ -1120,7 +1125,7 @@
     }
 
     /* Files, quotes and the suggestion hint take a row of their own above. */
-    ai-composer :is([data-part="attachments"], [data-part="quotes"], [data-part="menu-hint"]) {
+    ai-composer :is([data-part="header"], [data-part="attachments"], [data-part="quotes"], [data-part="menu-hint"]) {
       flex: 1 0 100%;
       order: -1;
     }

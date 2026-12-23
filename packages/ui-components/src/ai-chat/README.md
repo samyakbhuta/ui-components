@@ -108,6 +108,7 @@ chat.model = async function* () {
 | `drop-target` | unset | Where files can be dropped, when the message box takes attachments: `box`, `chat` (anywhere on the chat) or `page` (anywhere on the page). Unset leaves it to the message box's own `drop-target`. See [Attachments](#attachments). |
 | `slow-after` | `20` | Seconds a reply can go with no words (only thinking, or nothing yet) before the chat says it's slow, with Try another model and Stop. `0` turns it off. See [Slow replies](#slow-replies). |
 | `floating` | off | The message box floats over the bottom of the conversation, which scrolls on under it and shows around the box, as in many phone chat apps. The chat measures the box, so the last message always scrolls clear of it. See [A floating message box](#a-floating-message-box). |
+| `data-editing` | set by the element | Present while a message is being edited, on the chat and on that `<ai-message>`. Style it, don't set it. |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
 | `data-status` | set by the element | `idle`, `streaming` or `waiting`. Style it, don't set it. |
@@ -165,6 +166,10 @@ The themes float the box for every chat, with or without the attribute.
 | `api.send(prompt)` | Sends a `ComposerPrompt`, as Send does. While a question, an approval or a plan waits, the text answers it. |
 | `api.answer(index, answer)` | Answers the card in the message at `index`, as pressing it does. |
 | `api.retry(index?)` | Asks again for the reply at `index`, or the newest. |
+| `api.startEdit(index)` | Puts your message at `index` in the box to edit, as its Edit button does. Returns `false` when it isn't yours, or a notice locks the box. See [Editing a message](#editing-a-message). |
+| `api.cancelEdit()` | Stops editing and puts the box back as it was, as Cancel does. |
+| `api.getEditing()` | The index of the message being edited, or `null`. |
+| `api.edit(index, prompt)` | Replaces your message at `index` with a `ComposerPrompt`, drops everything after it and asks again, without the box. Returns `false` while a reply comes in. |
 | `api.rate(index, feedback)` | Rates the reply at `index`, `"good"`, `"bad"` or `null`. |
 | `api.getWaiting()` | The card the conversation waits on, as `{ index, kind }`, or `null`. |
 | `api.getRunner()` | The runner in use, or `null`. |
@@ -184,6 +189,7 @@ Each `detail` is `{ value, reason, source }`, as ui-sdk's events are. Like their
 | `chatanswer` | `{ index, answer }` | A card is about to be answered: pressed (`"press"`), typed in the box (`"typed"`) or from code (`"imperative"`). Cancelable. |
 | `chatstop` | `null` | Stop was pressed (`"press"`), or `stop()` called (`"imperative"`). |
 | `chatretry` | the reply's index | Retry was pressed, or `retry()` called. Cancelable. |
+| `chatedit` | `{ index, prompt }` | An edited message is about to replace the one at `index`, and everything after it. `reason` is `"submit"` or `"imperative"`. It fires instead of `chatsend`. Cancelable: `preventDefault()` keeps the conversation as it was, and the edited text in the box. Without a runner, change the messages yourself. |
 | `slowaction` | `"model"` or `"stop"` | Try another model or Stop was pressed on the slow-reply line. For `"model"` the chat does nothing more: your app decides. For `"stop"`, `preventDefault()` keeps the reply going. See [Slow replies](#slow-replies). |
 | `noticeaction` | `{ value, reason, source }` | A button or link on a notice in the chat was pressed. The chat passes it on from the `<ai-notice>`, since ui-sdk-style events don't bubble. Cancelable: on a link, `preventDefault()` keeps it from opening. |
 | `cardaction` | `{ value, reason, source, card, index }` | A button on a status card was pressed. `value` is the action's, `card` is the card's `id` and `index` is its message's. The chat passes it on from the `<ai-card>`. Cancelable. |
@@ -209,6 +215,7 @@ chat.runner = runner; // or drive your own view from runner.subscribe()
 | `send(prompt, { model? })` | Adds a message of yours and runs the model. `model` is a label for the reply. Returns `false` while a reply comes in or a card waits. |
 | `answer(index, answer)` | Answers the card in the message at `index`. While the model waits on it, the answer comes back from its `yield`; for a card in a saved chat, the model is asked again. |
 | `stop()`, `retry(index?)` | Stop and Retry. |
+| `edit(index, prompt, { model?, attachments? })` | Replaces your message at `index`, drops everything after it and runs the model from there. A card waiting for an answer is dropped too. `attachments` are ones the message keeps, beside the prompt's files. Returns `false` while a reply comes in. |
 | `setMessages(messages, { reason? })` | Replaces the conversation. With `"replace"` (the default) or `"clear"`, a reply coming in stops. |
 | `model`, `alwaysAllowed` | The model it runs, and the tools chosen with Always allow. |
 
@@ -224,6 +231,12 @@ chat.addEventListener("chatsend", (event) => {
   chat.messages = [...chat.messages, { role: "user", text: event.detail.value.text }];
   chat.status = "streaming";
   myBackend.send(event.detail.value);
+});
+chat.addEventListener("chatedit", (event) => {
+  const { index, prompt } = event.detail.value;
+  chat.messages = [...chat.messages.slice(0, index), { role: "user", text: prompt.text }];
+  chat.status = "streaming";
+  myBackend.edit(index, prompt);
 });
 myBackend.onUpdate((messages, busy) => {
   chat.messages = messages; // a streaming reply has `streaming: true`
@@ -308,6 +321,25 @@ chat.addEventListener("slowaction", (event) => {
 
 A reply that ends with nothing in it (no words, card or tool call, even if it thought) shows "The model ended without a reply. Press Retry to try again." as its error, with Retry, instead of an empty bubble.
 
+## Editing a message
+
+**Edit** on a message of yours puts it in the box, with its quotes and files, under "Editing your message. Later messages will be removed." and a **Cancel** button. The message is outlined in the conversation meanwhile. Sending replaces that message, drops every message after it, and the model answers from there. Your model gets the conversation as it now is, ending with the edited message.
+
+- **Cancel**, or Escape in the box, leaves the conversation alone.
+- Whatever was in the box before Edit comes back, after Cancel and after sending.
+- A file saved without its contents (by name only), or one the box doesn't take, can't go back in the box. It stays on the message.
+- While a question, approval or plan waits, sending an edit drops that card instead of answering it.
+- While a reply comes in, you can start an edit, and send it once the reply ends. While a notice locks the box, messages don't offer Edit.
+- A suggestion, or `chat.send()`, is a message of its own: it ends the edit first.
+
+The messages it drops are gone. To keep them, copy `chat.messages` in `chatedit`, which fires first:
+
+```ts
+chat.addEventListener("chatedit", (event) => {
+  saveVersion(chat.messages, event.detail.value.index); // your own function
+});
+```
+
 ## Quoting
 
 Selecting words anywhere in a message, its cards included, shows a **Quote** button. Words from a card, like a plan's step or a failed command's output, are labelled with it. Pressing it adds them to the box as a card, and several can be added; then people type what they want to ask. The sent message shows the quotes in it, in the order written, between your words, and pressing one scrolls back to the message it came from and marks it for a moment.
@@ -326,7 +358,7 @@ chat.model = async function* ({ messages }) {
 
 - `chat.composer.quoteStyle = "markdown"` puts quotes into the text as `> ` lines instead, so they arrive in `text`.
 - `chat.transcript.quotable = false` turns quoting off.
-- Edit on a message brings its quotes back into the box.
+- [Edit](#editing-a-message) on a message brings its quotes back into the box.
 - While a question, approval or plan waits, what's typed answers it, and answers have no room for cards: quotes go into the answer's text as `> ` lines, after their label.
 
 ## Saving and restoring
@@ -420,6 +452,8 @@ An `<ai-composer>` or `<ai-transcript>` written inside is used instead of a new 
 | `slow` | `Still thinking. This model can be slow.`: under a reply with no words after `slow-after` seconds |
 | `slowModel` | `Try another model` |
 | `slowStop` | `Stop` |
+| `editing` | `Editing your message. Later messages will be removed.`: over the prompt while a message is edited |
+| `editingCancel` | `Cancel` |
 | `noModel` | `No model is connected. Set the chat's model property.` |
 | `starters` | `Suggestions`: the starters' accessible name |
 | `followUps` | `Follow-up questions` |
@@ -489,9 +523,10 @@ In a browser without WebMCP it does nothing. WebMCP is still a draft, behind a f
 - **Screen readers:**
   - The transcript reads each finished reply out once, not every word as it streams in.
   - It reads out the slow-reply line once, as it appears.
+  - Edit reads out that you're editing, and what sending does.
   - It also reads out a question, an approval or a plan that's waiting, with "Waiting for your answer", "Waiting for your approval" or "Waiting for your review".
 - **Focus:**
-  - It stays in the message box while you chat.
+  - It stays in the message box while you chat. Edit moves it there, and Cancel leaves it there.
   - A question, an approval or a plan doesn't take it. People move to the card, or type their answer.
 - Everything inside is a ui-sdk part, so keyboard use, ARIA and ui-sdk's agent bridge work as they do for each component.
 - An agent decides nothing on an approval or a plan by itself: each choice asks the person first, and so does Send message while one waits, since what's typed then decides it.

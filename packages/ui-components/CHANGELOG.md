@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Edit** on a message in `<ai-chat>` edits that message, instead of sending a second copy at the end ([#172](https://github.com/samyakbhuta/ui-components/issues/172)). The box says "Editing your message. Later messages will be removed.", with **Cancel** (or Escape), and the message is outlined. Sending replaces it, drops what came after, and the model answers from there. Its quotes and files come back into the box, and what was typed there before returns afterwards. It fires the new cancelable `chatedit` instead of `chatsend`; a chat with `runner = null` should handle it. New: `api.startEdit()`, `api.cancelEdit()`, `api.getEditing()` and `api.edit()`, `edit()` on the runner, the strings `editing` and `editingCancel`, and `data-editing`.
+- `<ai-composer>` takes children with `slot="header"`, over the prompt inside the box.
+
 ## 0.1.0-beta.11 (2026-12-23)
 
 - `<ai-artifact>` can show the app's own page without the sandbox ([#165](https://github.com/samyakbhuta/ui-components/issues/165)). Give its address as `trustedSrc` in `page`, in place of `src`, and the page keeps the person's sign-in. It's only for a page the app's makers wrote, never one an AI wrote, and such a page must sandbox any AI page it holds. Only an address on the app's own origin works; any other is refused. `src` and `html` stay as locked as before.
