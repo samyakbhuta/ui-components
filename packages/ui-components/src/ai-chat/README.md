@@ -44,7 +44,7 @@ It returns an async generator (or any async iterable) of chunks, or a promise of
 | --- | --- |
 | `"text"` or `{ type: "text", text }` | Text added to the reply, as Markdown. |
 | `{ type: "thinking", text?, done? }` | An [`<ai-thinking>`](../ai-thinking/README.md) above the reply, with `text` added to its reasoning. It finishes at `done: true`, or when text or a tool call arrives. |
-| `{ type: "tool", id, name, label?, input? }` | An [`<ai-tool-call>`](../ai-tool-call/README.md), running. |
+| `{ type: "tool", id, name, label?, input? }` | An [`<ai-tool-call>`](../ai-tool-call/README.md), running. It shows where it happened: between the words before it and the words after, or above the text when it comes first. |
 | `{ type: "tool-result", id, summary?, output?, error? }` | Finishes the tool call with that `id`, or fails it with `error`. |
 | `{ type: "sources", sources }` | An [`<ai-sources>`](../ai-sources/README.md) under the reply, linking its `[1]` markers. |
 | `{ type: "suggestions", suggestions }` | Follow-up questions under the reply, which send when pressed. Only the newest reply keeps them. |
@@ -375,7 +375,8 @@ Each `ChatMessage` is `{ role, text, createdAt }`, plus what the reply held:
 - `model`: on a reply, the label of the model that wrote it;
 - `quotes`: on a message of yours, the words it quoted, as `{ text, from, id, source?, at? }`, with `at` saying where in `text` each sits when people wrote between quotes, with `source` naming the card for words from one, like "Plan: Surprise party", where `id` is the quoted message's index in `messages`. The model gets them too, apart from `text`, so you decide how to put them in its prompt;
 - `error`, `errorAction` (the `{ value, label }` of the error's action, if it had one), `stopped` and `feedback`;
-- `thinking`, `tools` and `sources`, and `suggestions`, the follow-ups, which only the newest message that has them shows;
+- `thinking` and `sources`, and `suggestions`, the follow-ups, which only the newest message that has them shows;
+- `tools`, the tool calls. One that ran partway through the words has `at`, how many characters of `text` came before it, and shows there; without `at` it shows above the text;
 - while a reply streams in, `streaming: true`, `thinking.done: false` and `running: true` on a tool still running. A finished conversation has none of them;
 - a `question` with its `answer`, a set of `questions` with its `answers`, an `approval` with its `decision`, or a `plan` with its `decision`.
 

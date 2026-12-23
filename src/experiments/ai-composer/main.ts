@@ -490,6 +490,7 @@ const pretendChatModel: ChatModel = async function* ({ messages, signal }) {
   }
   yield { type: "thinking", text: "Looking up what custom elements are." };
   await pause(600);
+  yield* stream("I'll look that up first.\n\n");
   yield { type: "tool", id: "search", name: "web_search", label: "Searching the web…", input: { query: asked } };
   await pause(500);
   yield { type: "tool-result", id: "search", summary: "Searched the web", output: "2 results" };

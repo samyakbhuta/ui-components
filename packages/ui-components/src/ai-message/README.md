@@ -61,6 +61,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | `streaming`, `error`, `feedback`, `versions`, `version` | What the message shows now. `error` and `feedback` are `null` when unset, and `version` is the one showing, the last when none was asked for. Setting `feedback` or `version` doesn't fire `messagefeedback` or `messageversion`. |
 | `errorAction` | A button beside the error, `{ value, label }`, like `{ value: "connect", label: "Connect AI" }`, or `null`. It shows only while there's an error, for a way out Retry can't give, like connecting a service. Pressing it fires `erroraction` and changes nothing else. The label is text only. |
 | `quotes` | Words quoted from earlier in the conversation, shown in the message, each a line or two: `{ text, from?, id?, source?, at? }[]`. `source`, for words from a card like a plan, shows above the words. `at` is how many characters of `text` come before the quote, so it sits where it was written, between the words; without it, before them. Every quote looks alike, wherever it sits. A quote with an `id` is a button that fires `quoteopen`; without one, it's a quote block. Text only. |
+| `inserts` | Elements of yours shown between the words, like a tool call: `{ element, at? }[]`. `at` is how many characters of `text` come before it; without it, before the words. See [Between the words](#between-the-words). |
 | `time` | The same as the attribute, as a `Date`, or `null`. Also takes an ISO string or milliseconds. |
 | `attachments` | Files shown above the text: `File` objects, like the ones `<ai-composer>` sends, or `{ name, type?, size?, url? }`. Images show as thumbnails that open full size; other files show their name and size, and open in a new tab when they have a `url`. |
 | `strings` | Words to replace; see below. |
@@ -288,6 +289,19 @@ Children with `slot="header"` go above the text, and `slot="footer"` below it, b
 </ai-message>
 ```
 
+### Between the words
+
+`inserts` puts elements of yours between the words, so a reply that talks, uses a tool and talks again reads in that order. Set it to a new array each time, with `at` as the length of the text so far:
+
+```ts
+const call = document.createElement("ai-tool-call");
+call.name = "search_web";
+reply.inserts = [...(reply.inserts ?? []), { element: call, at: reply.text.length }];
+reply.appendText("Here's what I found."); // goes on below the tool call
+```
+
+The text is split where an insert sits, and each side renders as Markdown by itself, so place one between paragraphs. An insert stays on the page while text streams in around it, so it keeps focus and stays open. It has `data-insert` while it's in the message. Copy leaves it out.
+
 ## Styling
 
 The CSS sits in the `ai-message` cascade layer, so your unlayered rules win over it.
@@ -304,7 +318,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `error-icon`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. The error's action is a slot part, `<ai-message-error-action>` with `data-slot="message-error-action"`, holding a ui-sdk Button. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, an element from `inserts` (with `data-insert`), `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `error-icon`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. The error's action is a slot part, `<ai-message-error-action>` with `data-slot="message-error-action"`, holding a ui-sdk Button. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
 
 ## Accessibility
 

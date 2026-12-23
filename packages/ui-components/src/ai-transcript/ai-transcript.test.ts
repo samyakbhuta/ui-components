@@ -64,6 +64,16 @@ test("it's busy while a message streams, and reads each finished reply out once"
   expect(transcript.hasAttribute("aria-busy")).toBe(false);
   expect(announced()).toBe("Hello there.");
 
+  // Tool calls between the words announce themselves, so they're left out.
+  const steps = document.createElement("ai-message");
+  steps.streaming = true;
+  transcript.append(steps);
+  steps.text = "First.Then.";
+  steps.inserts = [{ element: Object.assign(document.createElement("div"), { textContent: "Ran it" }), at: 6 }];
+  steps.done();
+  await frame();
+  expect(announced()).toBe("First. Then.");
+
   transcript.strings = { reply: (text) => `Reply: ${text}` };
   const second = document.createElement("ai-message");
   second.streaming = true;

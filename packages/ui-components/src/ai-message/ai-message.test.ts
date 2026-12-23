@@ -780,3 +780,40 @@ test("an agent can open an image and page through them", async () => {
   expect(images?.actions).toEqual(expect.arrayContaining(["next", "previous", "setPage"]));
   message.remove();
 });
+
+test("inserts sit between the words, and stay put while text streams in around them", async () => {
+  const step = (name: string) => Object.assign(document.createElement("button"), { textContent: name });
+  const [first, second] = [step("one"), step("two")];
+  const { message, body } = await mount("<ai-message streaming></ai-message>", (m) => {
+    m.text = "Checking.";
+    m.inserts = [{ element: first, at: 9 }];
+  });
+  const words = () => [...body().children].map((child) => child.textContent);
+  expect(words()).toEqual(["Checking.", "one"]);
+  const paragraph = body().firstElementChild;
+  first.focus();
+  message.text += "That fits.";
+  message.inserts = [...message.inserts!, { element: second, at: message.text.length }];
+  message.text += "\n\nDone.";
+  message.done();
+  await settle();
+  expect(words()).toEqual(["Checking.", "one", "That fits.", "two", "Done."]);
+  expect(document.activeElement).toBe(first);
+  expect(body().firstElementChild).toBe(paragraph);
+
+  // New words for the parts render the text again, but not the inserts.
+  message.strings = { copyCode: "Copier" };
+  await settle();
+  expect(document.activeElement).toBe(first);
+  expect(words()).toEqual(["Checking.", "one", "That fits.", "two", "Done."]);
+
+  message.inserts = [{ element: second }];
+  await settle();
+  expect(words()).toEqual(["two", "Checking.That fits.", "Done."]);
+  expect(first.isConnected).toBe(false);
+  expect(first.hasAttribute("data-insert")).toBe(false);
+  message.inserts = undefined;
+  await settle();
+  expect(words()).toEqual(["Checking.That fits.", "Done."]);
+  message.remove();
+});

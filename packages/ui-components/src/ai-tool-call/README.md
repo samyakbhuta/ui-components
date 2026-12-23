@@ -2,7 +2,7 @@
 
 One step an AI agent takes, like searching the web, reading a file or running code. While it runs, a spinner and shimmering text show what it's doing. Once it's done or has failed, it stays as a one-line summary like "Read src/main.ts", which opens to show what the tool was given and what came back.
 
-Put tool calls in an [`<ai-message>`](../ai-message/README.md)'s header, next to [`<ai-thinking>`](../ai-thinking/README.md), so the steps sit above the answer they led to.
+Put tool calls in an [`<ai-message>`](../ai-message/README.md)'s header, next to [`<ai-thinking>`](../ai-thinking/README.md), so the steps sit above the answer they led to. For a step taken partway through the reply, use the message's [`inserts`](../ai-message/README.md#between-the-words) instead, so it sits between the words. [`<ai-chat>`](../ai-chat/README.md) does both for you.
 
 It's built as a ui-sdk primitive, `tool-call` (in `tool-call.ts`), rendered as custom elements with ui-sdk's `createParts`, and the details open from ui-sdk's Collapsible. So its changes carry a reason and a source like ui-sdk's own, and AI agents can open the details.
 

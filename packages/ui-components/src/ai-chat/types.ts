@@ -154,6 +154,8 @@ export type ChatToolCall = {
   output?: unknown;
   error?: string;
   running?: boolean;
+  /** How many characters of the reply's `text` came before it, so it shows there. Absent or 0: above the words. */
+  at?: number;
 };
 
 /** One message of the conversation, as `messages` holds it: plain data, to save and set again. */

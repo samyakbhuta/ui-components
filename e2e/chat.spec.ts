@@ -19,6 +19,9 @@ test("a starter sends, and the reply streams in with thinking, a tool call, sour
   const reply = chat.locator("ai-message:not([from='user'])").last();
   await expect(reply.locator("ai-thinking")).toHaveAttribute("data-done", "");
   await expect(reply.locator("ai-tool-call")).toHaveAttribute("data-done", "");
+  // It reads in the order it happened: the tool call sits between the words around it.
+  const body = reply.locator("[data-part='body'] > *");
+  await expect(body).toHaveText([/^I'll look that up first\.$/, /Searched the web/, /^Custom elements let you/]);
   await expect(reply.getByRole("link", { name: "Source 1: Using custom elements" })).toBeVisible();
   await expect(reply.getByRole("list", { name: "Follow-up questions" })).toBeVisible();
   await expect(page.locator("#chat .event-log")).toHaveText('chatchange {"value": 2 messages}');

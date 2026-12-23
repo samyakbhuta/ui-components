@@ -191,6 +191,40 @@ test("thinking, tool calls, sources and follow-ups show on the reply, and are sa
   });
 });
 
+test("a reply reads in the order it happened, with each tool call between the words around it", async () => {
+  const { chat, replies, idle } = await mount("<ai-chat></ai-chat>", (c) => {
+    c.model = async function* () {
+      yield { type: "tool", id: "t0", name: "get_time" };
+      yield { type: "tool-result", id: "t0", output: "noon" };
+      yield "I'll check first.";
+      yield { type: "tool", id: "t1", name: "list" };
+      yield { type: "tool-result", id: "t1", output: "2" };
+      yield { type: "tool", id: "t2", name: "start" };
+      yield { type: "tool-result", id: "t2", output: "ok" };
+      yield "Done!";
+    };
+  });
+  const order = () =>
+    [...replies()[0].querySelectorAll("ai-tool-call, [data-part='body'] > p")].map((part) => (part as HTMLElement & { name?: string }).name ?? part.textContent);
+  await send(chat, "Remind me");
+  await idle();
+  const inOrder = ["get_time", "I'll check first.", "list", "start", "Done!"];
+  expect(order()).toEqual(inOrder);
+  expect(chat.messages[1].text).toBe("I'll check first.Done!");
+  expect(chat.messages[1].tools!.map((tool) => tool.at)).toEqual([undefined, 17, 17]);
+
+  // Saved and restored, it reads the same; a chat saved before there was `at` keeps its tool calls on top.
+  const saved: ChatMessage[] = JSON.parse(JSON.stringify(chat.messages));
+  chat.messages = [];
+  chat.messages = saved;
+  await settle();
+  expect(order()).toEqual(inOrder);
+  expect([...replies()[0].querySelectorAll("ai-tool-call")].map((call) => call.status)).toEqual(["done", "done", "done"]);
+  chat.messages = saved.map((message) => ({ ...message, ...(message.tools ? { tools: message.tools.map(({ at: _at, ...tool }) => tool) } : {}) }));
+  await settle();
+  expect(order()).toEqual(["get_time", "list", "start", "I'll check first.Done!"]);
+});
+
 test("a question waits for the answer, which comes back into the model; the reply carries on below", async () => {
   const answers: (ChatAnswer | undefined)[] = [];
   const { chat, view, prompt, replies, idle, waiting } = await mount("<ai-chat></ai-chat>", (c) => {
