@@ -2,7 +2,7 @@
 // anywhere, and the `chat` primitive (or your own view) shows what it writes.
 import type { ChangeSource } from "@ui-sdk/core";
 import type { ApprovalDecisionDetail } from "../ai-approval/approval.ts";
-import type { MessageErrorAction } from "../ai-message/message.ts";
+import type { MessageAttachment, MessageErrorAction } from "../ai-message/message.ts";
 import type { PlanDecisionDetail } from "../ai-plan/plan.ts";
 import type { QuestionAnswer } from "../ai-question/question.ts";
 import type {
@@ -392,6 +392,15 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
 
   const lastUser = () => lastIndex(messages, (message) => message.role === "user");
 
+  /** Adds a message of yours to what's there and runs the model on it. */
+  const ask = (prompt: ChatPrompt, attachments: MessageAttachment[], label: string | undefined, source: ChangeSource) => {
+    const message: ChatMessage = { role: "user", text: prompt.text, createdAt: new Date().toISOString() };
+    if (prompt.quotes?.length) message.quotes = prompt.quotes.map((quote) => ({ ...quote }));
+    if (attachments.length) message.attachments = attachments;
+    messages = [...messages, message];
+    void start(prompt, label, source);
+  };
+
   const runner: ChatRunner = {
     get model() {
       return model;
@@ -412,11 +421,15 @@ export function createChatRunner(options: ChatRunnerOptions = {}): ChatRunner {
     },
     send(prompt, { source = "programmatic", model: label } = {}) {
       if (run) return false;
-      const message: ChatMessage = { role: "user", text: prompt.text, createdAt: new Date().toISOString() };
-      if (prompt.quotes?.length) message.quotes = prompt.quotes.map((quote) => ({ ...quote }));
-      if (prompt.files.length) message.attachments = [...prompt.files];
-      messages = [...messages, message];
-      void start(prompt, label, source);
+      ask(prompt, [...prompt.files], label, source);
+      return true;
+    },
+    edit(index, prompt, { source = "programmatic", model: label, attachments = [] } = {}) {
+      if (messages[index]?.role !== "user" || status === "streaming") return false;
+      // A model paused on a card stops: the card goes with everything else after the message.
+      cancel();
+      messages = messages.slice(0, index);
+      ask(prompt, [...attachments, ...prompt.files], label, source);
       return true;
     },
     answer(index, answer, { source = "programmatic" } = {}) {
