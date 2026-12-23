@@ -85,6 +85,21 @@ test("the button opens a modal dialog named Settings, on its first section, with
   expect(events).toMatchObject([{ type: "openchange", value: true, reason: "trigger-press" }]);
 });
 
+test("a section shows the built-in icon it names, or a copy of the app's own", async () => {
+  const own = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  own.id = "own";
+  const { view } = await opened((element) => {
+    const [general, notifications, privacy] = sections();
+    element.sections = [{ ...general!, icon: "account" }, { ...notifications!, icon: "people" }, { ...privacy!, icon: own }];
+  });
+  const icon = (name: string) => view.getByRole("button", { name }).querySelector("svg")!;
+  expect(icon("General").dataset.icon).toBe("account");
+  expect(icon("Notifications").dataset.icon).toBe("people");
+  expect(icon("Notifications").innerHTML).not.toBe(icon("General").innerHTML);
+  expect(icon("Privacy").id).toBe("own");
+  expect(icon("Privacy")).not.toBe(own);
+});
+
 test("a section opens from the sidebar, and is still there the next time", async () => {
   const { view, events, shown, user, element } = await opened();
   await user.click(view.getByRole("button", { name: "Privacy" }));

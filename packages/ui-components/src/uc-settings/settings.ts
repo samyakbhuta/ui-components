@@ -43,6 +43,7 @@ export type SettingItem = {
 export type SettingIconName =
   | "general"
   | "account"
+  | "people"
   | "billing"
   | "usage"
   | "appearance"

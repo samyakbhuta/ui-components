@@ -237,6 +237,15 @@ function settingSections(picker: HTMLElement): SettingSection[] {
       ],
     },
     {
+      id: "guests",
+      label: "Guests",
+      icon: "people",
+      items: [
+        { id: "guests", label: "Let guests set reminders", type: "switch", description: "Only for people you invite.", keywords: ["people", "family", "sharing"] },
+        { id: "invite", label: "Invite a guest", type: "button", action: "Copy link", keywords: ["people", "share"] },
+      ],
+    },
+    {
       id: "model",
       label: "Model",
       icon: "model",

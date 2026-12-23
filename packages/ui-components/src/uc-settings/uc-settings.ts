@@ -120,6 +120,7 @@ const gear =
 const sectionIcons: Record<SettingIconName, string> = {
   general: gear,
   account: '<circle cx="12" cy="8" r="4"/><path d="M5 20.5c.6-3.8 3.3-6 7-6s6.4 2.2 7 6"/>',
+  people: '<circle cx="9" cy="8" r="3.75"/><path d="M2.5 20.25c.55-3.7 3-5.75 6.5-5.75s5.95 2.05 6.5 5.75"/><path d="M15.5 4.5a3.75 3.75 0 0 1 0 7M18 14.9c1.95.9 3.15 2.7 3.5 5.35"/>',
   billing: '<rect x="2.75" y="5" width="18.5" height="14" rx="2"/><path d="M2.75 9.75h18.5M6.5 15h4"/>',
   usage: '<path d="M5.3 18.7a9.25 9.25 0 1 1 13.4 0"/><path d="m12 13 3.5-4.5"/>',
   appearance:
