@@ -48,7 +48,7 @@ If saving fails, set the old value back in `values` and tell the person. To refu
 | --- | --- |
 | `id` | Keep it unique. |
 | `label` | Its name in the sidebar and its heading. One word is best, like "Privacy". |
-| `icon` | One of `general`, `account`, `billing`, `usage`, `appearance`, `notifications`, `privacy`, `model`, `keyboard`, `plugins`, `code` or `about`, or your own `<svg>` element, which is copied. |
+| `icon` | One of `general`, `account`, `people`, `billing`, `usage`, `appearance`, `notifications`, `privacy`, `model`, `keyboard`, `plugins`, `code` or `about`, or your own `<svg>` element, which is copied. |
 | `description` | A line under its heading. |
 | `keywords` | Other words that find the whole section. Never shown. |
 | `separated` | A line above it in the sidebar, to start a new group. |
