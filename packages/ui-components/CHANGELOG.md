@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Delete forever** in `<ai-chat-list>`'s delete question is red, as it was meant to be ([#185](https://github.com/samyakbhuta/ui-components/issues/185)). The rule for the dialog's plain buttons won over it, so it looked the same as Cancel.
+- In the Studio, Terminal and Paper themes, a link among an `<ai-notice>`'s actions keeps its button colours inside a message. The themes coloured it like a link in the words, which left a `primary` one with no visible text. A sent file's link keeps its own colour too.
+- A card under a reply's words in `<ai-message>` sits `0.75rem` below them, like the next paragraph, instead of `0.25rem`, and so does a card under another card. This covers `<ai-card>`, `<ai-card-list>`, `<ai-notice>`, `<ai-question>`, `<ai-questions>`, `<ai-approval>` and `<ai-plan>`.
+
 ## 0.1.0-beta.12 (2026-12-24)
 
 - A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.

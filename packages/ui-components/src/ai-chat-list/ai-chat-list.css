@@ -311,7 +311,8 @@
     outline: auto;
   }
 
-  ai-chat-list [data-part="confirm-delete"] {
+  /* Named inside the actions, so it holds over their plain buttons above. */
+  ai-chat-list [data-part="dialog-actions"] [data-part="confirm-delete"] {
     border-color: transparent;
     background: color-mix(in srgb, #c00 85%, CanvasText);
     color: white;
