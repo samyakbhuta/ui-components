@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `<ai-transcript>`, and so `<ai-chat>`, no longer stops short of the end when it changes width as a reply ends, like when a page opens beside it ([#184](https://github.com/samyakbhuta/ui-components/issues/184)). As the text rewrapped, the browser could move it up, and ui-sdk's follower took that for the person scrolling. For a moment after its width changes, only a wheel, touch, press or key lets go of the end.
 - Code too wide for its box in `<ai-message>`, and so `<ai-chat>`, has a **Wrap** button beside Copy. It breaks the long lines to fit, and pressing it again goes back to scrolling. Copy still copies the code as written. Set the new `wrap-code` on either element to start wrapped; it's off by default. New strings: `wrapCode` and `wrapCodeName`.
 - Code wider than its box in `<ai-message>` and `<ai-plan>` can be scrolled from the keyboard ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). It takes focus, named for its language ("ts code", the new `codeName` in `strings`), and the arrow keys scroll it. Code that fits isn't a Tab stop.
 - Headings in a reply never skip a level ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). The first is an `h3` whatever level the reply wrote, and each one after goes at most a level deeper, so `###` alone is an `h3`, not an `h5`, and `#` then `###` is `h3` then `h4`. A heading's level never changes while the reply streams in. `renderMarkdown()` takes an `outline` for a reply rendered in pieces.
