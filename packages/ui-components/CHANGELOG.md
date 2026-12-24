@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `<ai-artifact-list>` can rename and delete pages, like `<ai-chat-list>` ([#182](https://github.com/samyakbhuta/ui-components/issues/182)). Set `actions="rename delete"` for an options menu on each page; without it there's no menu. **Rename** edits the title in place, and **Delete** asks first. Each fires a cancelable event, `pagerename` (`{ id, title }`) or `pagedelete` (the `id`), and shows in the list at once. In code: `api.rename(id, title)` and `api.remove(id)`.
+- `<ai-artifact-list>` shows when each page last changed, from `updatedAt`: "Today, 9:30 am", "Yesterday, 4:10 pm" or "20 Dec", in the browser's language. `formatTime` writes it your way, and hides it when it returns `""`. Pages with the same title have their time in their names for screen readers and agents too, and two from the same day show the time beside the date.
+- Renaming a chat while typing with an input method, like for Hindi or Japanese, no longer saves on the Enter that picks a word.
+
 ## 0.1.0-beta.12 (2026-12-24)
 
 - A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.

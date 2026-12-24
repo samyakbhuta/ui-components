@@ -161,6 +161,29 @@ for (const theme of ["default", "studio", "terminal", "paper"]) {
   });
 }
 
+test("with ui-sdk's stylesheet, <ai-artifact-list>'s titles, times, options and dialog keep their place", async ({ page }) => {
+  const list = page.locator("#artifact ai-artifact-list");
+  const cut = await list.locator("[data-slot='artifact-list-title'], [data-slot='artifact-list-time']").evaluateAll((parts) =>
+    parts.map((part) => part.scrollHeight > part.clientHeight || part.getBoundingClientRect().bottom > part.closest("button")!.getBoundingClientRect().bottom),
+  );
+  expect(cut).toEqual([false, false, false, false]);
+  await list.getByRole("button", { name: "Open Tip calculator" }).hover();
+  const options = list.getByRole("button", { name: "Options for Tip calculator" });
+  const row = (await list.locator("[data-slot='artifact-list-item']").first().boundingBox())!;
+  const button = (await options.boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(row.x + row.width);
+  expect(Math.abs(button.y + button.height / 2 - (row.y + row.height / 2))).toBeLessThan(1);
+  await options.click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect
+    .poll(async () => {
+      const box = (await dialog.boundingBox())!;
+      return [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)];
+    })
+    .toEqual([500, 450]);
+});
+
 // ui-sdk's stylesheet centres a dialog with auto margins, which pushed this one off to the side.
 test("with ui-sdk's stylesheet, <ai-artifact>'s Share dialog is centred and its buttons keep their size", async ({ page }) => {
   const demo = page.locator("#artifact");
