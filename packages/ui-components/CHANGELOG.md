@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Delete forever** in `<ai-chat-list>`'s delete question is red, as it was meant to be ([#185](https://github.com/samyakbhuta/ui-components/issues/185)). The rule for the dialog's plain buttons won over it, so it looked the same as Cancel.
+- In the Studio, Terminal and Paper themes, a link among an `<ai-notice>`'s actions keeps its button colours inside a message. The themes coloured it like a link in the words, which left a `primary` one with no visible text. A sent file's link keeps its own colour too.
+- A card under a reply's words in `<ai-message>` sits `0.75rem` below them, like the next paragraph, instead of `0.25rem`, and so does a card under another card. This covers `<ai-card>`, `<ai-card-list>`, `<ai-notice>`, `<ai-question>`, `<ai-questions>`, `<ai-approval>` and `<ai-plan>`.
 - `<ai-artifact-list>` can rename and delete pages, like `<ai-chat-list>` ([#182](https://github.com/samyakbhuta/ui-components/issues/182)). Set `actions="rename delete"` for an options menu on each page; without it there's no menu. **Rename** edits the title in place, and **Delete** asks first. Each fires a cancelable event, `pagerename` (`{ id, title }`) or `pagedelete` (the `id`), and shows in the list at once. In code: `api.rename(id, title)` and `api.remove(id)`.
 - `<ai-artifact-list>` shows when each page last changed, from `updatedAt`: "Today, 9:30 am", "Yesterday, 4:10 pm" or "20 Dec", in the browser's language. `formatTime` writes it your way, and hides it when it returns `""`. Pages with the same title have their time in their names for screen readers and agents too, and two from the same day show the time beside the date.
 - Renaming a chat while typing with an input method, like for Hindi or Japanese, no longer saves on the Enter that picks a word.

@@ -146,6 +146,13 @@
     margin-top: 0.25rem;
   }
 
+  /* A card under the words, or under another card, sits as far away as the next paragraph would:
+     0.75rem, with the message's own gap. */
+  ai-message > :is([data-part="body"]:not(:empty), ai-card, ai-card-list, ai-notice, ai-question, ai-questions, ai-approval, ai-plan)
+    ~ :is(ai-card, ai-card-list, ai-notice, ai-question, ai-questions, ai-approval, ai-plan) {
+    margin-top: 0.5rem;
+  }
+
   /* :where keeps these easy to override, here and on your page. */
   ai-message :where(p, ul, ol, blockquote, hr, [data-part="table"], [data-part="code-block"]) {
     margin: 0.75em 0;
