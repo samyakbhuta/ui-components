@@ -42,7 +42,7 @@ import type { AiQuestionsElement, QuestionsEvents, QuestionsItem, QuestionsStrin
 import type { AiNoticeElement, NoticeAction, NoticeEvents, NoticeStrings, NoticeTone } from "./ai-notice/ai-notice.ts";
 import type { AiCardElement, CardAction, CardEvents, CardFact, CardStrings, CardTone } from "./ai-card/ai-card.ts";
 import type { AiArtifactElement, ArtifactEvents, ArtifactPage, ArtifactStrings } from "./ai-artifact/ai-artifact.ts";
-import type { AiArtifactListElement, ArtifactListEvents, ArtifactListPage, ArtifactListStrings } from "./ai-artifact-list/ai-artifact-list.ts";
+import type { AiArtifactListElement, ArtifactListAction, ArtifactListEvents, ArtifactListPage, ArtifactListStrings } from "./ai-artifact-list/ai-artifact-list.ts";
 import type { AiRemindersElement, ReminderLink, ReminderMessage, ReminderNotice, ReminderSection, ReminderSide, ReminderStrings, RemindersEvents } from "./ai-reminders/ai-reminders.ts";
 import type { AiAppearanceElement, Appearance, AppearanceEvents, AppearanceStrings, AppearanceTheme, AppearanceValue } from "./ai-appearance/ai-appearance.ts";
 import type { AiCardListElement, CardListEvents, CardListItem, CardListStrings } from "./ai-card-list/ai-card-list.ts";
@@ -356,6 +356,9 @@ export interface AiArtifactProps {
 export interface AiArtifactListProps {
   pages?: ArtifactListPage[];
   selected?: string | null;
+  /** A list, or the attribute's space-separated words, like `"rename delete"`. */
+  actions?: ArtifactListAction[] | string;
+  formatTime?: (time: Date, page: ArtifactListPage) => string;
   strings?: Partial<ArtifactListStrings>;
   /** ui-sdk's own: logs the primitive's state and changes to the console. */
   debug?: boolean;

@@ -25,32 +25,66 @@
     gap: 0.125rem;
   }
 
-  ai-artifact-list [data-slot="artifact-list-item"] button {
-    display: block;
+  ai-artifact-list [data-slot="artifact-list-item"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: var(--ui-radius, 0.5rem);
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"]:hover {
+    background: var(--_ai-artifact-list-hover);
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"][data-current] {
+    background: var(--_ai-artifact-list-current);
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"] > ui-button {
+    display: contents;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"] > ui-button > button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    align-items: stretch;
+    justify-content: center;
     box-sizing: border-box;
-    width: 100%;
+    min-width: 0;
     /* ui-sdk's stylesheet fixes buttons at 32px, which cuts off a title in a theme with a taller line. */
     height: auto;
     min-height: 2rem;
     padding: 0.5rem 0.75rem;
-    overflow: hidden;
     border: 0;
     border-radius: var(--ui-radius, 0.5rem);
     background: none;
     color: inherit;
     font: inherit;
     text-align: start;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  ai-artifact-list [data-slot="artifact-list-item"] button:hover {
-    background: var(--_ai-artifact-list-hover);
+  ai-artifact-list :is([data-slot="artifact-list-title"], [data-slot="artifact-list-time"]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  ai-artifact-list [data-slot="artifact-list-item"][data-current] button {
-    background: var(--_ai-artifact-list-current);
+  ai-artifact-list [data-slot="artifact-list-item"][data-current] [data-slot="artifact-list-title"] {
     font-weight: 600;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-time"] {
+    color: var(--_ai-artifact-list-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  /* The open page's row is darker, where some themes' muted text would fall under 4.5:1. */
+  ai-artifact-list [data-slot="artifact-list-item"][data-current] [data-slot="artifact-list-time"] {
+    color: color-mix(in srgb, var(--_ai-artifact-list-muted) 75%, CanvasText);
   }
 
   ai-artifact-list button:focus-visible {
@@ -58,13 +92,226 @@
     outline-offset: -2px;
   }
 
-  @media (pointer: coarse) {
-    ai-artifact-list [data-slot="artifact-list-item"] button {
-      min-height: 2.75rem;
+  ai-artifact-list [data-slot="artifact-list-item"] > ui-input {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-item"] input {
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0.125rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid color-mix(in srgb, CanvasText 55%, Canvas);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: Field;
+    color: FieldText;
+    font: inherit;
+  }
+
+  ai-artifact-list ui-menu-trigger > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin-inline-end: 0.125rem;
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: none;
+    color: var(--_ai-artifact-list-muted);
+  }
+
+  ai-artifact-list ui-menu-trigger > button:is(:hover, [aria-expanded="true"]) {
+    background: var(--_ai-artifact-list-current);
+    color: CanvasText;
+  }
+
+  ai-artifact-list ui-menu-trigger svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* With a mouse, the options button shows on the page you point at, the open page and the focused
+     one. It sits over the end of the row, so other titles keep the full width until it shows. */
+  @media (hover: hover) {
+    ai-artifact-list [data-slot="artifact-list-item"] > ui-menu {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    ai-artifact-list [data-slot="artifact-list-item"]:not(:hover, :focus-within, [data-current]) ui-menu-trigger > button:not([aria-expanded="true"]) {
+      opacity: 0;
+    }
+
+    ai-artifact-list [data-slot="artifact-list-item"]:is(:hover, :focus-within, [data-current], :has([aria-expanded="true"])):has(> ui-menu) > ui-button > button {
+      padding-inline-end: 2.375rem;
+    }
+
+    ai-artifact-list [data-slot="artifact-list-item"]:has(> ui-menu) input {
+      margin-inline-end: 2.25rem;
     }
   }
 
-  ai-artifact-list[hidden] {
+  ai-artifact-list [data-slot="menu-content"] {
+    box-sizing: border-box;
+    min-width: 11rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 1.25);
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 18%, transparent);
+  }
+
+  ai-artifact-list [data-slot="menu-item"] {
+    padding: 0.375rem 0.625rem;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    cursor: default;
+  }
+
+  ai-artifact-list [data-slot="menu-item"][data-highlighted] {
+    background: var(--_ai-artifact-list-current);
+  }
+
+  /* Readable on the highlighted row too: 4.5:1 or more in light and dark. */
+  ai-artifact-list ui-menu-item[value="delete"] {
+    color: #a60000;
+    color: light-dark(#a60000, #ff8a80);
+  }
+
+  /* On a small touch screen the menu is a sheet from the bottom: square bottom corners, room for
+     the home bar, and rows tall enough to tap. */
+  ai-artifact-list [data-slot="menu-content"][data-presentation="sheet"] {
+    border-bottom: 0;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 2) calc(var(--ui-radius, 0.5rem) * 2) 0 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+  }
+
+  ai-artifact-list [data-presentation="sheet"] [data-slot="menu-item"] {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+
+  /* The delete question */
+
+  ai-artifact-list [data-slot="alert-dialog-backdrop"] {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, CanvasText 35%, transparent);
+  }
+
+  ai-artifact-list [data-slot="alert-dialog-content"] {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* ui-sdk's stylesheet centres it with auto margins, which would move it twice. */
+    margin: 0;
+    box-sizing: border-box;
+    width: min(26rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 1.25rem;
+    overflow-y: auto;
+    translate: -50% -50%;
+    border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 1.75);
+    background: Canvas;
+    color: CanvasText;
+    box-shadow: 0 16px 48px color-mix(in srgb, CanvasText 25%, transparent);
+  }
+
+  ai-artifact-list [data-slot="alert-dialog-title"] {
+    display: block;
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  ai-artifact-list [data-slot="alert-dialog-description"] {
+    display: block;
+    color: var(--_ai-artifact-list-muted);
+  }
+
+  ai-artifact-list [data-slot="artifact-list-delete-actions"] {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-delete-actions"] button {
+    height: auto;
+    min-height: 2.25rem;
+    padding: 0 1rem;
+    border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
+    border-radius: calc(var(--ui-radius, 0.5rem) * 999);
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  ai-artifact-list [data-slot="artifact-list-delete-actions"] [value="confirm"] button {
+    border-color: transparent;
+    background: color-mix(in srgb, #c00 85%, black);
+    color: white;
+    font-weight: 600;
+  }
+
+  ai-artifact-list [data-slot="tooltip-content"] {
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 1rem));
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    /* Transparent, so it only shows where forced colors replace the background. */
+    border: 1px solid transparent;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 0.75);
+    background: CanvasText;
+    color: Canvas;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    transition: opacity 120ms ease-out;
+  }
+
+  ai-artifact-list [data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  ai-artifact-list [data-slot="tooltip-content"][data-instant] {
+    transition: none;
+  }
+
+  /* A finger needs 44px each way. */
+  @media (pointer: coarse) {
+    ai-artifact-list :is([data-slot="artifact-list-item"], [data-slot="artifact-list-delete-actions"]) button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    /* Smaller text makes an iPhone zoom in on the field. */
+    ai-artifact-list [data-slot="artifact-list-item"] input {
+      min-height: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+
+  /* The element's own display would otherwise beat the hidden attribute. */
+  ai-artifact-list[hidden],
+  ai-artifact-list [hidden]:not([hidden="until-found"]) {
     display: none !important;
   }
 }

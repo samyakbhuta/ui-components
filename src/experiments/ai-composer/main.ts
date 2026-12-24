@@ -1510,12 +1510,12 @@ connectChats({ chat, list, store })`,
     group: "Whole chats",
     title: "<ai-artifact> and <ai-artifact-list>",
     intro:
-      "A page the AI made, like a calculator, in a panel beside the chat, with sharing and versions. Where there's no room for both, it covers everything, with Back to chat, and the browser's Back closes it too. The page runs in a locked-down frame. Press Open, then Share…, or go back to version 1. The list under it is for a sidebar.",
+      "A page the AI made, like a calculator, in a panel beside the chat, with sharing and versions. Where there's no room for both, it covers everything, with Back to chat, and the browser's Back closes it too. The page runs in a locked-down frame. Press Open, then Share…, or go back to version 1. The list under it is for a sidebar, with Rename and Delete on each page.",
     html: `<div class="artifact-demo">
   <ai-chat></ai-chat>
   <ai-artifact></ai-artifact>
 </div>
-<ai-artifact-list></ai-artifact-list>`,
+<ai-artifact-list actions="rename delete"></ai-artifact-list>`,
     script: `// The app fetches the page; the panel only shows it.
 async function open(id, { version, focus } = {}) {
   if (panel.page?.id !== id) panel.page = null // "Opening…"
@@ -1561,6 +1561,10 @@ panel.addEventListener("pagerestore", (event) => event.detail.waitUntil(restore(
         },
       };
       const show = (id: string, version?: number) => {
+        if (!pages[id]) {
+          panel.error = "This page was deleted.";
+          return;
+        }
         const { title, shared, versions } = pages[id]!;
         const current = versions.find((entry) => entry.version === version) ?? versions.at(-1)!;
         panel.page = {
@@ -1579,7 +1583,7 @@ panel.addEventListener("pagerestore", (event) => event.detail.waitUntil(restore(
       };
       const open = async (id: string, { version, focus }: { version?: number; focus?: boolean } = {}) => {
         if (panel.page?.id !== id) panel.page = null;
-        panel.loading = true;
+        Object.assign(panel, { loading: true, error: "" });
         panel.api.setOpen(true, { focus });
         await wait();
         show(id, version);
@@ -1599,6 +1603,18 @@ panel.addEventListener("pagerestore", (event) => event.detail.waitUntil(restore(
       };
       chat.addEventListener("cardaction", (event) => void open(event.detail.card, { focus: true }));
       list.addEventListener("pageselect", (event) => void open(event.detail.value, { focus: true }));
+      list.addEventListener("pagerename", (event) => {
+        const { id, title } = event.detail.value;
+        pages[id]!.title = title;
+        if (panel.page?.id === id) panel.page = { ...panel.page, title };
+        chat.updateCard(id, { heading: title });
+      });
+      list.addEventListener("pagedelete", (event) => {
+        const id = event.detail.value;
+        delete pages[id];
+        if (panel.page?.id === id) panel.api.setOpen(false);
+        chat.updateCard(id, { status: "Deleted", tone: "neutral", actions: [] });
+      });
       panel.addEventListener("openchange", (event) => {
         if (!event.detail.value) list.selected = null;
       });
