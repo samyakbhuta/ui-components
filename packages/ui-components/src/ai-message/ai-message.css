@@ -230,6 +230,10 @@
     color: var(--_ai-message-muted);
   }
 
+  ai-message [data-part="code-language"] {
+    margin-inline-end: auto;
+  }
+
   ai-message pre {
     margin: 0;
     padding: 0.75rem 0.875rem;
@@ -249,6 +253,13 @@
     display: block;
     width: max-content;
     min-width: 100%;
+  }
+
+  /* Wrapped with Wrap: lines break between words, or inside one too long for the box. */
+  ai-message pre[data-wrap] code {
+    width: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   /* Code in a block isn't inline code: ui-sdk's stylesheet pads, rounds and shades every `code`,
@@ -378,6 +389,13 @@
 
   ai-message [data-button][data-copied] {
     color: CanvasText;
+  }
+
+  /* Underlined as well as brighter, so it doesn't show by colour alone. */
+  ai-message [data-part="code-wrap"] [data-button][data-pressed] {
+    color: CanvasText;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   ai-message [data-button] svg {
@@ -875,7 +893,7 @@
       padding-block: 0;
     }
 
-    ai-message [data-part="code-copy"] {
+    ai-message :is([data-part="code-copy"], [data-part="code-wrap"] [data-button]) {
       min-width: 2.75rem;
       min-height: 2.75rem;
     }

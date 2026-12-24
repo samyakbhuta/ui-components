@@ -62,6 +62,9 @@ export type MessageStrings = {
   copyCodeName: (language: string) => string;
   /** The name of code that scrolls sideways, which takes focus. */
   codeName: (language: string) => string;
+  /** The toggle that wraps code too wide for its box, and its accessible name. */
+  wrapCode: string;
+  wrapCodeName: (language: string) => string;
   codeCopied: string;
   actions: string;
   good: string;
@@ -118,6 +121,8 @@ export const defaultMessageStrings: MessageStrings = {
   copyCode: "Copy",
   copyCodeName: (language) => (language ? `Copy ${language} code` : "Copy code"),
   codeName: (language) => (language ? `${language} code` : "Code"),
+  wrapCode: "Wrap",
+  wrapCodeName: (language) => (language ? `Wrap ${language} code` : "Wrap code"),
   codeCopied: "Copied",
   actions: "Message actions",
   good: "Good response",
@@ -217,6 +222,8 @@ export type MessageOptions = {
   icons?: Partial<MessageIcons>;
   /** Colours code blocks. Unset uses the built-in highlighter; null shows code plain. */
   highlighter?: Highlighter | null;
+  /** Starts code too wide for its box wrapped, instead of scrolling. Its Wrap button changes one block. */
+  wrapCode?: boolean;
   /** Copy, Retry or Edit was pressed. `details.cancel()` keeps Copy from copying. */
   onAction?: (action: MessageAction, details: ChangeDetails<MessageActionReason>) => void;
   /** The error's action was pressed: its `value`. The message doesn't change by itself. */
@@ -255,6 +262,7 @@ const shown = (options: MessageOptions) => {
     strings: { ...defaultMessageStrings, ...options.strings } as MessageStrings,
     icons: { ...defaultMessageIcons, ...options.icons } as MessageIcons,
     highlighter: options.highlighter === undefined ? highlight : options.highlighter,
+    wrapCode: Boolean(options.wrapCode),
   };
 };
 
@@ -314,6 +322,7 @@ export const message = definePrimitive({
     strings: "value",
     icons: "value",
     highlighter: "value",
+    wrapCode: "boolean",
     onAction: "callback",
     onErrorAction: "callback",
     onFeedback: "callback",
