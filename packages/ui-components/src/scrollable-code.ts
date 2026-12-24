@@ -19,6 +19,12 @@ export function watchScrollableCode(root: HTMLElement, nameOf: (language: string
     }
   };
 
+  /** Whether the code is `root`'s own, not inside an app's element between a message's words, like a tool call. */
+  const own = (pre: HTMLElement) => {
+    const insert = pre.closest("[data-insert]");
+    return !insert || insert.contains(root);
+  };
+
   const observer = new ResizeObserver((entries) => {
     for (const pre of new Set(entries.map((entry) => entry.target.closest("pre")!))) if (watched.has(pre)) update(pre);
   });
@@ -32,7 +38,7 @@ export function watchScrollableCode(root: HTMLElement, nameOf: (language: string
         watched.delete(pre);
       }
       for (const pre of root.querySelectorAll("pre")) {
-        if (watched.has(pre)) continue;
+        if (watched.has(pre) || !own(pre)) continue;
         watched.add(pre);
         // The code too: a font that loads late changes its width, not the box's.
         for (const target of targets(pre)) observer.observe(target);

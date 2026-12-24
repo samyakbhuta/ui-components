@@ -86,3 +86,18 @@ test("long code in an opened plan scrolls from the keyboard too", async ({ page 
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => code.evaluate((pre) => pre.scrollLeft)).toBeGreaterThan(0);
 });
+
+test("a tool call between the words keeps its own name and Tab stop for its code", async ({ page }) => {
+  await page.goto("/themes.html");
+  await page.evaluate(() => {
+    const tool = Object.assign(document.createElement("ai-tool-call"), { name: "read_file", input: { path: "a.ts" }, output: "short", open: true });
+    const message = Object.assign(document.createElement("ai-message"), { text: "Before.\n\nAfter.", inserts: [{ element: tool, at: 8 }] });
+    document.body.prepend(message);
+  });
+  const code = page.locator("ai-message ai-tool-call pre").first();
+  await expect(code).toBeVisible();
+  // Sizes are reported after a frame, which is when the message would have changed it.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(code).toHaveAttribute("tabindex", "0");
+  await expect(code).toHaveAttribute("aria-label", /.+/);
+});
