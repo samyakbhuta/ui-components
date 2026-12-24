@@ -140,6 +140,8 @@ export interface AiChatElement extends HTMLElement {
   suggestions: Suggestion[] | undefined;
   /** The message box floats over the conversation, which scrolls on under it. */
   floating: boolean | undefined;
+  /** Starts wide code in replies wrapped, instead of scrolling, as for `<ai-message>`. */
+  wrapCode: boolean | undefined;
   /** Where files can be dropped, when the message box takes attachments: `"box"`, `"chat"` or `"page"`. Unset leaves it to the message box. */
   dropTarget: "box" | "chat" | "page" | undefined;
   /** Tools chosen with Always allow, which aren't asked about again. */
@@ -869,7 +871,7 @@ function render(el: AiChatElement, instance: Instance) {
   measure?.observe(composerOf());
 
   const sync = () => {
-    const { messages, status, strings, suggestions, actions, floating, dropTarget, slow, editing } = memory.instance.get();
+    const { messages, status, strings, suggestions, actions, floating, wrapCode, dropTarget, slow, editing } = memory.instance.get();
     const transcript = transcriptOf();
     const composer = composerOf();
     el.toggleAttribute("data-floating", floating);
@@ -940,6 +942,10 @@ function render(el: AiChatElement, instance: Instance) {
     } else if (!early && memory.early) {
       memory.early.element.remove();
       memory.early = null;
+    }
+
+    for (const shown of [...memory.shown, memory.early]) {
+      if (shown && Boolean(shown.element.wrapCode) !== wrapCode) shown.element.wrapCode = wrapCode;
     }
 
     slowLine(slow, strings);

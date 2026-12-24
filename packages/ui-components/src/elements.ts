@@ -138,6 +138,8 @@ export interface AiMessageProps {
   attachments?: MessageAttachment[];
   strings?: Partial<MessageStrings>;
   highlighter?: Highlighter | null;
+  /** Starts code too wide for its box wrapped, instead of scrolling. */
+  wrapCode?: boolean;
   icons?: Partial<MessageIcons>;
   quotes?: MessageQuote[];
   /** Elements shown between the words, like a tool call where the model ran it. */
@@ -395,6 +397,8 @@ export interface AiChatProps {
   strings?: Partial<ChatStrings>;
   /** The message box floats over the conversation, which scrolls on under it. */
   floating?: boolean;
+  /** Starts wide code in replies wrapped, instead of scrolling. */
+  wrapCode?: boolean;
   /** Where files can be dropped, when the message box takes attachments: the box, the whole chat, or the whole page. */
   dropTarget?: "box" | "chat" | "page";
   /** Seconds a reply can show no words before the chat says it's slow. Defaults to 20; 0 turns it off. */

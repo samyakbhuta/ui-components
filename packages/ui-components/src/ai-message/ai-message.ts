@@ -127,6 +127,8 @@ export interface AiMessageElement extends HTMLElement {
   icons: Partial<MessageIcons> | undefined;
   /** Colours code blocks: `(code, language) => Node[] | null`. Unset uses the built-in one; null shows code plain. */
   highlighter: Highlighter | null | undefined;
+  /** Starts code too wide for its box wrapped, instead of scrolling. Setting it applies to every block again. */
+  wrapCode: boolean | undefined;
   /** Adds streamed text to the end. Renders at most once a frame. The same as `api.appendText()`. */
   appendText(chunk: string): void;
   /** Ends streaming: renders what's left and fires `messagecomplete`. The same as `api.done()`. */
@@ -286,6 +288,9 @@ type Memory = {
   clock: { tick(now: Date): void; age(now: Date): number };
   observer: MutationObserver | null;
   sourcesVersion: number;
+  /** Whether code starts wrapped, and the blocks someone chose otherwise for, by their order in the message. */
+  wrapCode: boolean;
+  wrapped: Map<number, boolean>;
   /** The highlighter last rendered with, and how many there have been, so a new one renders again. */
   highlighter: Highlighter | null | undefined;
   highlighters: number;
@@ -313,6 +318,8 @@ function render(el: HTMLElement, instance: Instance) {
     clock: { tick: () => {}, age: () => Infinity },
     observer: null,
     sourcesVersion: 0,
+    wrapCode: false,
+    wrapped: new Map(),
     highlighter: undefined,
     highlighters: 0,
   }));
@@ -343,7 +350,54 @@ function render(el: HTMLElement, instance: Instance) {
 
   // ---- The text ----
 
-  const code = watchScrollableCode(part("body"), (language) => instance.get().strings.codeName(language));
+  type Toggle = HTMLElement & { pressed: boolean };
+  /** The message's own code blocks, not one in an element of the app's between the words. */
+  const codeBlocks = () => [...part("body").querySelectorAll<HTMLElement>("[data-part='code-block']")].filter((block) => block.closest("ai-message") === el && !part("body").contains(block.closest("[data-insert]")));
+
+  /** Whether wrapped code takes more lines than it has, so it wouldn't fit unwrapped. */
+  const spills = (pre: HTMLElement) => {
+    const code = pre.firstElementChild as HTMLElement;
+    const line = parseFloat(getComputedStyle(pre).lineHeight);
+    return code.offsetHeight > (code.textContent!.split("\n").length + 0.5) * line;
+  };
+
+  /** Offers Wrap only on code too wide for its box, and leaves it while it has focus. */
+  const offerWrap = (pre: HTMLElement) => {
+    const toggle = pre.parentElement?.querySelector<Toggle>(":scope > [data-part='code-header'] > [data-part='code-wrap']");
+    if (!toggle) return;
+    const needed = pre.hasAttribute("data-wrap") ? spills(pre) : pre.scrollWidth > pre.clientWidth;
+    toggle.hidden = !needed && !toggle.querySelector(":focus");
+  };
+
+  const code = watchScrollableCode(part("body"), (language) => instance.get().strings.codeName(language), offerWrap);
+
+  /** Gives each code block its Wrap toggle, and wraps the ones that should be. */
+  const wrapBlocks = () => {
+    const { strings: s } = instance.get();
+    codeBlocks().forEach((block, index) => {
+      const wrap = memory.wrapped.get(index) ?? memory.wrapCode;
+      block.querySelector("pre")!.toggleAttribute("data-wrap", wrap);
+      let toggle = block.querySelector<Toggle>("[data-part='code-wrap']");
+      if (toggle) {
+        if (toggle.pressed !== wrap) toggle.pressed = wrap;
+        return;
+      }
+      toggle = tag("ui-toggle", "code-wrap") as Toggle;
+      toggle.hidden = true;
+      toggle.toggleAttribute("default-pressed", wrap);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.button = "ghost";
+      button.textContent = s.wrapCode;
+      button.setAttribute("aria-label", s.wrapCodeName(block.querySelector("[data-part='code-language']")!.textContent!));
+      toggle.append(button);
+      toggle.addEventListener("pressedchange", (event) => {
+        memory.wrapped.set(codeBlocks().indexOf(block), (event as CustomEvent<{ value: boolean }>).detail.value);
+        wrapBlocks();
+      });
+      block.querySelector("[data-part='code-copy']")!.before(toggle);
+    });
+  };
 
   /** Re-renders only the blocks whose source changed, so earlier blocks keep focus and selection. */
   const renderBody = (force: boolean) => {
@@ -352,6 +406,8 @@ function render(el: HTMLElement, instance: Instance) {
     const state = instance.get();
     const body = part("body");
     const source = state.text;
+    // Other text has other code, so what was chosen for the old blocks doesn't carry over.
+    if (memory.shownText !== null && !source.startsWith(memory.shownText)) memory.wrapped.clear();
     memory.shownText = source;
     const s = state.strings;
     // One outline for the whole message, so headings after a quote or an insert carry on from it.
@@ -423,6 +479,7 @@ function render(el: HTMLElement, instance: Instance) {
       next = following(stale);
       stale.remove();
     }
+    wrapBlocks();
     code.scan();
   };
 
@@ -460,7 +517,7 @@ function render(el: HTMLElement, instance: Instance) {
       memory.highlighters++;
     }
     const s = state.strings;
-    return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.codeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
+    return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.codeName("ts"), s.wrapCode, s.wrapCodeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
   };
 
   const insertsChanged = (state: State) =>
@@ -834,6 +891,11 @@ function render(el: HTMLElement, instance: Instance) {
   const sync = () => {
     const state = instance.get();
     const key = bodyKeyOf(state);
+    if (state.wrapCode !== memory.wrapCode) {
+      memory.wrapCode = state.wrapCode;
+      memory.wrapped.clear();
+      wrapBlocks();
+    }
     if (key !== memory.bodyKey) {
       memory.bodyKey = key;
       renderBody(true);

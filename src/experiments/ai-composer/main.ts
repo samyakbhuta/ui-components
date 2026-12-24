@@ -1366,10 +1366,11 @@ chat.addEventListener("slowaction", (event) => {
     group: "Replies",
     title: "Syntax colouring",
     intro:
-      "Code blocks are coloured by a small built-in highlighter that never parses code as HTML. Each colour passes 4.5:1 contrast in light and dark. Set highlighter to your own function, or to null for plain code.",
+      "Code blocks are coloured by a small built-in highlighter that never parses code as HTML. Each colour passes 4.5:1 contrast in light and dark. Set highlighter to your own function, or to null for plain code. Code too wide for its box, like the SQL on a phone, has a Wrap button; set wrap-code to start wrapped.",
     html: `<ai-message class="syntax-sample"></ai-message>
 <ui-toggle default-pressed><button type="button" class="toggle-colouring">Colouring</button></ui-toggle>`,
-    script: `message.highlighter = null // plain code
+    script: `message.wrapCode = true // start wide code wrapped
+message.highlighter = null // plain code
 message.highlighter = (code, language) => myHighlighter(code, language) // your own`,
     setup: (root) => {
       const message = root.querySelector<HTMLElementTagNameMap["ai-message"]>(".syntax-sample")!;
