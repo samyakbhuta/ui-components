@@ -11,7 +11,8 @@ test.describe("on the docs page", () => {
     const section = page.locator("#notice");
     const limit = section.locator("ai-notice.sample-limit");
     await expect(limit).toHaveAccessibleName("Warning: You've reached your usage limit");
-    await expect(limit).toHaveAccessibleDescription(/^You've used this plan's messages for now\. .* Resets at .+ · in 2 hours$/);
+    // "Resets at 3:00 PM", or "Resets on Thu, Dec 24 at 12:56 AM" when two hours from now is tomorrow.
+    await expect(limit).toHaveAccessibleDescription(/^You've used this plan's messages for now\. .* Resets (at|on) .+ · in 2 hours$/);
 
     await limit.getByRole("button", { name: "Notify me" }).focus();
     await page.keyboard.press("Enter");
@@ -102,7 +103,7 @@ test.describe("in the chat shell", () => {
     await page.getByRole("button", { name: "Show me the usage limit" }).click();
     await waitForReply(page);
     await expect(limit(page)).toHaveAccessibleName("Warning: You've reached your usage limit");
-    await expect(limit(page).locator("[data-part='resets']")).toHaveText(/^Resets at .+ · in 2 minutes$/);
+    await expect(limit(page).locator("[data-part='resets']")).toHaveText(/^Resets (at|on) .+ · in 2 minutes$/);
     await expect(prompt(page)).toBeDisabled();
     await expect(page.locator("ai-composer [data-part='hint']")).toHaveText(/^Sending is paused until /);
 
