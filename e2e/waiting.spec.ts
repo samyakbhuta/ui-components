@@ -14,9 +14,13 @@ async function askAfterOthers(page: Page, prompt: string) {
   await ask(page, prompt);
 }
 
-/** Scrolls the conversation to the top, as a person would. */
-async function scrollUp(page: Page) {
-  await transcript(page).hover();
+/**
+ * Scrolls the conversation to the top with the mouse wheel, as a person would. Setting `scrollTop`
+ * isn't the same: until the person touches the conversation, it goes back to a waiting card too
+ * tall to show whole whenever its size changes.
+ */
+async function scrollUp(page: Page, conversation = transcript(page)) {
+  await conversation.hover();
   await page.mouse.wheel(0, -5000);
 }
 
@@ -109,10 +113,7 @@ test("in <ai-chat>, a plan waiting below says so @theme", async ({ page }) => {
   await expect(chat).not.toHaveAttribute("busy", "", { timeout: 20_000 });
   // Shorter, so the plan doesn't fit once scrolled to the top.
   await chat.evaluate((element) => (element.style.height = "18rem"));
-  await chat.locator("ai-transcript").evaluate((element) => {
-    element.scrollTop = 0;
-    element.dispatchEvent(new Event("scroll"));
-  });
+  await scrollUp(page, chat.locator("ai-transcript"));
   const pill = chat.locator("ai-transcript [data-part='jump']");
   await expect(pill).toHaveText("Waiting for your review");
   // With Reduce motion on, the dot keeps still.
