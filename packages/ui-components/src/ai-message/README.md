@@ -187,9 +187,9 @@ It's built for untrusted text:
 - Links keep only `http:`, `https:` and `mailto:` addresses. Anything else, like `javascript:`, shows as plain text. Web links open in a new tab with `rel="noopener noreferrer"`.
 - Nesting is capped, so a hostile reply can't nest lists deep enough to hang the page.
 
-Headings start at `<h3>` (`#` becomes `h3`, `##` becomes `h4`), so a reply's headings sit under the page's own.
+A reply's first heading is an `<h3>`, whatever level it wrote, so its headings sit under the page's own. Each one after goes a level deeper only under a heading above it, so `#` then `###` becomes `h3` then `h4` and no level is skipped. A heading's level depends only on what came before it, so it never changes while the reply streams in. Headings in a quote or a list item go under the heading around them.
 
-Code blocks get a **Copy** button named for their language ("Copy ts code"). Wide tables scroll sideways and can be focused, so they scroll from the keyboard too.
+Code blocks get a **Copy** button named for their language ("Copy ts code"). Wide tables scroll sideways and can be focused, so they scroll from the keyboard too. So does code wider than its box, named for its language ("ts code"); code that fits isn't a Tab stop.
 
 `renderMarkdown()` and `renderPlainText()` are exported from `markdown.ts` if you need the renderer on its own.
 
@@ -255,6 +255,7 @@ chat.strings = { message: { closeViewer: "Fermer", previousImage: "Image précé
 | `retry`, `edit` | `Retry`, `Edit` |
 | `copyCode` | `Copy`: the visible text on a code block's button |
 | `copyCodeName(language)` | `Copy ts code`: that button's accessible name |
+| `codeName(language)` | `ts code`: what screen readers say for code that scrolls sideways |
 | `codeCopied` | `Copied` |
 | `actions` | `Message actions`: the name of the group of action buttons |
 | `good`, `bad`, `feedback` | `Good response`, `Bad response`, and `Feedback`: the name of their group |
@@ -334,6 +335,7 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - Thumbnails are ui-sdk Buttons, and the images a ui-sdk Carousel, so AI agents can open an image (`{ ref: "View chart.png", action: "press" }`) and page through them with the carousel's `next`, `previous` and `setPage`.
 - The time is a `<time>` element, so screen readers read "5 minutes ago" with the message, even while it's faded out. It isn't part of what [`<ai-transcript>`](../ai-transcript/README.md) reads out when a reply finishes. With Reduce motion on, it appears without fading. In Windows high contrast mode it always shows.
 - Each quote starts with "Quoted:" for screen readers. One that can take you to where it was said is a button, named "Quoted:" and its words.
+- Code wider than its box takes focus, as a group named for its language, like "ts code", so the arrow keys scroll it. It stops being a Tab stop once it fits.
 - While streaming, the message is `aria-busy`. The caret is drawn in CSS, so it isn't read out, and it doesn't blink with Reduce motion turned on.
 - AI agents can press Copy, Retry, Edit, Previous and Next, and set Good response or Bad response with `setPressed`, through ui-sdk's agent bridge. Each is a ui-sdk Button or Toggle of its own, and the arrow that can't go further shows as disabled.
 

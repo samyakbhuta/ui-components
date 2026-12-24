@@ -12,8 +12,13 @@
 export type MarkdownBlock = {
   /** The source text of the block, used to keep unchanged blocks while a reply streams in. */
   source: string;
+  /** How many headings the block sits under, itself included. The same source renders other heading levels at another depth. */
+  depth: number;
   node: HTMLElement;
 };
+
+/** The headings open at one point in a reply, outermost first, as the levels the reply wrote. */
+export type MarkdownOutline = number[];
 
 import type { Highlighter } from "./highlight.ts";
 
@@ -24,8 +29,13 @@ export type MarkdownOptions = {
   copyLabel?: string;
   /** The accessible name of each code block's copy button, given the block's language. */
   copyName?: (language: string) => string;
-  /** Headings start at this level, so a reply's "#" fits under the page's own headings. */
+  /**
+   * How many heading levels the page keeps for itself: with 2, the default, a reply's first heading
+   * is an `h3`, whatever level the reply wrote, and no level after it is skipped.
+   */
   headingOffset?: number;
+  /** The outline so far, for a reply rendered in pieces. Pass the same array for each piece, starting empty. */
+  outline?: MarkdownOutline;
 };
 
 type RawBlock =
@@ -284,25 +294,38 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, children: Node[]
   return node;
 }
 
+/** Options for blocks inside a quote or list item: their headings sit under the one around them, in an outline of their own. */
+const nested = (options: MarkdownOptions): MarkdownOptions => ({
+  ...options,
+  headingOffset: (options.headingOffset ?? 2) + (options.outline?.length ?? 0),
+  outline: [],
+});
+
 function renderBlock(block: RawBlock, options: MarkdownOptions, depth: number): HTMLElement {
   switch (block.type) {
     case "paragraph":
       return element("p", renderInline(block.text, depth));
     case "heading": {
-      const level = Math.min(6, block.level + (options.headingOffset ?? 2));
+      // Placed by the headings before it, never the ones after, so no level changes as a reply streams in.
+      const outline = options.outline ?? [];
+      while (outline.length && outline[outline.length - 1] >= block.level) outline.pop();
+      outline.push(block.level);
+      const level = Math.min(6, (options.headingOffset ?? 2) + outline.length);
       const heading = document.createElement(`h${level}`);
       heading.append(...renderInline(block.text, depth));
       return heading;
     }
     case "rule":
       return document.createElement("hr");
-    case "quote":
+    case "quote": {
+      const within = nested(options);
       return element(
         "blockquote",
         depth < maxDepth
-          ? parseBlocks(block.body).map((inner) => renderBlock(inner, options, depth + 1))
+          ? parseBlocks(block.body).map((inner) => renderBlock(inner, within, depth + 1))
           : [element("p", textWithBreaks(block.body))],
       );
+    }
     case "code": {
       const wrapper = document.createElement("div");
       wrapper.dataset.part = "code-block";
@@ -336,10 +359,11 @@ function renderBlock(block: RawBlock, options: MarkdownOptions, depth: number): 
         const inner = depth < maxDepth ? parseBlocks(item) : [];
         // Without blank lines the item is "tight": its text sits in the item, not in paragraphs.
         const tight = !/\n[ \t]*\n/.test(item);
+        const within = nested(options);
         if (inner.length === 0) li.append(...textWithBreaks(item));
         for (const child of inner) {
           if (tight && child.type === "paragraph") li.append(...renderInline(child.text, depth + 1));
-          else li.append(renderBlock(child, options, depth + 1));
+          else li.append(renderBlock(child, within, depth + 1));
         }
         list.append(li);
       }
@@ -374,7 +398,11 @@ function renderBlock(block: RawBlock, options: MarkdownOptions, depth: number): 
 
 /** Renders Markdown to one element per top-level block. */
 export function renderMarkdown(source: string, options: MarkdownOptions = {}): MarkdownBlock[] {
-  return parseBlocks(source).map((block) => ({ source: block.source, node: renderBlock(block, options, 0) }));
+  const outline = options.outline ?? [];
+  return parseBlocks(source).map((block) => {
+    const node = renderBlock(block, { ...options, outline }, 0);
+    return { source: block.source, depth: outline.length, node };
+  });
 }
 
 /** Renders plain text: paragraphs split at blank lines, with line breaks kept. */
@@ -383,5 +411,5 @@ export function renderPlainText(source: string): MarkdownBlock[] {
     .replace(/\r\n?/g, "\n")
     .split(/\n[ \t]*\n/)
     .filter((paragraph) => paragraph.trim())
-    .map((paragraph) => ({ source: paragraph, node: element("p", textWithBreaks(paragraph.trim())) }));
+    .map((paragraph) => ({ source: paragraph, depth: 0, node: element("p", textWithBreaks(paragraph.trim())) }));
 }

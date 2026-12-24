@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Code wider than its box in `<ai-message>` and `<ai-plan>` can be scrolled from the keyboard ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). It takes focus, named for its language ("ts code", the new `codeName` in `strings`), and the arrow keys scroll it. Code that fits isn't a Tab stop.
+- Headings in a reply never skip a level ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). The first is an `h3` whatever level the reply wrote, and each one after goes at most a level deeper, so `###` alone is an `h3`, not an `h5`, and `#` then `###` is `h3` then `h4`. A heading's level never changes while the reply streams in. `renderMarkdown()` takes an `outline` for a reply rendered in pieces.
+- With ui-sdk's stylesheet and no theme, `<ai-composer>`'s box is `--ui-background` instead of the browser's field colour, so the muted words on it, like "Model", are readable in dark ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). They were 4.28:1 on it. The box looks darker there; themes, and pages without `--ui-*` tokens, look the same.
 - **Delete forever** in `<ai-chat-list>`'s delete question is red, as it was meant to be ([#185](https://github.com/samyakbhuta/ui-components/issues/185)). The rule for the dialog's plain buttons won over it, so it looked the same as Cancel.
 - In the Studio, Terminal and Paper themes, a link among an `<ai-notice>`'s actions keeps its button colours inside a message. The themes coloured it like a link in the words, which left a `primary` one with no visible text. A sent file's link keeps its own colour too.
 - A card under a reply's words in `<ai-message>` sits `0.75rem` below them, like the next paragraph, instead of `0.25rem`, and so does a card under another card. This covers `<ai-card>`, `<ai-card-list>`, `<ai-notice>`, `<ai-question>`, `<ai-questions>`, `<ai-approval>` and `<ai-plan>`.

@@ -241,7 +241,7 @@ Set its custom properties on `ai-composer` itself, or once on an element around 
 
 | Custom property | Default |
 | --- | --- |
-| `--ai-composer-background` | `Field` |
+| `--ai-composer-background` | `Field`; `--ui-surface`, then `--ui-background`, when set |
 | `--ai-composer-color` | `FieldText` |
 | `--ai-composer-border` | `1px solid` a mix of the two |
 | `--ai-composer-radius` | `1.25rem` |

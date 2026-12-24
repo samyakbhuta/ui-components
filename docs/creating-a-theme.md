@@ -44,7 +44,7 @@ These are the tokens the components read. The first group is ui-sdk's own; the s
 
 | Token | What it colours |
 | --- | --- |
-| `--ui-surface` | Raised things: the message box, approval, plan and tool-call cards. Without it they use `--ui-muted`. |
+| `--ui-surface` | Raised things: the message box, approval, plan and tool-call cards. Without it the message box uses `--ui-background`, and the cards `--ui-muted`. |
 | `--ui-accent-soft` | A quiet tint of the accent, for your own messages and source numbers. Without it they use `--ui-muted`. |
 | `--ui-success` | Allowed, accepted, a finished tool call. |
 | `--ui-info` | Something waiting for you, like a question, an approval or a plan, and links in plans. |

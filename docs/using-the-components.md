@@ -397,7 +397,8 @@ Without a theme, each kind of `--ai-*` property falls back to one token:
 | `-border` | `--ui-border` (the composer's border, `--ui-input`) |
 | `-accent`, `-accent-text` | `--ui-primary`, `--ui-primary-foreground` |
 | `-hover`, `-soft`, `--ai-message-code-background` | `--ui-muted` |
-| `-background` of a card (approval, plan, tool call), `--ai-composer-background` | `--ui-surface`, then `--ui-muted` |
+| `-background` of a card (approval, plan, tool call) | `--ui-surface`, then `--ui-muted` |
+| `--ai-composer-background` | `--ui-surface`, then `--ui-background` |
 | `--ai-message-bubble`, `--ai-sources-number-background` | `--ui-accent-soft`, then `--ui-muted` |
 | `-error`, `-denied`, `-rejected`, `-recording` | `--ui-destructive` |
 | `-allowed`, `-accepted`, `-done` | `--ui-success` |

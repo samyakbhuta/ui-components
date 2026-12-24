@@ -101,6 +101,7 @@ The event fires before the element shows the decision. To save it with the decis
 | `feedbackLabel` | `What should change?`: the Revise box's accessible name |
 | `feedbackPlaceholder` | `Tell it what to change in the plan` |
 | `send`, `cancel` | `Send changes`, `Cancel`: the Revise box's buttons |
+| `codeName(language)` | `ts code`: what screen readers say for code in the plan that scrolls sideways |
 | `decided(detail, label)` | `Accepted`, `Accepted, using ${label}`, `Rejected`, or `Asked for changes: “${feedback}”` |
 | `acceptConfirm` | `Accepts the plan, so the agent goes ahead with it`: what the person is asked when an agent presses Accept |
 | `acceptWithConfirm(label)` | `Accepts the plan and switches to ${label}, so the agent goes ahead with it`: the same for each Accept and use button |
@@ -113,7 +114,7 @@ The heading, the summary, the plan and what people type are all set as text, nev
 
 ## Accessibility
 
-- **Keyboard:** Tab reaches Open plan, the plan when it's open and long enough to scroll, then Reject, Revise…, Accept and the Accept and use buttons. In the Revise box, Enter sends and Escape goes back to the buttons, with focus on Revise….
+- **Keyboard:** Tab reaches Open plan, the plan when it's open, any code in it that's wider than its box, then Reject, Revise…, Accept and the Accept and use buttons. In the Revise box, Enter sends and Escape goes back to the buttons, with focus on Revise….
 - Open plan is ui-sdk's Collapsible: a button with `aria-expanded`, pointing at the plan it shows.
 - The element is a group named by its heading and, while waiting, described by "Waiting for your review".
 - After deciding, focus moves to the decision line, and ui-sdk's shared live region announces it. Revise… and Cancel move focus to the box and back the same way (ui-sdk's focus recovery).

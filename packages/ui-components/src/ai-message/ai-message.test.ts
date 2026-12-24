@@ -66,6 +66,35 @@ test("Markdown renders headings, lists, quotes, rules, tables and code blocks", 
   expect(html("```js\nlet x")).toContain('<code class="language-js">let x</code>');
 });
 
+test("headings start at h3 and never skip a level, whatever levels the reply wrote", () => {
+  const levels = (source: string) => {
+    const host = document.createElement("div");
+    host.innerHTML = html(source);
+    return [...host.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((heading) => `${heading.localName} ${heading.textContent}`);
+  };
+  expect(levels("### A\n\n#### B\n\n### C")).toEqual(["h3 A", "h4 B", "h3 C"]);
+  expect(levels("# A\n\n### B\n\n### C\n\n## D\n\n###### E")).toEqual(["h3 A", "h4 B", "h4 C", "h4 D", "h5 E"]);
+  // A higher heading later doesn't move the ones before it, which may have streamed in already.
+  expect(levels("### A\n\n# B\n\n## C")).toEqual(["h3 A", "h3 B", "h4 C"]);
+  expect(levels("# A\n## B\n### C\n#### D\n##### E")).toEqual(["h3 A", "h4 B", "h5 C", "h6 D", "h6 E"]);
+  // Quoted and listed headings go under the one around them, and leave the outline as it was.
+  expect(levels("## A\n\n> # Q\n> ### R\n\n- # L\n\n## B\n\n### C")).toEqual(["h3 A", "h4 Q", "h5 R", "h4 L", "h3 B", "h4 C"]);
+});
+
+test("a message's headings are one outline, across quotes and new text", async () => {
+  const { message, body } = await mount("<ai-message></ai-message>", (m) => {
+    m.text = "## Intro\n\n### Part";
+    m.quotes = [{ text: "said before", at: 10 }];
+  });
+  const headings = () => [...body().querySelectorAll("h3, h4, h5, h6")].map((heading) => `${heading.localName} ${heading.textContent}`);
+  expect(headings()).toEqual(["h3 Intro", "h4 Part"]);
+  message.quotes = undefined;
+  // The same heading, without the one above it.
+  message.text = "Intro\n\n### Part";
+  await settle();
+  expect(headings()).toEqual(["h3 Part"]);
+});
+
 test("Markdown never runs HTML or scripts from the text", () => {
   const attacks = [
     "<img src=x onerror=alert(1)>",
