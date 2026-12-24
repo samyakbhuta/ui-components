@@ -6,11 +6,12 @@ import "@ui-sdk/web/toolbar";
 import { isRTL, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
+import { watchScrollableCode } from "../scrollable-code.ts";
 import { adoptStyles } from "../styles.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
 import styles from "./ai-message.css?inline";
 import type { Highlighter } from "./highlight.ts";
-import { type MarkdownBlock, renderMarkdown, renderPlainText } from "./markdown.ts";
+import { type MarkdownBlock, type MarkdownOutline, renderMarkdown, renderPlainText } from "./markdown.ts";
 import {
   isFile,
   kindOf,
@@ -264,7 +265,7 @@ function toolbarButton(name: string, label: string, svg: string) {
 }
 
 type Viewer = HTMLElement & { open: boolean };
-type Rendered = HTMLElement & { aiSource?: string };
+type Rendered = HTMLElement & { aiSource?: string; aiDepth?: number };
 type Image = { index: number; name: string; url: string; button: HTMLButtonElement };
 
 /** What a message's render remembers between runs. */
@@ -342,6 +343,8 @@ function render(el: HTMLElement, instance: Instance) {
 
   // ---- The text ----
 
+  const code = watchScrollableCode(part("body"), (language) => instance.get().strings.codeName(language));
+
   /** Re-renders only the blocks whose source changed, so earlier blocks keep focus and selection. */
   const renderBody = (force: boolean) => {
     cancelAnimationFrame(memory.frame);
@@ -351,9 +354,11 @@ function render(el: HTMLElement, instance: Instance) {
     const source = state.text;
     memory.shownText = source;
     const s = state.strings;
+    // One outline for the whole message, so headings after a quote or an insert carry on from it.
+    const outline: MarkdownOutline = [];
     const blocksOf = (text: string): MarkdownBlock[] =>
       state.format === "markdown"
-        ? renderMarkdown(text, { copyLabel: s.copyCode, copyName: s.copyCodeName, highlight: state.highlighter })
+        ? renderMarkdown(text, { copyLabel: s.copyCode, copyName: s.copyCodeName, highlight: state.highlighter, outline })
         : renderPlainText(text);
 
     // An insert taken out is the app's again.
@@ -366,13 +371,13 @@ function render(el: HTMLElement, instance: Instance) {
 
     // Quotes and inserts go between the words, each where it was written.
     const placed = [
-      ...state.quotes.map((quote, index) => ({ at: quote.at ?? 0, source: `quote ${index}`, node: () => quoteElement(quote, index, s) as HTMLElement })),
+      ...state.quotes.map((quote, index) => ({ at: quote.at ?? 0, source: `quote ${index}`, depth: 0, node: () => quoteElement(quote, index, s) as HTMLElement })),
       ...state.inserts.map(({ element, at }) => ({ at: at ?? 0, element })),
     ].sort((a, b) => a.at - b.at);
-    const wanted: ({ source: string; node: () => HTMLElement } | { element: HTMLElement })[] = [];
+    const wanted: ({ source: string; depth: number; node: () => HTMLElement } | { element: HTMLElement })[] = [];
     const addWords = (words: string) => {
       const text = state.quotes.length || (placed.length && state.format === "text") ? words.trim() : words;
-      for (const { source, node } of blocksOf(text)) wanted.push({ source, node: () => node });
+      for (const { source, depth, node } of blocksOf(text)) wanted.push({ source, depth, node: () => node });
     };
     let position = 0;
     for (const item of placed) {
@@ -403,11 +408,12 @@ function render(el: HTMLElement, instance: Instance) {
           stale.remove();
         }
         next = following(element);
-      } else if (!force && next && !next.hasAttribute("data-insert") && next.aiSource === item.source) {
+      } else if (!force && next && !next.hasAttribute("data-insert") && next.aiSource === item.source && next.aiDepth === item.depth) {
         next = following(next);
       } else {
         const node = item.node() as Rendered;
         node.aiSource = item.source;
+        node.aiDepth = item.depth;
         if (typeof citation === "function" && node.dataset.part !== "quote") cite(node, (number) => citation(number));
         body.insertBefore(node, next);
       }
@@ -417,6 +423,7 @@ function render(el: HTMLElement, instance: Instance) {
       next = following(stale);
       stale.remove();
     }
+    code.scan();
   };
 
   /** One quote: a button that fires `quoteopen` when it has an `id`, else a quote block. Text only. */
@@ -453,7 +460,7 @@ function render(el: HTMLElement, instance: Instance) {
       memory.highlighters++;
     }
     const s = state.strings;
-    return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
+    return JSON.stringify([state.format, state.quotes, s.copyCode, s.copyCodeName("ts"), s.codeName("ts"), s.quoted, s.goToQuote, memory.sourcesVersion, memory.highlighters]);
   };
 
   const insertsChanged = (state: State) =>
@@ -879,6 +886,7 @@ function render(el: HTMLElement, instance: Instance) {
   memory.observer.observe(el, { childList: true });
   // Any added while an earlier run's observer was being replaced.
   adopt([...el.children]);
+  code.scan();
 
   const onCodeCopy = async (event: MouseEvent) => {
     const button = (event.target as Element).closest<HTMLButtonElement>("[data-part='code-copy']");
@@ -902,6 +910,7 @@ function render(el: HTMLElement, instance: Instance) {
     unsubscribe();
     memory.observer?.disconnect();
     memory.observer = null;
+    code.disconnect();
     el.removeEventListener("click", onCodeCopy);
     el.removeEventListener("sourceschange", onSources);
     // Off the page, the time stops; it catches up when it's back.

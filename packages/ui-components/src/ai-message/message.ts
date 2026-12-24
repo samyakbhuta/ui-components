@@ -60,6 +60,8 @@ export type MessageStrings = {
   edit: string;
   copyCode: string;
   copyCodeName: (language: string) => string;
+  /** The name of code that scrolls sideways, which takes focus. */
+  codeName: (language: string) => string;
   codeCopied: string;
   actions: string;
   good: string;
@@ -115,6 +117,7 @@ export const defaultMessageStrings: MessageStrings = {
   edit: "Edit",
   copyCode: "Copy",
   copyCodeName: (language) => (language ? `Copy ${language} code` : "Copy code"),
+  codeName: (language) => (language ? `${language} code` : "Code"),
   codeCopied: "Copied",
   actions: "Message actions",
   good: "Good response",

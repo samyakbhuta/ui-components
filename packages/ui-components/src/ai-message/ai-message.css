@@ -146,6 +146,13 @@
     margin-top: 0.25rem;
   }
 
+  /* A card under the words, or under another card, sits as far away as the next paragraph would:
+     0.75rem, with the message's own gap. */
+  ai-message > :is([data-part="body"]:not(:empty), ai-card, ai-card-list, ai-notice, ai-question, ai-questions, ai-approval, ai-plan)
+    ~ :is(ai-card, ai-card-list, ai-notice, ai-question, ai-questions, ai-approval, ai-plan) {
+    margin-top: 0.5rem;
+  }
+
   /* :where keeps these easy to override, here and on your page. */
   ai-message :where(p, ul, ol, blockquote, hr, [data-part="table"], [data-part="code-block"]) {
     margin: 0.75em 0;
@@ -229,6 +236,19 @@
     overflow-x: auto;
     font-size: 0.875rem;
     line-height: 1.5;
+  }
+
+  /* Inside its edge: the code block clips what's outside. */
+  ai-message pre:focus-visible {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+
+  /* As wide as its longest line, so a font that loads late is seen to change it. */
+  ai-message pre code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
   }
 
   /* Code in a block isn't inline code: ui-sdk's stylesheet pads, rounds and shades every `code`,
