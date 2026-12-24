@@ -1019,6 +1019,19 @@ test("with runner null, the chat shows the messages and status it's given, and r
   expect(retries).toEqual([1]);
 });
 
+test("wrap-code reaches every reply, now and later", async () => {
+  const code = { role: "assistant" as const, text: "```ts\nlet a;\n```" };
+  const { chat } = await mount("<ai-chat wrap-code></ai-chat>", (c) => (c.messages = [code]));
+  const wraps = () => [...chat.querySelectorAll("ai-message pre")].map((pre) => pre.hasAttribute("data-wrap"));
+  expect(wraps()).toEqual([true]);
+  chat.messages = [code, code];
+  await settle();
+  expect(wraps()).toEqual([true, true]);
+  chat.wrapCode = false;
+  await settle();
+  expect(wraps()).toEqual([false, false]);
+});
+
 test("floating marks the chat, so its stylesheet floats the box over the conversation, and can be turned off", async () => {
   const { chat } = await mount("<ai-chat floating></ai-chat>");
   expect(chat.floating).toBe(true);

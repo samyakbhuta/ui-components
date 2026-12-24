@@ -2,8 +2,9 @@
  * Lets code that runs off the side be scrolled from the keyboard: a `pre` in `root` takes focus, with
  * a role and a name, only while it's wider than its box, so short code isn't an extra stop. `scan()`
  * picks up code added or taken away since the last one. `nameOf` gets the code's language, or "".
+ * `onSize` hears of each `pre` as it's first laid out and whenever its size changes.
  */
-export function watchScrollableCode(root: HTMLElement, nameOf: (language: string) => string) {
+export function watchScrollableCode(root: HTMLElement, nameOf: (language: string) => string, onSize?: (pre: HTMLElement) => void) {
   if (typeof ResizeObserver === "undefined") return { scan() {}, disconnect() {} };
   const watched = new Set<HTMLElement>();
 
@@ -26,7 +27,11 @@ export function watchScrollableCode(root: HTMLElement, nameOf: (language: string
   };
 
   const observer = new ResizeObserver((entries) => {
-    for (const pre of new Set(entries.map((entry) => entry.target.closest("pre")!))) if (watched.has(pre)) update(pre);
+    for (const pre of new Set(entries.map((entry) => entry.target.closest("pre")!))) {
+      if (!watched.has(pre)) continue;
+      update(pre);
+      onSize?.(pre);
+    }
   });
   const targets = (pre: HTMLElement) => [pre, ...pre.children];
 

@@ -49,6 +49,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | `version` | the last | Which version is showing, counting from 1. |
 | `time` | none | When it was sent, as an ISO time. Shown as "5 minutes ago", kept up to date, with the full date and time on hover. See [Time and model](#time-and-model). |
 | `model` | none | The model that wrote it, like `Sonnet 5.5`, shown before the time. Set as text. |
+| `wrap-code` | off | Code too wide for its box starts wrapped, instead of scrolling sideways. Each block's **Wrap** button still changes that block. See [Markdown](#markdown). |
 
 `streaming`, `error`, `feedback`, `versions`, `version` and `time` are where the message starts. Their properties, `done()`, a press on an arrow or a rating change them after that, and changing the attribute sets the property.
 
@@ -66,6 +67,7 @@ reply.done(); // renders what's left and fires messagecomplete
 | `attachments` | Files shown above the text: `File` objects, like the ones `<ai-composer>` sends, or `{ name, type?, size?, url? }`. Images show as thumbnails that open full size; other files show their name and size, and open in a new tab when they have a `url`. |
 | `strings` | Words to replace; see below. |
 | `icons` | SVG markup for `copy`, `copied`, `retry`, `edit`, `good`, `bad`, `error`, `previous`, `next`, `file` and `close`. |
+| `wrapCode` | The same as `wrap-code`. Setting it applies to every block again, over what was chosen with Wrap. |
 | `highlighter` | Colours code blocks: `(code, language) => Node[] \| null`. Defaults to the built-in highlighter; `null` shows code plain. |
 | `appendText(chunk)` | Adds streamed text to the end. Also `api.appendText()`. |
 | `done()` | Ends streaming. The same as `streaming = false`. Also `api.done()`. |
@@ -191,6 +193,8 @@ A reply's first heading is an `<h3>`, whatever level it wrote, so its headings s
 
 Code blocks get a **Copy** button named for their language ("Copy ts code"). Wide tables scroll sideways and can be focused, so they scroll from the keyboard too. So does code wider than its box, named for its language ("ts code"); code that fits isn't a Tab stop.
 
+Code too wide for its box also gets a **Wrap** button, which breaks its long lines to fit, and scrolls them again when pressed again. Copy always copies the code as written, without the extra breaks. Set `wrap-code` to start wrapped. A wrapped line can look like two, which matters in shell commands or Python, so it's off by default.
+
 `renderMarkdown()` and `renderPlainText()` are exported from `markdown.ts` if you need the renderer on its own.
 
 ## Syntax colouring
@@ -256,6 +260,8 @@ chat.strings = { message: { closeViewer: "Fermer", previousImage: "Image précé
 | `copyCode` | `Copy`: the visible text on a code block's button |
 | `copyCodeName(language)` | `Copy ts code`: that button's accessible name |
 | `codeName(language)` | `ts code`: what screen readers say for code that scrolls sideways |
+| `wrapCode` | `Wrap`: the visible text on the button that wraps wide code |
+| `wrapCodeName(language)` | `Wrap ts code`: that button's accessible name |
 | `codeCopied` | `Copied` |
 | `actions` | `Message actions`: the name of the group of action buttons |
 | `good`, `bad`, `feedback` | `Good response`, `Bad response`, and `Feedback`: the name of their group |
@@ -319,7 +325,7 @@ Set its custom properties on `ai-message` itself, or once on an element around i
 | `--ai-message-error` | the error's border and icon, at least 3:1 in light and dark |
 | `--ai-message-thumbnail-size` | `6rem`: the size of image attachments |
 
-Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, an element from `inserts` (with `data-insert`), `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `error-icon`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-copy` and `table`. The error's action is a slot part, `<ai-message-error-action>` with `data-slot="message-error-action"`, holding a ui-sdk Button. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
+Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-text`, an element from `inserts` (with `data-insert`), `attachments`, `attachment` (with `data-kind="image"` or `"file"`), `attachment-open` (an image's button), `file-link`, `file-name`, `file-size`, the viewer's `viewer`, `viewer-backdrop`, `viewer-content`, `viewer-header`, `viewer-title`, `viewer-position`, `viewer-close`, `viewer-stage` (the `ui-carousel`), `viewer-viewport`, `viewer-images`, `viewer-item` (each `ui-carousel-item`), `viewer-image`, `viewer-previous` and `viewer-next`, `error`, `error-icon`, `meta` (the line with `model` and `time`), `actions` (the `ui-toolbar`, each button in a `ui-toolbar-button` with `data-action`), `versions`, `version`, `feedback`, `code-block`, `code-header`, `code-language`, `code-wrap` (a `ui-toggle`), `code-copy` and `table`. A wrapped block's `pre` has `data-wrap`. The error's action is a slot part, `<ai-message-error-action>` with `data-slot="message-error-action"`, holding a ui-sdk Button. Buttons show `data-copied` for a moment after copying. The message has `data-streaming` while text streams in and `data-error` while it shows an error.
 
 ## Accessibility
 
@@ -335,7 +341,7 @@ Parts: `[data-part="body"]`, `quote` (with `data-from`), `quote-source`, `quote-
 - Thumbnails are ui-sdk Buttons, and the images a ui-sdk Carousel, so AI agents can open an image (`{ ref: "View chart.png", action: "press" }`) and page through them with the carousel's `next`, `previous` and `setPage`.
 - The time is a `<time>` element, so screen readers read "5 minutes ago" with the message, even while it's faded out. It isn't part of what [`<ai-transcript>`](../ai-transcript/README.md) reads out when a reply finishes. With Reduce motion on, it appears without fading. In Windows high contrast mode it always shows.
 - Each quote starts with "Quoted:" for screen readers. One that can take you to where it was said is a button, named "Quoted:" and its words.
-- Code wider than its box takes focus, as a group named for its language, like "ts code", so the arrow keys scroll it. It stops being a Tab stop once it fits.
+- Code wider than its box takes focus, as a group named for its language, like "ts code", so the arrow keys scroll it. It stops being a Tab stop once it fits, or is wrapped. Wrap is a ui-sdk Toggle, so it reports `aria-pressed`, and agents can press it.
 - While streaming, the message is `aria-busy`. The caret is drawn in CSS, so it isn't read out, and it doesn't blink with Reduce motion turned on.
 - AI agents can press Copy, Retry, Edit, Previous and Next, and set Good response or Bad response with `setPressed`, through ui-sdk's agent bridge. Each is a ui-sdk Button or Toggle of its own, and the arrow that can't go further shows as disabled.
 

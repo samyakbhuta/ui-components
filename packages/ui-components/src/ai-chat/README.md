@@ -108,6 +108,7 @@ chat.model = async function* () {
 | `drop-target` | unset | Where files can be dropped, when the message box takes attachments: `box`, `chat` (anywhere on the chat) or `page` (anywhere on the page). Unset leaves it to the message box's own `drop-target`. See [Attachments](#attachments). |
 | `slow-after` | `20` | Seconds a reply can go with no words (only thinking, or nothing yet) before the chat says it's slow, with Try another model and Stop. `0` turns it off. See [Slow replies](#slow-replies). |
 | `floating` | off | The message box floats over the bottom of the conversation, which scrolls on under it and shows around the box, as in many phone chat apps. The chat measures the box, so the last message always scrolls clear of it. See [A floating message box](#a-floating-message-box). |
+| `wrap-code` | off | Code too wide for its box starts wrapped in replies, instead of scrolling sideways. Each block's Wrap button still changes that block. |
 | `data-editing` | set by the element | Present while a message is being edited, on the chat and on that `<ai-message>`. Style it, don't set it. |
 | `status` | `idle` | Where the conversation is, `idle`, `streaming` or `waiting`, when you [drive it yourself](#driving-it-yourself). With a runner, the runner's status wins. |
 | `waiting` | set by the element | Present while a question, an approval or a plan waits for the person. Style it, don't set it. |
@@ -144,6 +145,7 @@ The themes float the box for every chat, with or without the attribute.
 | `alwaysAllowed` | `string[]` | Tools chosen with Always allow. |
 | `actions` | `string` | The same as the attribute. |
 | `floating` | `boolean` | The same as the attribute. |
+| `wrapCode` | `boolean` | The same as `wrap-code`. |
 | `dropTarget` | `"box" \| "chat" \| "page"` | The same as `drop-target`. |
 | `slowAfter` | `number` | The same as `slow-after`. |
 | `strings` | `Partial<ChatStrings>` | Words to replace; see below. |

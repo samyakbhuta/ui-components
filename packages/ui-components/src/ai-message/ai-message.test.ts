@@ -95,6 +95,37 @@ test("a message's headings are one outline, across quotes and new text", async (
   expect(headings()).toEqual(["h3 Part"]);
 });
 
+test("each code block has a Wrap toggle, kept while the reply streams on, and wrap-code sets where it starts", async () => {
+  const { message, body } = await mount("<ai-message streaming></ai-message>", (m) => (m.text = "```ts\nlet a;\n```\n\n```js\nlet b"));
+  const wraps = () => [...body().querySelectorAll("pre")].map((pre) => pre.hasAttribute("data-wrap"));
+  const toggles = () => [...body().querySelectorAll<HTMLElement>("[data-part='code-wrap'] button")];
+  const pressed = () => toggles().map((button) => button.getAttribute("aria-pressed"));
+  expect(toggles().map((button) => button.getAttribute("aria-label"))).toEqual(["Wrap ts code", "Wrap js code"]);
+  expect(wraps()).toEqual([false, false]);
+
+  toggles()[1].click();
+  await settle();
+  expect(wraps()).toEqual([false, true]);
+  message.appendText(" = 1;\n```");
+  message.done();
+  await settle();
+  expect(body().textContent).toContain("let b = 1;");
+  expect(wraps()).toEqual([false, true]);
+  expect(pressed()).toEqual(["false", "true"]);
+
+  // The setting applies to every block, and other text starts from it.
+  message.wrapCode = true;
+  await settle();
+  expect(wraps()).toEqual([true, true]);
+  expect(pressed()).toEqual(["true", "true"]);
+  toggles()[0].click();
+  await settle();
+  expect(wraps()).toEqual([false, true]);
+  message.text = "```ts\nother\n```";
+  await settle();
+  expect(wraps()).toEqual([true]);
+});
+
 test("Markdown never runs HTML or scripts from the text", () => {
   const attacks = [
     "<img src=x onerror=alert(1)>",

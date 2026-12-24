@@ -112,6 +112,8 @@ export type ChatOptions = {
   alwaysAllowed?: string[];
   /** The message box floats over the conversation, which scrolls on under it. */
   floating?: boolean;
+  /** Starts wide code in replies wrapped, instead of scrolling. */
+  wrapCode?: boolean;
   /** Where files can be dropped, when the message box takes attachments: `"box"`, `"chat"` or `"page"`. Unset leaves it to the message box. */
   dropTarget?: string;
   /**
@@ -193,6 +195,7 @@ const shown = (options: ChatOptions) => ({
   actions: actionsOf(options.actions),
   strings: { ...defaultChatStrings, ...options.strings } as ChatStrings,
   floating: Boolean(options.floating),
+  wrapCode: Boolean(options.wrapCode),
   dropTarget: (["box", "chat", "page"] as const).find((target) => target === options.dropTarget),
   slowAfter: options.slowAfter === undefined || options.slowAfter === null || Number.isNaN(Number(options.slowAfter)) ? 20 : Math.max(0, Number(options.slowAfter)),
 });
@@ -228,6 +231,7 @@ export const chat = definePrimitive({
     strings: "value",
     alwaysAllowed: "value",
     floating: "boolean",
+    wrapCode: "boolean",
     dropTarget: "string",
     slowAfter: "number",
     onSlowAction: "callback",
