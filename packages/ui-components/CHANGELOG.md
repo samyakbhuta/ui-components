@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.13 (2026-12-24)
 
 - `<ai-transcript>`, and so `<ai-chat>`, no longer stops short of the end when it changes width as a reply ends, like when a page opens beside it ([#184](https://github.com/samyakbhuta/ui-components/issues/184)). As the text rewrapped, the browser could move it up, and ui-sdk's follower took that for the person scrolling. For a moment after its width changes, only a wheel, touch, press or key lets go of the end.
 - Code too wide for its box in `<ai-message>`, and so `<ai-chat>`, has a **Wrap** button beside Copy. It breaks the long lines to fit, and pressing it again goes back to scrolling. Copy still copies the code as written. Set the new `wrap-code` on either element to start wrapped; it's off by default. New strings: `wrapCode` and `wrapCodeName`.
