@@ -185,8 +185,6 @@ test("it follows new content until scrolled up, and a new message of yours follo
   // A browser fires scroll when code scrolls; jsdom doesn't.
   transcript.dispatchEvent(new Event("scroll"));
   expect(top).toBe(700);
-  // The box just got its size: a scroll before the next frame would be the layout's, not the reader's.
-  await frame();
 
   top = 400;
   transcript.dispatchEvent(new Event("scroll"));

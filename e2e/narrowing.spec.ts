@@ -34,41 +34,40 @@ const state = (page: Page) =>
     left: Math.round(el.scrollHeight - el.clientHeight - el.scrollTop),
   }));
 
-/** Takes the last row's text out and puts as much back at once, with a layout in between. */
-const swap = (page: Page, { narrow = false } = {}) =>
-  page.locator("#narrowing ai-transcript").evaluate(async (el, narrow) => {
+/** Narrows the chat, then takes the last row's text out and puts as much back at once, with a layout in between. */
+const narrowAndSwap = (page: Page, later: number) =>
+  page.locator("#narrowing ai-transcript").evaluate(async (el, later) => {
     const block = el.querySelector("p")!;
     const frame = () => new Promise(requestAnimationFrame);
-    if (narrow) {
-      el.parentElement!.style.gridTemplateColumns = "minmax(0, 1fr) 700px";
-      await frame();
-      await frame();
-    }
+    el.parentElement!.style.gridTemplateColumns = "minmax(0, 1fr) 700px";
+    await frame();
+    await frame();
+    await new Promise((resolve) => setTimeout(resolve, later));
     block.style.height = "0px";
     void el.scrollTop;
     block.style.height = "200px";
     for (let index = 0; index < 4; index++) await frame();
-  }, narrow);
+  }, later);
 
-for (const narrow of [false, true]) {
-  test(`content that shrinks and grows back at once keeps the end in view${narrow ? ", as the chat narrows" : ""}`, async ({ page }) => {
+for (const later of [0, 100]) {
+  test(`content that shrinks and grows back ${later} ms after the chat narrows keeps the end in view`, async ({ page }) => {
     await open(page);
-    await swap(page, { narrow });
+    await narrowAndSwap(page, later);
     expect(await state(page)).toEqual({ following: true, left: 0 });
     await expect(page.locator("#narrowing [data-part='jump']")).toBeHidden();
   });
 }
 
-test("scrolling up by wheel, scrollbar or key still lets go while the content changes", async ({ page }) => {
+test("scrolling up by wheel, press or key still lets go while the width changes", async ({ page }) => {
   await open(page);
-  // Changes on every frame, as a streaming reply does.
-  await page.locator("#narrowing ai-transcript").evaluate((el) => {
-    const block = el.querySelector("p")!;
-    const grow = () => {
-      block.dataset.tick = String(performance.now());
-      requestAnimationFrame(grow);
+  // A new width on every frame, as while a panel slides open.
+  await page.locator("#narrowing").evaluate((main) => {
+    let step = 0;
+    const slide = () => {
+      main.style.gridTemplateColumns = `minmax(0, 1fr) ${(step++ % 2) + 1}px`;
+      requestAnimationFrame(slide);
     };
-    grow();
+    slide();
   });
   const letsGo = async () => {
     await expect.poll(async () => (await state(page)).following).toBe(false);
@@ -95,10 +94,18 @@ test("scrolling up by wheel, scrollbar or key still lets go while the content ch
   await letsGo();
 });
 
-test("code that scrolls a still conversation up isn't undone", async ({ page }) => {
+test("code that scrolls up while a reply streams isn't undone", async ({ page }) => {
   await open(page);
-  await page.waitForTimeout(100);
-  await page.locator("#narrowing ai-transcript").evaluate((el) => (el.scrollTop = 0));
+  await page.locator("#narrowing ai-transcript").evaluate(async (el) => {
+    const block = el.querySelector("p")!;
+    const grow = () => {
+      block.append("More words. ");
+      requestAnimationFrame(grow);
+    };
+    grow();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    el.scrollBy(0, -200);
+  });
   await page.waitForTimeout(300);
   expect(await state(page)).toMatchObject({ following: false });
 });

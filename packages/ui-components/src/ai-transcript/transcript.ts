@@ -88,23 +88,20 @@ const nearBottom = 24;
 /** How long after a press or a key, in milliseconds, a scroll can still be its doing. */
 const inputTail = 150;
 
+/** How long after the conversation's width changed, in milliseconds, the browser can still be moving it. */
+const rewrapTail = 300;
+
 /**
- * Tells the reader's scroll up from one the browser makes. When the content shrinks and grows back
- * between two frames, as a reply that ends while the chat narrows can, the browser moves the scroll
- * position up to fit, and ui-sdk's follower takes that for the reader's.
+ * Tells the reader's scroll up from the browser's while the conversation changes width. As its text
+ * rewraps and a reply ends, content can shrink and grow back between two frames. The browser moves
+ * the scroll position up to fit, and ui-sdk's follower takes that for the reader's.
  */
 function watchReader(el: HTMLElement) {
   const page = el.ownerDocument;
-  const view = page.defaultView!;
   let held = false;
   let lastInput = -Infinity;
-  /** What changed in the conversation since the last frame, and whether its own box did. */
-  const changed = new Set<Element>();
-  let resized = false;
-  let frame = 0;
+  let lastRewrap = -Infinity;
   let width = el.clientWidth;
-  let height = el.clientHeight;
-  let top = el.scrollTop;
 
   const input = () => {
     lastInput = performance.now();
@@ -124,35 +121,17 @@ function watchReader(el: HTMLElement) {
   const move = (event: PointerEvent) => {
     if (held && event.pointerType === "mouse" && event.buttons === 0) lift();
   };
+  // Runs on scroll too, before the follower's own listener, which can come before the observer.
   const measure = () => {
-    if (el.clientWidth !== width || el.clientHeight !== height) resized = true;
+    if (el.clientWidth === width) return;
     width = el.clientWidth;
-    height = el.clientHeight;
-  };
-  // Runs before the follower's own scroll listener, so a box that changed just now counts.
-  const scrolled = () => {
-    top = el.scrollTop;
-    measure();
-    if (resized) forgetSoon();
-  };
-  const forget = () => {
-    changed.clear();
-    resized = false;
-  };
-  // A frame fires its scroll events before its animation frames, so by then a change has shown. But
-  // the event for a move already made can still come a frame later.
-  const forgetSoon = () => {
-    view.cancelAnimationFrame(frame);
-    frame = view.requestAnimationFrame(() => {
-      if (el.scrollTop < top) frame = view.requestAnimationFrame(forget);
-      else forget();
-    });
+    lastRewrap = performance.now();
   };
 
   const passive = { capture: true, passive: true };
   // Once a touch scrolls, its pointer is cancelled and only the touch events tell when it ends.
   const listeners: [EventTarget, string, (event: never) => void][] = [
-    [el, "scroll", scrolled],
+    [el, "scroll", measure],
     [el, "pointerdown", press],
     [el, "touchstart", press],
     [el, "wheel", wheel],
@@ -164,42 +143,18 @@ function watchReader(el: HTMLElement) {
     [page, "touchcancel", lift],
   ];
   for (const [target, type, listener] of listeners) target.addEventListener(type, listener as EventListener, passive);
-  const mutations = new MutationObserver((records) => {
-    for (const { type, target, addedNodes } of records) {
-      const element = target instanceof Element ? target : target.parentElement;
-      // Its own state attributes and its floating buttons move nothing.
-      if (!element || (element === el && type === "attributes") || element.closest("[data-part='jump-bar']")) continue;
-      if (element !== el) changed.add(element);
-      else for (const node of addedNodes) if (node instanceof Element) changed.add(node);
-    }
-    if (changed.size) forgetSoon();
-  });
-  mutations.observe(el, { childList: true, characterData: true, attributes: true, subtree: true });
-  const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
-    measure();
-    if (resized) forgetSoon();
-  });
+  const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
   sizes?.observe(el);
 
   return {
-    /** Whether a scroll up now comes from the content or the box changing, with the reader's hands off. */
-    movedByLayout() {
-      if (held || performance.now() - lastInput <= inputTail) return false;
-      if (resized) return true;
-      // Content that shrank and grew back moves the view by its own height at most. Further than
-      // that, something else scrolled, like the app or a screen reader.
-      let most = 0;
-      for (const element of changed) {
-        const { marginTop, marginBottom } = view.getComputedStyle(element);
-        most += element.getBoundingClientRect().height + (parseFloat(marginTop) || 0) + (parseFloat(marginBottom) || 0);
-      }
-      return el.scrollHeight - el.clientHeight - el.scrollTop <= most;
+    /** Whether a scroll up now comes from the text rewrapping, with the reader's hands off. */
+    movedByRewrap() {
+      const now = performance.now();
+      return !held && now - lastInput > inputTail && now - lastRewrap < rewrapTail;
     },
     disconnect() {
       for (const [target, type, listener] of listeners) target.removeEventListener(type, listener as EventListener, true);
-      mutations.disconnect();
       sizes?.disconnect();
-      view.cancelAnimationFrame(frame);
     },
   };
 }
@@ -249,7 +204,7 @@ export const transcript = definePrimitive({
       const { following } = stick.get();
       const lost = wasFollowing && !following;
       wasFollowing = following;
-      if (lost && !releasing && reader?.movedByLayout()) stick.scrollToBottom();
+      if (lost && !releasing && reader?.movedByRewrap()) stick.scrollToBottom();
       reflect();
     });
 
