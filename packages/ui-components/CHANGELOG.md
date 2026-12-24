@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `<ai-transcript>`, and so `<ai-chat>`, no longer stops short of the end when nobody scrolled, like when a page opens beside the chat just as a reply ends ([#184](https://github.com/samyakbhuta/ui-components/issues/184)). If the conversation shrank and grew back between two frames, the browser moved it up, and ui-sdk's follower took that for the person scrolling. Now it keeps following when its content or size changed just then and no wheel, touch, press or key came first.
+
 ## 0.1.0-beta.12 (2026-12-24)
 
 - A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.

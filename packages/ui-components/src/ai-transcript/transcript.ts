@@ -85,6 +85,125 @@ export const waitingCards =
 /** How close to the bottom, in pixels, still counts as "at the bottom". */
 const nearBottom = 24;
 
+/** How long after a press or a key, in milliseconds, a scroll can still be its doing. */
+const inputTail = 150;
+
+/**
+ * Tells the reader's scroll up from one the browser makes. When the content shrinks and grows back
+ * between two frames, as a reply that ends while the chat narrows can, the browser moves the scroll
+ * position up to fit, and ui-sdk's follower takes that for the reader's.
+ */
+function watchReader(el: HTMLElement) {
+  const page = el.ownerDocument;
+  const view = page.defaultView!;
+  let held = false;
+  let lastInput = -Infinity;
+  /** What changed in the conversation since the last frame, and whether its own box did. */
+  const changed = new Set<Element>();
+  let resized = false;
+  let frame = 0;
+  let width = el.clientWidth;
+  let height = el.clientHeight;
+  let top = el.scrollTop;
+
+  const input = () => {
+    lastInput = performance.now();
+  };
+  const press = () => {
+    held = true;
+    input();
+  };
+  const lift = () => {
+    if (held) input();
+    held = false;
+  };
+  const wheel = (event: WheelEvent) => {
+    if (event.deltaY < 0) input();
+  };
+  // Letting go of a scrollbar doesn't always fire pointerup.
+  const move = (event: PointerEvent) => {
+    if (held && event.pointerType === "mouse" && event.buttons === 0) lift();
+  };
+  const measure = () => {
+    if (el.clientWidth !== width || el.clientHeight !== height) resized = true;
+    width = el.clientWidth;
+    height = el.clientHeight;
+  };
+  // Runs before the follower's own scroll listener, so a box that changed just now counts.
+  const scrolled = () => {
+    top = el.scrollTop;
+    measure();
+    if (resized) forgetSoon();
+  };
+  const forget = () => {
+    changed.clear();
+    resized = false;
+  };
+  // A frame fires its scroll events before its animation frames, so by then a change has shown. But
+  // the event for a move already made can still come a frame later.
+  const forgetSoon = () => {
+    view.cancelAnimationFrame(frame);
+    frame = view.requestAnimationFrame(() => {
+      if (el.scrollTop < top) frame = view.requestAnimationFrame(forget);
+      else forget();
+    });
+  };
+
+  const passive = { capture: true, passive: true };
+  // Once a touch scrolls, its pointer is cancelled and only the touch events tell when it ends.
+  const listeners: [EventTarget, string, (event: never) => void][] = [
+    [el, "scroll", scrolled],
+    [el, "pointerdown", press],
+    [el, "touchstart", press],
+    [el, "wheel", wheel],
+    [el, "keydown", input],
+    [el, "focusin", input],
+    [page, "pointermove", move],
+    [page, "pointerup", lift],
+    [page, "touchend", lift],
+    [page, "touchcancel", lift],
+  ];
+  for (const [target, type, listener] of listeners) target.addEventListener(type, listener as EventListener, passive);
+  const mutations = new MutationObserver((records) => {
+    for (const { type, target, addedNodes } of records) {
+      const element = target instanceof Element ? target : target.parentElement;
+      // Its own state attributes and its floating buttons move nothing.
+      if (!element || (element === el && type === "attributes") || element.closest("[data-part='jump-bar']")) continue;
+      if (element !== el) changed.add(element);
+      else for (const node of addedNodes) if (node instanceof Element) changed.add(node);
+    }
+    if (changed.size) forgetSoon();
+  });
+  mutations.observe(el, { childList: true, characterData: true, attributes: true, subtree: true });
+  const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+    measure();
+    if (resized) forgetSoon();
+  });
+  sizes?.observe(el);
+
+  return {
+    /** Whether a scroll up now comes from the content or the box changing, with the reader's hands off. */
+    movedByLayout() {
+      if (held || performance.now() - lastInput <= inputTail) return false;
+      if (resized) return true;
+      // Content that shrank and grew back moves the view by its own height at most. Further than
+      // that, something else scrolled, like the app or a screen reader.
+      let most = 0;
+      for (const element of changed) {
+        const { marginTop, marginBottom } = view.getComputedStyle(element);
+        most += element.getBoundingClientRect().height + (parseFloat(marginTop) || 0) + (parseFloat(marginBottom) || 0);
+      }
+      return el.scrollHeight - el.clientHeight - el.scrollTop <= most;
+    },
+    disconnect() {
+      for (const [target, type, listener] of listeners) target.removeEventListener(type, listener as EventListener, true);
+      mutations.disconnect();
+      sizes?.disconnect();
+      view.cancelAnimationFrame(frame);
+    },
+  };
+}
+
 /** The options it shows, copied into state so a change to any of them renders again. */
 const shown = (options: TranscriptOptions) => ({
   quotable: options.quotable ?? false,
@@ -117,7 +236,22 @@ export const transcript = definePrimitive({
       // An empty conversation rests at its top, but its first message is still followed.
       context.store.set({ following: following || (context.store.get().empty && !letGo), atBottom, unseen });
     };
-    stick.subscribe(reflect);
+    let reader: ReturnType<typeof watchReader> | null = null;
+    let wasFollowing = stick.get().following;
+    /** Code asked it to let go, so it stays let go. */
+    let releasing = false;
+    const letStickGo = () => {
+      releasing = true;
+      stick.release();
+      releasing = false;
+    };
+    stick.subscribe(() => {
+      const { following } = stick.get();
+      const lost = wasFollowing && !following;
+      wasFollowing = following;
+      if (lost && !releasing && reader?.movedByLayout()) stick.scrollToBottom();
+      reflect();
+    });
 
     const reducedMotion = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     let host: HTMLElement | null = null;
@@ -134,6 +268,8 @@ export const transcript = definePrimitive({
       watch(el: HTMLElement) {
         host = el;
         prepareAnnouncements(el.ownerDocument);
+        const watching = watchReader(el);
+        reader = watching;
         const disconnect = stick.connect(el);
         // Made after the follower's own observer, so it runs after it, and still before a paint.
         if (typeof ResizeObserver !== "undefined") sizes = new ResizeObserver(() => sized.listener?.());
@@ -150,6 +286,8 @@ export const transcript = definePrimitive({
         return () => {
           el.removeEventListener("scroll", edge);
           disconnect();
+          watching.disconnect();
+          if (reader === watching) reader = null;
           sizes?.disconnect();
           sizes = null;
           if (host === el) host = null;
@@ -170,7 +308,7 @@ export const transcript = definePrimitive({
       /** Stops following, as scrolling up does. */
       release() {
         letGo = context.store.get().empty;
-        stick.release();
+        letStickGo();
         reflect();
       },
       /** Whether there are no messages yet: once the first arrives, it follows from there. */
@@ -184,7 +322,7 @@ export const transcript = definePrimitive({
       },
       /** Rests at a place above the end, like the top of a card too tall to show whole. */
       restAt(top: number, options: { smooth?: boolean } = {}) {
-        stick.release();
+        letStickGo();
         if (options.smooth && !reducedMotion()) host?.scrollTo({ top, behavior: "smooth" });
         else if (host) host.scrollTop = top;
         reflect();
