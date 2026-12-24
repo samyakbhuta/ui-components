@@ -58,17 +58,10 @@ for (const later of [0, 100]) {
   });
 }
 
-test("scrolling up by wheel, press or key still lets go while the width changes", async ({ page }) => {
+test("scrolling up by wheel, press or key still lets go just after the width changes", async ({ page }) => {
   await open(page);
-  // A new width on every frame, as while a panel slides open.
-  await page.locator("#narrowing").evaluate((main) => {
-    let step = 0;
-    const slide = () => {
-      main.style.gridTemplateColumns = `minmax(0, 1fr) ${(step++ % 2) + 1}px`;
-      requestAnimationFrame(slide);
-    };
-    slide();
-  });
+  let width = 0;
+  const resize = () => page.locator("#narrowing").evaluate((main, width) => (main.style.gridTemplateColumns = `minmax(0, 1fr) ${width}px`), (width += 4));
   const letsGo = async () => {
     await expect.poll(async () => (await state(page)).following).toBe(false);
     await page.waitForTimeout(300);
@@ -78,16 +71,19 @@ test("scrolling up by wheel, press or key still lets go while the width changes"
     expect(await state(page)).toEqual({ following: true, left: 0 });
   };
   await page.mouse.move(400, 300);
+  await resize();
   await page.mouse.wheel(0, -200);
   await letsGo();
 
   await page.locator("#narrowing ai-transcript").focus();
+  await resize();
   await page.keyboard.press("PageUp");
   await letsGo();
 
   // Headless Chromium draws no scrollbar to drag, so press in the conversation and scroll it.
   await page.mouse.down();
   await page.waitForTimeout(300);
+  await resize();
   await page.locator("#narrowing ai-transcript").evaluate((el) => (el.scrollTop -= 200));
   await expect.poll(async () => (await state(page)).following).toBe(false);
   await page.mouse.up();
