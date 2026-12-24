@@ -1,11 +1,11 @@
 import "@ui-sdk/web/alert-dialog";
 import "@ui-sdk/web/button";
-import "@ui-sdk/web/input";
 import "@ui-sdk/web/menu";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { createConfirm } from "@ui-sdk/web/alert-dialog";
 import { remember } from "../memory.ts";
+import { afterMenuCloses, renameField } from "../rename-field.ts";
 import { adoptStyles } from "../styles.ts";
 import { showTip, tooltipMarkup } from "../tooltip.ts";
 import {
@@ -186,62 +186,20 @@ function render(el: HTMLElement, instance: Instance) {
   }
 
   /** Swaps the chat's name for a text field. Enter or leaving it saves; Escape cancels. */
-  const startRename = (id: string, menu: HTMLElement) => {
-    const begin = () => {
+  const startRename = (id: string, menu: HTMLElement) =>
+    afterMenuCloses(menu, () => {
       const item = itemFor(id);
       const chat = instance.api.getChats().find((other) => other.id === id);
       if (!item || !chat || memory.renaming) return;
       memory.renaming = id;
-      const wrapper = item.querySelector("ui-button")!;
-      const input = tag("input", "rename") as HTMLInputElement;
-      input.type = "text";
-      input.value = chat.title;
-      input.setAttribute("aria-label", instance.get().strings.renameLabel);
-      // A ui-sdk Input, so agents can rename too.
-      const field = document.createElement("ui-input");
-      field.append(input);
-      wrapper.hidden = true;
-      wrapper.after(field);
-      input.focus();
-      input.select();
-
-      let finished = false;
-      const finish = (save: boolean, why: ChatListRenameReason, source?: ChangeSource) => {
-        if (finished) return;
-        finished = true;
+      const input = renameField(item.querySelector("ui-button")!, chat.title, instance.get().strings.renameLabel, (title, why, source) => {
         memory.renaming = "";
-        field.remove();
-        wrapper.hidden = false;
-        if (save) instance.api.rename(id, input.value, { why, source });
+        if (title !== null) instance.api.rename(id, title, { why, source });
         sync();
         itemFor(id)?.querySelector<HTMLElement>("[data-part='chat']")?.focus();
-      };
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          finish(true, "enter-key", "keyboard");
-        } else if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          finish(false, "imperative");
-        }
       });
-      input.addEventListener("blur", () => finish(true, "blur"));
-      // An agent can't press Enter, so a name it sets is saved at once.
-      field.addEventListener("valuechange", (event) => {
-        if ((event as CustomEvent<{ source?: string }>).detail.source === "agent") setTimeout(() => finish(true, "agent", "agent"));
-      });
-    };
-    // The menu hands focus back to its button as it closes, so start once it has closed.
-    let started = false;
-    const start = () => {
-      if (started) return;
-      started = true;
-      begin();
-    };
-    menu.addEventListener("openchangecomplete", (event) => !(event as CustomEvent<{ value: boolean }>).detail.value && start(), { once: true });
-    setTimeout(start, 400);
-  };
+      input.dataset.part = "rename";
+    });
 
   /** Asks the person first, then deletes and moves focus to a neighbouring chat, or New chat. */
   const askToDelete = async (id: string, source?: ChangeSource) => {

@@ -23,7 +23,7 @@ Web Components for AI chat apps, built on [ui-sdk](https://www.npmjs.com/package
 | `<ai-chat>` | A whole chat in one tag. Give it a model that streams a reply, and it runs the conversation, with Stop, Retry, thinking, tool calls, sources, questions and approvals. |
 | `<ai-chat-list>` | The list of saved chats for a sidebar, with Rename, Export and Delete. |
 | `<ai-artifact>` | A page the AI made, in a panel beside the chat, or over it on a phone, with sharing and versions. The page runs in a locked-down frame. |
-| `<ai-artifact-list>` | The pages the AI made, for a sidebar. |
+| `<ai-artifact-list>` | The pages the AI made, for a sidebar, with when each last changed, Rename and Delete. |
 
 Beyond chat, the first data components:
 
