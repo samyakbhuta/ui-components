@@ -155,6 +155,18 @@
     font-size: 0.875em;
   }
 
+  ai-plan [data-part="plan"] pre:focus-visible {
+    outline: 2px solid var(--_ai-plan-accent);
+    outline-offset: -2px;
+  }
+
+  /* As wide as its longest line, so a font that loads late is seen to change it. */
+  ai-plan [data-part="plan"] pre code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+  }
+
   /* Code in a block isn't inline code: drop the padding, corners and shade ui-sdk's stylesheet
      gives every `code`. */
   ai-plan [data-part="plan"] pre code {

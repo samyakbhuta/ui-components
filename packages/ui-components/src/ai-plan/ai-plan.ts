@@ -6,6 +6,7 @@ import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
 import { renderMarkdown } from "../ai-message/markdown.ts";
 import { remember } from "../memory.ts";
+import { watchScrollableCode } from "../scrollable-code.ts";
 import { adoptStyles } from "../styles.ts";
 import { plan, type PlanAcceptOption, type PlanDecision, type PlanDecisionDetail, type PlanDecisionReason, type PlanOpenReason, type PlanStrings } from "./plan.ts";
 import styles from "./ai-plan.css?inline";
@@ -159,6 +160,8 @@ function render(el: HTMLElement, instance: Instance) {
   const part = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`:scope [data-part='${name}']`)!;
   const memory = remember(el, () => ({ plan: null as string | null, accepts: "" }));
 
+  const code = watchScrollableCode(part("plan"), (language) => instance.get().strings.codeName(language));
+
   const sync = () => {
     const { decision, open, feedbackText, heading, summary, href, disabled, plan: markdown, accepts, strings: s } = instance.get();
 
@@ -175,6 +178,7 @@ function render(el: HTMLElement, instance: Instance) {
       // Code blocks come with a Copy button that only <ai-message> handles.
       for (const copy of panel.querySelectorAll("[data-part='code-copy']")) copy.remove();
     }
+    code.scan();
     const hasPlan = markdown.trim() !== "";
     const collapsible = part<HTMLElement & { open: boolean }>("collapsible");
     const inPlace = hasPlan && !href;
@@ -224,7 +228,11 @@ function render(el: HTMLElement, instance: Instance) {
     part("decision").textContent = decision ? s.decided(decision, chosen) : "";
   };
   sync();
-  return instance.subscribe(sync);
+  const unsubscribe = instance.subscribe(sync);
+  return () => {
+    unsubscribe();
+    code.disconnect();
+  };
 }
 
 const parts = createParts(plan, {

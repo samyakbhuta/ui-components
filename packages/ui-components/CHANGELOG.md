@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Code wider than its box in `<ai-message>` and `<ai-plan>` can be scrolled from the keyboard ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). It takes focus, named for its language ("ts code", the new `codeName` in `strings`), and the arrow keys scroll it. Code that fits isn't a Tab stop.
+- Headings in a reply never skip a level ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). The first is an `h3` whatever level the reply wrote, and each one after goes at most a level deeper, so `###` alone is an `h3`, not an `h5`, and `#` then `###` is `h3` then `h4`. A heading's level never changes while the reply streams in. `renderMarkdown()` takes an `outline` for a reply rendered in pieces.
+- With ui-sdk's stylesheet and no theme, `<ai-composer>`'s box is `--ui-background` instead of the browser's field colour, so the muted words on it, like "Model", are readable in dark ([#183](https://github.com/samyakbhuta/ui-components/issues/183)). They were 4.28:1 on it. The box looks darker there; themes, and pages without `--ui-*` tokens, look the same.
+
 ## 0.1.0-beta.12 (2026-12-24)
 
 - A reply in `<ai-chat>` reads in the order things happened ([#173](https://github.com/samyakbhuta/ui-components/issues/173)). A tool call the model makes partway through its words now shows between them, where it ran, instead of above all the text, so "I'll check first" comes before the check, and a new row no longer pushes in above what you're reading. A tool call before the first word stays above the text as before. The runner saves the place as `at` on each of `tools` in `messages`: how many characters of `text` came before it. Chats saved without it look as they did. If you write `messages` yourself, set `at` to place a tool call.

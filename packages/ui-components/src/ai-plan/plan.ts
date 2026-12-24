@@ -38,6 +38,8 @@ export type PlanStrings = {
   feedbackPlaceholder: string;
   send: string;
   cancel: string;
+  /** The name of code in the plan that scrolls sideways, which takes focus. */
+  codeName: (language: string) => string;
   /** The line shown, and announced, once decided. `label` is the chosen mode's label, if any. */
   decided: (detail: PlanDecisionDetail, label: string | null) => string;
   /** What an agent pressing Accept would do, asked of the person first (`data-agent-confirm`). */
@@ -63,6 +65,7 @@ export const defaultPlanStrings: PlanStrings = {
   feedbackPlaceholder: "Tell it what to change in the plan",
   send: "Send changes",
   cancel: "Cancel",
+  codeName: (language) => (language ? `${language} code` : "Code"),
   decided: ({ decision, mode, feedback }, label) =>
     decision === "accept"
       ? mode
