@@ -3,6 +3,9 @@
 ## Unreleased
 
 - `<ai-transcript>`, and so `<ai-chat>`, no longer stops short of the end when it changes width as a reply ends, like when a page opens beside it ([#184](https://github.com/samyakbhuta/ui-components/issues/184)). As the text rewrapped, the browser could move it up, and ui-sdk's follower took that for the person scrolling. For a moment after its width changes, only a wheel, touch, press or key lets go of the end.
+- `<ai-artifact-list>` can rename and delete pages, like `<ai-chat-list>` ([#182](https://github.com/samyakbhuta/ui-components/issues/182)). Set `actions="rename delete"` for an options menu on each page; without it there's no menu. **Rename** edits the title in place, and **Delete** asks first. Each fires a cancelable event, `pagerename` (`{ id, title }`) or `pagedelete` (the `id`), and shows in the list at once. In code: `api.rename(id, title)` and `api.remove(id)`.
+- `<ai-artifact-list>` shows when each page last changed, from `updatedAt`: "Today, 9:30 am", "Yesterday, 4:10 pm" or "20 Dec", in the browser's language. `formatTime` writes it your way, and hides it when it returns `""`. Pages with the same title have their time in their names for screen readers and agents too, and two from the same day show the time beside the date.
+- Renaming a chat while typing with an input method, like for Hindi or Japanese, no longer saves on the Enter that picks a word.
 
 ## 0.1.0-beta.12 (2026-12-24)
 
