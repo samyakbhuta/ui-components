@@ -216,7 +216,9 @@ ai-message [data-part="citation"] {
   font-family: var(--ui-font-sans);
 }
 
-:is(ai-message, ai-sources) a {
+/* Links in the words, not a card's buttons or a file's card, which are links with colours of their
+   own. :where() keeps this as easy to override as a plain `a`. */
+:is(ai-message, ai-sources) a:not(:where([data-part="action"], [data-part="file-link"])) {
   color: var(--ui-primary);
   text-decoration-color: color-mix(in oklab, var(--ui-primary) 35%, transparent);
   text-underline-offset: 0.2em;

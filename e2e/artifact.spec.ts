@@ -82,6 +82,76 @@ test.describe("on a wide screen", () => {
     await expect(row).toBeFocused();
   });
 
+  test("a page is renamed and deleted from the list with the keyboard", async ({ page }) => {
+    const list = demo(page).getByRole("navigation", { name: "Your pages" });
+    await list.getByRole("button", { name: "Open Tip calculator" }).click();
+    await expect(panel(page).getByRole("heading", { name: "Tip calculator" })).toBeVisible();
+
+    await list.getByRole("button", { name: "Open Tip calculator" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(list.getByRole("button", { name: "Options for Tip calculator" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(list.getByRole("textbox", { name: "Page name" })).toBeFocused();
+    await page.keyboard.type("Dinner bill");
+    await page.keyboard.press("Enter");
+    await expect(list.getByRole("button", { name: "Open Dinner bill" })).toBeFocused();
+    await expect(panel(page).getByRole("heading", { name: "Dinner bill" })).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("alertdialog", { name: "Delete “Dinner bill”?" });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(list.getByRole("button", { name: /^Open/ })).toHaveCount(1);
+    await expect(list.getByRole("button", { name: "Open Packing list for Goa" })).toBeFocused();
+    await expect(panel(page)).toBeHidden();
+  });
+
+  test("clicking elsewhere saves a new name and leaves focus where the person clicked", async ({ page }) => {
+    const list = demo(page).getByRole("navigation", { name: "Your pages" });
+    await list.getByRole("button", { name: "Open Packing list for Goa" }).hover();
+    await list.getByRole("button", { name: "Options for Packing list for Goa" }).click();
+    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await expect(list.getByRole("textbox", { name: "Page name" })).toBeFocused();
+    await page.keyboard.type("Goa");
+    const prompt = demo(page).locator("ai-chat").getByRole("textbox", { name: "Prompt" });
+    await prompt.click();
+    await expect(list.getByRole("button", { name: "Open Goa" })).toBeVisible();
+    await expect(prompt).toBeFocused();
+  });
+
+  test("the list's times and menu are readable @theme", async ({ page }) => {
+    const list = demo(page).locator("ai-artifact-list");
+    for (const theme of ["studio", "terminal", "paper", "default"]) {
+      await page.goto(`/experiments/ai-composer.html?theme=${theme}`);
+      await list.evaluate((element) => element.setAttribute("selected", "tip"));
+      await expect(list.locator("[data-current]")).toHaveCount(1);
+      const row = await list.locator("[data-current]").evaluate((item) => ({
+        time: getComputedStyle(item.querySelector("[data-slot='artifact-list-time']")!).color,
+        background: getComputedStyle(item).backgroundColor,
+      }));
+      expect(contrastRatio(row.time, row.background), `time on the open page in ${theme}`).toBeGreaterThanOrEqual(4.5);
+    }
+    await list.getByRole("button", { name: "Options for Tip calculator" }).click();
+    const remove = page.getByRole("menuitem", { name: "Delete" });
+    await remove.hover();
+    await expect(remove).toHaveAttribute("data-highlighted", "");
+    const item = await remove.evaluate((element) => ({ text: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
+    expect(contrastRatio(item.text, item.background), "Delete").toBeGreaterThanOrEqual(4.5);
+    await remove.click();
+    const confirm = page.getByRole("button", { name: "Delete forever" });
+    await expect(confirm).toBeVisible();
+    const button = await confirm.evaluate((element) => ({ text: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
+    expect(contrastRatio(button.text, button.background), "Delete forever").toBeGreaterThanOrEqual(4.5);
+  });
+
   test("a page can't reach the app or another site, whatever comes first in its HTML", async ({ page, pageErrors }) => {
     const requests: string[] = [];
     await page.route("https://elsewhere.example/**", (route) => {
@@ -181,6 +251,32 @@ test.describe("on a wide screen", () => {
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a page's options open as a sheet, with everything big enough to tap", async ({ page }) => {
+    const list = demo(page).getByRole("navigation", { name: "Your pages" });
+    const options = list.getByRole("button", { name: "Options for Packing list for Goa" });
+    const size = async (locator: typeof options) => {
+      const { width, height } = (await locator.boundingBox())!;
+      return Math.min(width, height);
+    };
+    expect(await size(options)).toBeGreaterThanOrEqual(44);
+    expect(await size(list.getByRole("button", { name: "Open Packing list for Goa" }))).toBeGreaterThanOrEqual(44);
+    await options.tap();
+    const sheet = list.locator("[data-slot='menu-content'][data-presentation='sheet']");
+    await expect(sheet).toBeVisible();
+    expect(await size(page.getByRole("menuitem", { name: "Rename" }))).toBeGreaterThanOrEqual(44);
+    await page.getByRole("menuitem", { name: "Rename" }).tap();
+    const field = list.getByRole("textbox", { name: "Page name" });
+    await expect(field).toBeFocused();
+    await field.fill("Goa");
+    await field.press("Enter");
+    await expect(list.getByRole("button", { name: "Open Goa" })).toBeFocused();
+
+    await list.getByRole("button", { name: "Options for Goa" }).tap();
+    await page.getByRole("menuitem", { name: "Delete" }).tap();
+    await page.getByRole("alertdialog", { name: "Delete “Goa”?" }).getByRole("button", { name: "Delete forever" }).tap();
+    await expect(list.getByRole("button", { name: /^Open/ })).toHaveCount(1);
+  });
 
   test("the panel covers everything, and the browser's Back closes it without an extra step", async ({ page }) => {
     const before = await history(page);
