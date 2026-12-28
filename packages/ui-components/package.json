@@ -108,6 +108,14 @@
       "types": "./dist/uc-data-table.d.ts",
       "default": "./dist/uc-data-table.js"
     },
+    "./uc-daily-bars": {
+      "types": "./dist/uc-daily-bars.d.ts",
+      "default": "./dist/uc-daily-bars.js"
+    },
+    "./uc-limit-bar": {
+      "types": "./dist/uc-limit-bar.d.ts",
+      "default": "./dist/uc-limit-bar.js"
+    },
     "./uc-settings": {
       "types": "./dist/uc-settings.d.ts",
       "default": "./dist/uc-settings.js"

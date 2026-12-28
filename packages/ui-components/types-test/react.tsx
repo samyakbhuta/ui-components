@@ -92,6 +92,8 @@ export const valid = (
       onchaterror={(event) => event.detail.value}
     />
     <ai-chat-list chats={[{ id: "1", title: "Chat" }]} selected="1" onchatselect={(event) => event.detail.value} onchatrename={(event) => event.detail.value.title} />
+    <uc-daily-bars days={[{ day: "2026-12-28", value: 6, note: "9 messages" }]} label="Cost each day" format={{ style: "currency", currency: "USD" }} reference={0.06} referenceLabel="$0.06 a day fits $2.00" />
+    <uc-limit-bar value={1.4} max={2} mark="1.8" status="heading-over" no-header words="Heading over" format={(value) => `$${value}`} />
     <uc-settings
       shortcut="mod+,"
       no-button
@@ -134,6 +136,8 @@ export const invalid = (
     <ai-chat model={async function* () { yield { type: "video", url: "x" }; }} />
     {/* @ts-expect-error sources need a title and a url */}
     <ai-sources sources={[{ title: "No address" }]} />
+    {/* @ts-expect-error each day needs its day */}
+    <uc-daily-bars days={[{ value: 6 }]} />
     {/* @ts-expect-error a setting's type is switch, select, button, link or text */}
     <uc-settings sections={[{ id: "a", label: "A", items: [{ id: "b", label: "B", type: "slider" }] }]} />
   </>

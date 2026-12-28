@@ -73,6 +73,8 @@ If saving fails, set the old value back in `values` and tell the person. To refu
 | `content` | Your own element in place of a control, like an [`<ai-appearance>`](../ai-appearance/README.md). It's moved into the dialog, and stays the same element when `sections` changes. |
 | `layout` | Where `content` goes: `row` (default) at the end of the line, `stack` under the name, or `bare` alone, for content that says its own name. |
 
+To show what an account used and cost, put [`<uc-limit-bar>`](../uc-limit-bar/README.md) and [`<uc-daily-bars>`](../uc-daily-bars/README.md) in `content`, with `layout: "bare"`.
+
 For a text field, or several that are saved together, put a ui-sdk Field or a [`<uc-form>`](../uc-form/README.md) in `content`. In React, render into the element with `createPortal`.
 
 A destructive button only fires `settingaction`. Ask before you delete, with ui-sdk's Alert Dialog.

@@ -31,6 +31,8 @@ Beyond chat, the first data components:
 | --- | --- |
 | `<uc-data-table>` | Rows of data with sortable columns, a search box, pages and row selection, built from ui-sdk's Pagination and Checkbox. Cells are always text. |
 | `<uc-settings>` | An app's settings in a modal dialog: sections in a sidebar, a search over every setting, and switches, menus, buttons, links or your own elements. On a phone it fills the screen, one section at a time. |
+| `<uc-daily-bars>` | One bar a day, for up to a month, with an optional dashed line to compare with. Pointing, tapping or the arrow keys say a day's figures in words, and Show as a list gives them as a table. |
+| `<uc-limit-bar>` | How much of an amount is used, on ui-sdk's Meter, with an optional mark for an even pace and a line of words that says when you're heading over. |
 | `<uc-form>` | A whole form from a list of fields, each a ui-sdk Field around ui-sdk's own control, with the browser's checks shown under each field and errors from your server. |
 
 ## Install

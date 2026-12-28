@@ -1,0 +1,228 @@
+/*
+ * <uc-daily-bars> styles, in the `uc-daily-bars` layer so unlayered page rules win.
+ */
+@layer uc-daily-bars {
+  uc-daily-bars {
+    --_uc-daily-bars-fill: var(--uc-daily-bars-fill, var(--ui-primary, CanvasText));
+    --_uc-daily-bars-muted: var(--uc-daily-bars-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_uc-daily-bars-border: var(--uc-daily-bars-border, var(--ui-border, color-mix(in srgb, CanvasText 16%, Canvas)));
+    --_uc-daily-bars-reference: var(--uc-daily-bars-reference, var(--ui-foreground, CanvasText));
+    --_uc-daily-bars-ring: var(--uc-daily-bars-ring, var(--ui-ring, CanvasText));
+    --_uc-daily-bars-height: var(--uc-daily-bars-height, 7rem);
+    min-width: 0;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  uc-daily-bars [hidden] {
+    display: none !important;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-label"] {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  uc-daily-bars :is([data-slot="daily-bars-summary"], [data-slot="daily-bars-empty"], [data-slot="daily-bars-ends"]) {
+    color: var(--_uc-daily-bars-muted);
+  }
+
+  /* The summary and the day being read share a place, so the bars don't move as one takes over. */
+  uc-daily-bars [data-slot="daily-bars-about"] {
+    display: grid;
+  }
+
+  uc-daily-bars :is([data-slot="daily-bars-summary"], [data-slot="daily-bars-reading"]) {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-summary"][data-idle] {
+    opacity: 0;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-plot"] {
+    position: relative;
+    height: var(--_uc-daily-bars-height);
+    margin-top: 0.75rem;
+    border-bottom: 1px solid var(--_uc-daily-bars-border);
+  }
+
+  uc-daily-bars [data-slot="daily-bars-plot"]:has(:focus-visible) {
+    outline: 2px solid var(--_uc-daily-bars-ring);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-bars"] {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-bar"] {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--daily-bars-share);
+    /* A small figure still shows. */
+    min-height: 3px;
+    /* The gap is part of each bar's place, so pointing never falls between two. */
+    border-inline: 1px solid transparent;
+    border-radius: 5px 5px 0 0;
+    background: var(--_uc-daily-bars-fill) padding-box;
+  }
+
+  /* A day with nothing keeps a mark on the line. */
+  uc-daily-bars [data-slot="daily-bars-bar"][data-zero] {
+    min-height: 2px;
+    border-radius: 0;
+    background-color: var(--_uc-daily-bars-muted);
+  }
+
+  uc-daily-bars [data-slot="daily-bars-plot"][data-reading] [data-slot="daily-bars-bar"]:not([data-reading]) {
+    opacity: 0.45;
+  }
+
+  /* The day being read, marked by more than its colour, which also shows a day with nothing. */
+  uc-daily-bars [data-slot="daily-bars-bar"][data-reading]::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    width: calc(100% / var(--daily-bars-count) - 2px);
+    height: 3px;
+    background: var(--ui-foreground, CanvasText);
+  }
+
+  uc-daily-bars [data-slot="daily-bars-reference"] {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--daily-bars-reference);
+    border-top: 1.5px dashed var(--_uc-daily-bars-reference);
+    pointer-events: none;
+  }
+
+  /* ui-sdk's Slider lies over the bars, unseen: its thumb is as wide as a bar, so a press lands on
+     the day under it. */
+  uc-daily-bars [data-slot="slider"] {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+
+  uc-daily-bars :is([data-slot="slider-control"], [data-slot="slider-track"]) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: none;
+    cursor: default;
+  }
+
+  /* A finger still scrolls the page up and down. ui-sdk turns that off inline. */
+  uc-daily-bars [data-slot="slider-control"] {
+    touch-action: pan-y !important;
+  }
+
+  uc-daily-bars [data-slot="slider-thumb"] {
+    width: calc(100% / var(--daily-bars-count));
+    height: 100%;
+    border: 0;
+    outline: none;
+    background: none;
+    opacity: 0;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-ends"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"] {
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+    min-height: 2rem;
+    margin-top: 0.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.25rem;
+    background: none;
+    color: var(--_uc-daily-bars-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"]:hover {
+    color: var(--ui-foreground, CanvasText);
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"]:focus-visible {
+    outline: 2px solid var(--_uc-daily-bars-ring);
+    outline-offset: 2px;
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"] svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"]:dir(rtl) svg {
+    rotate: 180deg;
+  }
+
+  uc-daily-bars [data-slot="collapsible-trigger"][data-open] svg {
+    rotate: 90deg;
+  }
+
+  @media (pointer: coarse) {
+    uc-daily-bars [data-slot="collapsible-trigger"] {
+      min-height: 2.75rem;
+    }
+  }
+
+  uc-daily-bars [data-slot="daily-bars-table"] {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+  }
+
+  uc-daily-bars :is([data-slot="daily-bars-heading"], [data-slot="daily-bars-row-heading"], [data-slot="daily-bars-cell"]) {
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--_uc-daily-bars-border);
+    text-align: end;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  uc-daily-bars :is([data-slot="daily-bars-heading"], [data-slot="daily-bars-row-heading"]):first-child {
+    text-align: start;
+  }
+
+  uc-daily-bars :is([data-slot="daily-bars-heading"], [data-slot="daily-bars-cell"]):not(:first-child) {
+    padding-inline-start: 1rem;
+  }
+
+  uc-daily-bars [data-slot="daily-bars-heading"] {
+    color: var(--_uc-daily-bars-muted);
+  }
+
+  uc-daily-bars [data-slot="daily-bars-row"]:last-child > * {
+    border-bottom: 0;
+  }
+
+  @media (forced-colors: active) {
+    uc-daily-bars [data-slot="daily-bars-bar"] {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+}

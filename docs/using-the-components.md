@@ -21,6 +21,8 @@ This guide is for developers who want to use the components from this repo in th
 - `<uc-data-table>`: rows of data to sort, search, page through and select
 - `<uc-form>`: a form from a list of fields
 - `<uc-settings>`: an app's settings in a dialog, with a search over every one
+- `<uc-daily-bars>`: one bar a day, with a reference line and the same figures as a list
+- `<uc-limit-bar>`: how much of a limit is used, and whether you're heading over it
 
 They're standard Web Components, so they work in a plain HTML page and in React, Vue, Svelte or Angular, with types for React, Vue and Svelte templates. They're packaged as `@samyakbhuta/ui-components`. Each component's full API is in its README, in the package's `docs/` folder and in `packages/ui-components/src/` in this repo. This guide covers getting them into your app.
 
@@ -104,6 +106,8 @@ Then use the tags:
 | `@samyakbhuta/ui-components/uc-data-table` | `<uc-data-table>`, plus `sortDataRows()`, `searchDataRows()`, `cellText()` and `keyOf()` |
 | `@samyakbhuta/ui-components/uc-form` | `<uc-form>`, plus `valuesFor()` |
 | `@samyakbhuta/ui-components/uc-settings` | `<uc-settings>`, plus `searchSettings()` |
+| `@samyakbhuta/ui-components/uc-daily-bars` | `<uc-daily-bars>` |
+| `@samyakbhuta/ui-components/uc-limit-bar` | `<uc-limit-bar>`, plus `limitStatus()` |
 | `@samyakbhuta/ui-components/markdown` | `renderMarkdown()` and `renderPlainText()` on their own |
 | `@samyakbhuta/ui-components/highlight` | The syntax highlighter on its own |
 | `@samyakbhuta/ui-components/react`, `/vue`, `/svelte` | Types only: every tag's props and events in JSX or templates. See [Types for JSX and templates](#types-for-jsx-and-templates). |
@@ -407,7 +411,7 @@ Without a theme, each kind of `--ai-*` property falls back to one token:
 | `-warning` | `--ui-warning` |
 | `--ai-thinking-color`, `--ai-tool-call-color`; their `-highlight` | `--ui-muted-foreground`; `--ui-foreground` |
 
-`<uc-data-table>`, `<uc-form>` and `<uc-settings>` follow the same rules with `--uc-*` properties, plus `-selected` and `-mark` (`--ui-accent-soft`), `-control` (`--ui-input`), `--uc-form-border` (`--ui-input`), `--uc-form-error` and `--uc-settings-destructive` (`--ui-destructive`), and `--uc-settings-control` (`--ui-muted-foreground`). Each README lists them.
+`<uc-data-table>`, `<uc-form>`, `<uc-settings>`, `<uc-daily-bars>` and `<uc-limit-bar>` follow the same rules with `--uc-*` properties, plus `-selected` and `-mark` (`--ui-accent-soft`), `-control` (`--ui-input`), `--uc-form-border` (`--ui-input`), `--uc-form-error` and `--uc-settings-destructive` (`--ui-destructive`), `--uc-settings-control` (`--ui-muted-foreground`), `-fill` (`--ui-primary`), and `--uc-daily-bars-reference` and `--uc-limit-bar-mark` (`--ui-foreground`). Each README lists them.
 
 ## Words and languages
 
