@@ -6,10 +6,11 @@ import { expect, test } from "vitest";
 // they style reads a token none of them sets.
 
 const read = (name: string) => readFileSync(new URL(`../themes/${name}.css`, import.meta.url), "utf8");
-const presets = Object.fromEntries(["studio", "terminal", "paper"].map((name) => [name, read(name)]));
+const presets = Object.fromEntries(["studio", "terminal", "paper", "comic"].map((name) => [name, read(name)]));
 const base = read("base");
-// --ui-font-reading is optional: Paper sets it, and the others fall back to --ui-font-sans.
-const optional = new Set(["--ui-font-reading"]);
+// Optional: Paper sets --ui-font-reading, and the others fall back to --ui-font-sans. Comic sets
+// --ui-page-background, and a page falls back to --ui-background.
+const optional = new Set(["--ui-font-reading", "--ui-page-background"]);
 const declared = (css: string) =>
   new Set([...css.matchAll(/^\s*(--ui-[a-z0-9-]+)\s*:/gm)].map((match) => match[1]).filter((token) => !optional.has(token)));
 

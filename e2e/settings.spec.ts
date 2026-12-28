@@ -73,7 +73,7 @@ for (const stylesheet of [false, true]) {
   });
 }
 
-for (const theme of ["default", "studio", "terminal", "paper"]) {
+for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
   test(`its words and controls stand out in ${theme}`, { tag: "@theme" }, async ({ page }) => {
     await open(page, theme);
     await dialog(page).getByRole("searchbox").fill("chat");
@@ -111,7 +111,7 @@ test("a saved theme is the only one picked", async ({ page }) => {
   const borders = await dialog(page)
     .locator("ai-appearance-theme")
     .evaluateAll((tiles) => tiles.map((tile) => getComputedStyle(tile.querySelector("ai-appearance-name")!, "::after").content !== "none"));
-  expect(borders).toEqual([false, false, true, false]);
+  expect(borders).toEqual([false, false, true, false, false]);
 });
 
 test.describe("on a phone", () => {

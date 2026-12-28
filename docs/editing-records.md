@@ -365,5 +365,5 @@ Here's everything together, as one page.
 - **Money in another currency.** Set `currency="EUR"` on the table, or `currency` on one column. `locale="en-IN"` writes numbers the Indian way, in lakhs and crores.
 - **A long form.** `span: "half"` puts two fields side by side where the form is at least 32rem wide; on a phone they stack.
 - **Your own words.** Both components take `strings`, for every word they show, like `form.strings = { submit: "Save changes" }`.
-- **Themes.** Both read ui-sdk's `--ui-*` tokens, so the Studio, Terminal and Paper themes restyle them with the chat; see [Creating your own theme](creating-a-theme.md).
+- **Themes.** Both read ui-sdk's `--ui-*` tokens, so the Studio, Terminal, Paper and Comic themes restyle them with the chat; see [Creating your own theme](creating-a-theme.md).
 - **Agents.** Both work with ui-sdk's agent bridge: an agent can sort, search, page and select rows by name, fill each field with `setValue`, and press Save. See [AI agents](using-the-components.md#ai-agents).

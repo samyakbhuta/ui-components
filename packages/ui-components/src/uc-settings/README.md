@@ -158,7 +158,7 @@ Like ui-sdk's change events, these don't bubble: listen on the element, or on an
 
 ## Styling
 
-The CSS sits in the `uc-settings` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it.
+The CSS sits in the `uc-settings` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal, Paper and Comic presets in `themes/`) restyles it.
 
 **Custom properties:**
 - `--uc-settings-width`, `--uc-settings-height`: the dialog's size, `60rem` by `42rem` where there's room. It's the same for every section, so it doesn't jump.

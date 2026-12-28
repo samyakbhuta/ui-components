@@ -17,7 +17,7 @@ body {
 
 body {
   --_soft-border: color-mix(in oklab, var(--ui-border) 70%, transparent);
-  background: var(--ui-background);
+  background: var(--ui-page-background, var(--ui-background));
   color: var(--ui-foreground);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size);
@@ -184,6 +184,9 @@ body.tp-ready {
 [data-swatch="paper"] i:nth-child(1) { background: light-dark(#fcfcfa, #1a1917); }
 [data-swatch="paper"] i:nth-child(2) { background: light-dark(#22201c, #e9e5db); }
 [data-swatch="paper"] i:nth-child(3) { background: light-dark(#1f5a47, #8fcbb1); }
+[data-swatch="comic"] i:nth-child(1) { background: light-dark(#dbf3fd, #13152f); }
+[data-swatch="comic"] i:nth-child(2) { background: light-dark(#17151f, #f7f3e8); }
+[data-swatch="comic"] i:nth-child(3) { background: light-dark(#c4006b, #ff86c1); }
 
 .tp-name {
   color: var(--ui-foreground);

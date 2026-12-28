@@ -7,7 +7,7 @@ test.use({ viewport: { width: 1100, height: 900 } });
 const pageBackground = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
 // The site's theme picker restyles the components through ui-sdk's tokens; each theme stays readable.
-const themes = ["default", "studio", "terminal", "paper"];
+const themes = ["default", "studio", "terminal", "paper", "comic"];
 
 /** Holds the sample feed still, so prices stop moving under the tests. */
 const pause = async (page: Page) => {

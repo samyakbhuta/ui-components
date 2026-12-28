@@ -135,7 +135,7 @@ Leave `sort`, `search`, `page` and `selected` unset and the table keeps them its
 
 ## Styling
 
-The CSS sits in the `uc-data-table` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it.
+The CSS sits in the `uc-data-table` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal, Paper and Comic presets in `themes/`) restyles it.
 
 **Custom properties:**
 - `--uc-data-table-border`: the border and row lines (`--ui-border`)

@@ -72,11 +72,11 @@ test("the appearance picker's looks keep their names on one line", async ({ page
   const small = await open(page);
   const picker = small.locator("ai-appearance");
   const names = picker.locator('[data-slot="appearance-name"]');
-  await expect(names).toHaveCount(4);
+  await expect(names).toHaveCount(5);
   const heights = await names.evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().height));
   for (const height of heights) expect(height).toBeLessThan(24);
-  // Two columns: Classic and Studio share a row, Terminal starts the next.
+  // Three columns: Classic, Studio and Terminal share a row, Paper starts the next.
   const top = async (name: string) => (await picker.locator(`[data-slot="appearance-theme"][data-value="${name}"]`).boundingBox())!.y;
-  expect(Math.abs((await top("default")) - (await top("studio")))).toBeLessThan(1);
-  expect(await top("terminal")).toBeGreaterThan(await top("studio"));
+  expect(Math.abs((await top("default")) - (await top("terminal")))).toBeLessThan(1);
+  expect(await top("paper")).toBeGreaterThan(await top("terminal"));
 });

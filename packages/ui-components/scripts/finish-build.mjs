@@ -9,7 +9,7 @@ const dist = join(root, "dist");
 
 await mkdir(join(dist, "css"), { recursive: true });
 await mkdir(join(root, "docs"), { recursive: true });
-// The theme presets, as plain stylesheets: studio.css, terminal.css and paper.css, and the base.css they import.
+// The theme presets, as plain stylesheets: studio.css, terminal.css, paper.css and comic.css, and the base.css they import.
 await cp(join(root, "themes"), join(dist, "themes"), { recursive: true });
 
 for (const entry of await readdir(src, { withFileTypes: true })) {

@@ -21,7 +21,7 @@ const middles = (page: Page) =>
     return { arrow: arrow.top + arrow.height / 2, text: text.top + text.height / 2 };
   });
 
-for (const theme of ["studio", "terminal", "paper"]) {
+for (const theme of ["studio", "terminal", "paper", "comic"]) {
   for (const withWebCss of [false, true]) {
     test(`the Thought for arrow is centred on its text in ${theme}${withWebCss ? " with ui-sdk's stylesheet" : ""}`, async ({ page }) => {
       await page.goto(`/themes.html?theme=${theme}`);

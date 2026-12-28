@@ -31,7 +31,7 @@ async function open(page: Page, theme: string, mode: string) {
   await expect(page.locator("ai-composer [data-part='select-name']").filter({ hasText: "Model" })).toBeVisible();
 }
 
-for (const theme of ["none", "studio", "terminal", "paper"]) {
+for (const theme of ["none", "studio", "terminal", "paper", "comic"]) {
   for (const mode of ["light", "dark"]) {
     test(`axe finds nothing wrong with code, headings or contrast in a chat (${theme}, ${mode})`, async ({ page }) => {
       await open(page, theme, mode);

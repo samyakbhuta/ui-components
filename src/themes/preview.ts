@@ -4,6 +4,7 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/shantell-sans";
 import "@samyakbhuta/ui-components/ai-chat";
 import "@ui-sdk/web/button";
 import "@ui-sdk/web/segmented-control";
@@ -11,11 +12,12 @@ import type { ChatChunk, ChatMessage, ChatModel } from "@samyakbhuta/ui-componen
 import studio from "@samyakbhuta/ui-components/themes/studio.css?inline";
 import terminal from "@samyakbhuta/ui-components/themes/terminal.css?inline";
 import paper from "@samyakbhuta/ui-components/themes/paper.css?inline";
+import comic from "@samyakbhuta/ui-components/themes/comic.css?inline";
 import "./preview.css";
 
 type Chat = HTMLElement & { model: ChatModel | null; messages: ChatMessage[]; composer: HTMLElement & { placeholder?: string } };
 
-const PRESETS: Record<string, string> = { studio, terminal, paper };
+const PRESETS: Record<string, string> = { studio, terminal, paper, comic };
 const THEMES = Object.keys(PRESETS);
 const preset = document.head.appendChild(document.createElement("style"));
 const MODES = ["light", "dark", "system"] as const;

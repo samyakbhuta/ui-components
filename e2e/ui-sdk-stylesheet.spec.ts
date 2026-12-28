@@ -118,7 +118,7 @@ test("with ui-sdk's stylesheet, attached files stay a row of left-aligned cards,
 
 // ui-sdk's stylesheet pads, rounds and shades every `code` as inline code. In a reply's code block
 // that indented the first line, shaded each line on its own and shrank the text (#135).
-for (const theme of ["none", "studio", "terminal", "paper"]) {
+for (const theme of ["none", "studio", "terminal", "paper", "comic"]) {
   test(`with ui-sdk's stylesheet, a reply's code block is plain, lined up and 14px (${theme}) @theme`, async ({ page }) => {
     await page.goto(`/themes.html?theme=${theme === "none" ? "studio" : theme}`);
     // Without a preset, only the components' own CSS styles the chat.
@@ -144,7 +144,7 @@ for (const theme of ["none", "studio", "terminal", "paper"]) {
   });
 }
 
-for (const theme of ["default", "studio", "terminal", "paper"]) {
+for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
   test(`saved chat titles and their status aren't cut off with ui-sdk's stylesheet in ${theme}`, async ({ page }) => {
     if (theme !== "default") {
       await page.goto(`/experiments/ai-composer.html?theme=${theme}`);

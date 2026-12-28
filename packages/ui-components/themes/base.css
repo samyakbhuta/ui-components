@@ -11,9 +11,11 @@
  *   --ui-success, --ui-info, --ui-warning   status colours
  *   --ui-shadow-raised   the layered shadow under floating things
  *   --ui-blur            how much the floating composer blurs what's behind it
+ *   --ui-page-background the page's whole background, when it's more than a colour (only Comic sets it)
  *
  * Colours use light-dark(), so they follow your page's color-scheme. The composer fades the
- * conversation into --ui-background, so give your page that background.
+ * conversation into --ui-background, so give your page that background, or
+ * var(--ui-page-background, var(--ui-background)) to get a theme's pattern too.
  */
 
 :root {

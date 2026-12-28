@@ -68,7 +68,7 @@ test("selecting a row edits it in the form, and Save writes it back", async ({ p
   await expect(demo.getByRole("checkbox", { name: "Select Grace B. Hopper" })).toHaveAttribute("aria-checked", "false");
 });
 
-for (const theme of ["", "studio", "terminal", "paper"]) {
+for (const theme of ["", "studio", "terminal", "paper", "comic"]) {
   test(`the table and form are readable in ${theme || "the default look"} @theme`, async ({ page }) => {
     await page.goto(`/experiments/ai-composer.html${theme ? `?theme=${theme}` : ""}#data-table`);
     const table = section(page, "data-table");

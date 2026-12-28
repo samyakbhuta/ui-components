@@ -2,7 +2,7 @@ import { contrastRatio, expect, sidewaysOverflow, syntaxContrast, test } from ".
 
 // The theme preview page: each preset, in light and dark, styles the real chat and stays readable.
 
-const themes = ["studio", "terminal", "paper"];
+const themes = ["studio", "terminal", "paper", "comic"];
 const modes = ["light", "dark"];
 
 for (const theme of themes) {
