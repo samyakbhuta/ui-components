@@ -28,6 +28,8 @@ const tags = [
   "ai-chat-list",
   "uc-data-table",
   "uc-settings",
+  "uc-daily-bars",
+  "uc-limit-bar",
   "uc-form",
   "market-price",
   "market-sparkline",

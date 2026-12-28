@@ -27,6 +27,8 @@ const componentOrder = [
   "uc-data-table",
   "uc-form",
   "uc-settings",
+  "uc-daily-bars",
+  "uc-limit-bar",
   "market-price",
   "market-sparkline",
   "market-range",

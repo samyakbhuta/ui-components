@@ -1,0 +1,142 @@
+/*
+ * <uc-limit-bar> styles, in the `uc-limit-bar` layer so unlayered page rules win.
+ */
+@layer uc-limit-bar {
+  uc-limit-bar {
+    --_uc-limit-bar-fill: var(--uc-limit-bar-fill, var(--ui-primary, CanvasText));
+    --_uc-limit-bar-warning: var(--uc-limit-bar-warning, var(--ui-warning, light-dark(#8f5600, #f2b866)));
+    --_uc-limit-bar-mark: var(--uc-limit-bar-mark, var(--ui-foreground, CanvasText));
+    --_uc-limit-bar-muted: var(--uc-limit-bar-muted, var(--ui-muted-foreground, color-mix(in srgb, CanvasText 68%, Canvas)));
+    --_uc-limit-bar-height: var(--uc-limit-bar-height, 0.5rem);
+    min-width: 0;
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+
+  uc-limit-bar[data-empty],
+  uc-limit-bar [hidden] {
+    display: none !important;
+  }
+
+  uc-limit-bar [data-slot="meter"] {
+    display: block;
+    width: auto;
+    min-width: 0;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-header"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  uc-limit-bar [data-slot="meter-label"] {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  uc-limit-bar [data-slot="meter-track"] {
+    position: relative;
+    display: block;
+    height: var(--_uc-limit-bar-height);
+    /* The mark stands taller than the bar. */
+    margin-block: 0.25rem;
+    overflow: visible;
+    border-radius: 1rem;
+    background: color-mix(in oklab, var(--_uc-limit-bar-fill) 20%, transparent);
+  }
+
+  uc-limit-bar [data-slot="meter-indicator"] {
+    position: static;
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--_uc-limit-bar-fill);
+  }
+
+  uc-limit-bar:not([data-status="within"]) [data-slot="meter-track"] {
+    background: color-mix(in oklab, var(--_uc-limit-bar-warning) 22%, transparent);
+  }
+
+  uc-limit-bar:not([data-status="within"]) [data-slot="meter-indicator"] {
+    background: var(--_uc-limit-bar-warning);
+  }
+
+  uc-limit-bar [data-slot="limit-bar-mark"],
+  uc-limit-bar [data-slot="limit-bar-key"]::before {
+    width: 2px;
+    height: calc(var(--_uc-limit-bar-height) + 0.5rem);
+    border-radius: 1px;
+    background: var(--_uc-limit-bar-mark);
+  }
+
+  uc-limit-bar [data-slot="limit-bar-mark"] {
+    position: absolute;
+    top: -0.25rem;
+    inset-inline-start: clamp(0px, calc(var(--limit-bar-mark) - 1px), calc(100% - 2px));
+    /* A gap in the page's colour, so it's clear of the fill. */
+    outline: 1.5px solid var(--ui-background, Canvas);
+  }
+
+  uc-limit-bar [data-slot="limit-bar-key"] {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.375rem;
+    color: var(--_uc-limit-bar-muted);
+    font-size: 0.8125rem;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-key"]::before {
+    content: "";
+    flex: none;
+    height: 0.875rem;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-words"] {
+    display: flex;
+    gap: 0.375rem;
+    align-items: flex-start;
+    margin-top: 0.5rem;
+    font-weight: 500;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-words"] svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    color: var(--_uc-limit-bar-warning);
+  }
+
+  uc-limit-bar[data-status="within"] [data-slot="limit-bar-words"] svg {
+    display: none;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-words"] span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  uc-limit-bar [data-slot="limit-bar-detail"] {
+    color: var(--_uc-limit-bar-muted);
+  }
+
+  @media (forced-colors: active) {
+    uc-limit-bar :is([data-slot="meter-track"], [data-slot="meter-indicator"], [data-slot="limit-bar-mark"], [data-slot="limit-bar-key"]::before) {
+      forced-color-adjust: none;
+    }
+
+    uc-limit-bar [data-slot="meter-track"] {
+      outline: 1px solid CanvasText;
+    }
+
+    uc-limit-bar [data-slot="meter-indicator"] {
+      background: Highlight;
+    }
+  }
+}
