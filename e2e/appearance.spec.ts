@@ -59,7 +59,7 @@ test("the choice survives a reload, and the head script shows it before the comp
 
 test("each tile's name is readable on its own colours, and the picked one is ringed @theme", async ({ page }) => {
   const picker = await openDemo(page);
-  for (const theme of ["default", "studio", "terminal", "paper"]) {
+  for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
     const colours = await picker.locator(`[data-slot="appearance-theme"][data-value="${theme}"] > label`).evaluate((label) => {
       const name = label.querySelector("[data-slot='appearance-name']")!;
       return { text: getComputedStyle(name).color, background: getComputedStyle(label).backgroundColor };
@@ -73,11 +73,11 @@ test("each tile's name is readable on its own colours, and the picked one is rin
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the looks sit in one row of four, every target at least 44px tall", async ({ page }) => {
+  test("the looks sit in rows of three, every target at least 44px tall", async ({ page }) => {
     const picker = await openDemo(page);
     const tiles = picker.locator('[data-slot="appearance-theme"] > label');
     const boxes = await tiles.evaluateAll((all) => all.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
-    expect(new Set(boxes.map((box) => Math.round(box.top))).size).toBe(1);
+    expect(boxes.map((box) => Math.round(box.top)).map((top, _, tops) => [...new Set(tops)].indexOf(top))).toEqual([0, 0, 0, 1, 1]);
     for (const box of boxes) expect(box.height).toBeGreaterThanOrEqual(44);
     for (const item of await picker.locator("ui-segmented-control-item").all()) {
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);

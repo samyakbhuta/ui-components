@@ -110,7 +110,7 @@ Then use the tags:
 | `@samyakbhuta/ui-components/vscode.html-custom-data.json`, `/web-types.json` | Editor data: completion and hover docs in VS Code and JetBrains IDEs. See [Editor support](#editor-support). |
 | `@samyakbhuta/ui-components/elements` | Types only: `CustomElements`, the map of each tag's element class, props and events, for typing another framework |
 | `@samyakbhuta/ui-components/ai-composer.css` (and the others) | Each component's stylesheet, for use inside a shadow root |
-| `@samyakbhuta/ui-components/themes/studio.css`, `/themes/terminal.css`, `/themes/paper.css` | A whole look for the chat in one stylesheet. See [Themes](#themes). |
+| `@samyakbhuta/ui-components/themes/studio.css`, `/themes/terminal.css`, `/themes/paper.css`, `/themes/comic.css` | A whole look for the chat in one stylesheet. See [Themes](#themes). |
 
 The package also ships `custom-elements.json`, a Custom Elements Manifest that editors and tools like Storybook can read for tag, property and event autocomplete.
 
@@ -372,6 +372,7 @@ Three themes come with the package, each a whole look in one stylesheet. Try the
 | `studio.css` | A calm stone background, an ultramarine accent, soft layered shadows and a frosted message box floating over the conversation. |
 | `terminal.css` | One monospace face, hard edges, borders instead of shadows, an amber accent, your messages as `›` commands and a block cursor while a reply streams. |
 | `paper.css` | Serif replies at a reading size, your messages as an italic note, ink on white and a deep green accent. |
+| `comic.css` | A comic strip in four inks: messages in speech balloons with tails, yours yellow, thinking in a thought balloon, tool calls as caption boxes, cards as inked panels and a magenta accent. |
 
 Import one after the components:
 
@@ -384,10 +385,10 @@ Or link it: `<link rel="stylesheet" href="node_modules/@samyakbhuta/ui-component
 
 - **It's only tokens.** Each theme sets ui-sdk's `--ui-*` tokens on `:root`, then styles the chat from them, so ui-sdk's own components on the page match too. To change one colour, set its token after the theme, like `:root { --ui-primary: #6d28d9; }`.
 - **Light and dark** follow your page's `color-scheme`, set on `:root`: `:root { color-scheme: light dark; }` follows the device. Set it on `:root` rather than `body`, since builds that rewrite `light-dark()`, like Vite's, work out the theme's colours there.
-- **Your page's background:** the message box fades the conversation into `--ui-background`, so give the page that background: `body { background: var(--ui-background); }`.
-- **Fonts aren't included.** Studio and Paper name Instrument Sans, Paper sets replies in Newsreader, and Terminal and all code use JetBrains Mono, each falling back to your system's. To get them, load them yourself, for example from Fontsource: `npm install @fontsource-variable/instrument-sans @fontsource-variable/newsreader @fontsource-variable/jetbrains-mono`, then import each.
+- **Your page's background:** the message box fades the conversation into `--ui-background`, so give the page that background: `body { background: var(--ui-background); }`. A theme can draw more than a colour there, like Comic's dots, in `--ui-page-background`: `body { background: var(--ui-page-background, var(--ui-background)); }` shows it, and stays plain with the other themes.
+- **Fonts aren't included.** Studio and Paper name Instrument Sans, Paper sets replies in Newsreader, Comic uses Shantell Sans, and Terminal and all code use JetBrains Mono, each falling back to your system's. To get them, load them yourself, for example from Fontsource: `npm install @fontsource-variable/instrument-sans @fontsource-variable/newsreader @fontsource-variable/jetbrains-mono @fontsource-variable/shantell-sans`, then import each.
 - **Motion** turns off with reduced motion.
-- Besides ui-sdk's own tokens, the themes add a few: `--ui-surface` (cards and the message box), `--ui-accent-soft` (your messages), `--ui-font-reading` (replies), `--ui-success`, `--ui-info` and `--ui-warning`, `--ui-shadow-raised` and `--ui-blur`.
+- Besides ui-sdk's own tokens, the themes add a few: `--ui-surface` (cards and the message box), `--ui-accent-soft` (your messages), `--ui-font-reading` (replies), `--ui-success`, `--ui-info` and `--ui-warning`, `--ui-shadow-raised`, `--ui-blur` and, in Comic, `--ui-page-background`.
 
 Without a theme, each kind of `--ai-*` property falls back to one token:
 

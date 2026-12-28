@@ -43,7 +43,7 @@ test("Delete forever is red, unlike Cancel @theme", async ({ page }) => {
   expect(contrastRatio(confirm.color, confirm.background)).toBeGreaterThanOrEqual(4.5);
 });
 
-for (const theme of ["default", "studio", "terminal", "paper"]) {
+for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
   test(`a notice's links are readable in ${theme} @theme`, async ({ page }) => {
     await openChat(page, theme, [
       {

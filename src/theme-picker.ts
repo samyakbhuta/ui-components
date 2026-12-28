@@ -1,4 +1,4 @@
-// The site's theme picker: Classic, Studio, Terminal or Paper, shared by every page that shows the
+// The site's theme picker: Classic, Studio, Terminal, Paper or Comic, shared by every page that shows the
 // chat. The choice is kept in this browser, so it carries from page to page, and `?theme=paper`
 // opens any page in one. Classic (`default`) is no theme at all: the components' own look.
 import "@ui-sdk/web/select";
@@ -8,6 +8,7 @@ import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/newsreader/opsz.css";
 import "@fontsource-variable/newsreader/opsz-italic.css";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource-variable/shantell-sans";
 import { createAppearance, defaultAppearanceThemes } from "@samyakbhuta/ui-components/ai-appearance";
 import "./styles/theme-picker.css";
 
@@ -40,6 +41,7 @@ export function themePickerMarkup(className = "", { compact }: { compact?: strin
       <ui-select-item value="studio">Studio</ui-select-item>
       <ui-select-item value="terminal">Terminal</ui-select-item>
       <ui-select-item value="paper">Paper</ui-select-item>
+      <ui-select-item value="comic">Comic</ui-select-item>
     </ui-select-content>
   </ui-select>`;
 }

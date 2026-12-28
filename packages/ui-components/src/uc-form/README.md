@@ -115,7 +115,7 @@ Like ui-sdk's change events, these don't bubble: listen on the element, or on an
 
 ## Styling
 
-The CSS sits in the `uc-form` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it.
+The CSS sits in the `uc-form` cascade layer. Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal, Paper and Comic presets in `themes/`) restyles it.
 
 **Custom properties:**
 - `--uc-form-border`: text boxes, choices and buttons (`--ui-input`)

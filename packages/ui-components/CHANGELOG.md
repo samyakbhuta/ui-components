@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New theme: **Comic**, the chat as a comic strip in four inks ([#193](https://github.com/samyakbhuta/ui-components/issues/193)). Messages are speech balloons, yours yellow, thinking is a thought balloon, tool calls are caption boxes, and cards, tables and code are inked panels, in light and dark. Import `@samyakbhuta/ui-components/themes/comic.css`. Like the other themes' fonts, its Shantell Sans isn't bundled: load it yourself, for example from `@fontsource-variable/shantell-sans`.
+- `<ai-appearance>` offers Comic too, as `{ value: "comic", label: "Comic" }` in `defaultAppearanceThemes`. An app that gives its own `themes` doesn't get it unless it adds it.
+- `<ai-appearance>` puts its looks in rows of three, with a mouse and on touch, instead of two by two or a row of four. `--ai-appearance-columns` still sets your own number.
+- New optional token for themes, `--ui-page-background`: a page background that's more than a colour, like Comic's dots. Show it with `body { background: var(--ui-page-background, var(--ui-background)); }`. Without that, Comic's page is plain cyan.
+
 ## 0.1.0-beta.13 (2026-12-24)
 
 - `<ai-transcript>`, and so `<ai-chat>`, no longer stops short of the end when it changes width as a reply ends, like when a page opens beside it ([#184](https://github.com/samyakbhuta/ui-components/issues/184)). As the text rewrapped, the browser could move it up, and ui-sdk's follower took that for the person scrolling. For a moment after its width changes, only a wheel, touch, press or key lets go of the end.

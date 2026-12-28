@@ -108,7 +108,7 @@ The submit button carries `data-agent-confirm` with what it'll do, like "Places 
 
 The CSS sits in the `market-order` cascade layer.
 
-Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal and Paper presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
+Each colour falls back to one of ui-sdk's `--ui-*` tokens, then to the browser's own colours, so a ui-sdk theme (or the Studio, Terminal, Paper and Comic presets in `themes/`) restyles it: rises use `--ui-success`, falls `--ui-destructive`, labels `--ui-muted-foreground`, borders `--ui-border`, focus rings `--ui-primary`.
 
 **Custom properties:**
 - `--market-order-buy`, `--market-order-sell`: the side's colour, on the checked side and the submit button (by default `--ui-success` and `--ui-destructive`)

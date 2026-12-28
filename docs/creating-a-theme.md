@@ -12,7 +12,7 @@ This guide covers:
 6. [Checking it's readable](#checking-its-readable)
 7. [Going further](#going-further)
 
-To see three finished themes first, try Studio, Terminal and Paper at https://uicomponents.samyak.net/themes.html. [Using the components](using-the-components.md#themes) shows how to add one.
+To see four finished themes first, try Studio, Terminal, Paper and Comic at https://uicomponents.samyak.net/themes.html. [Using the components](using-the-components.md#themes) shows how to add one.
 
 ## How the chat picks its colours
 
@@ -117,7 +117,7 @@ Only want one mode? Use plain colours instead of `light-dark()`, and set `color-
 
 ## Starting from a preset
 
-The package's themes, `studio.css`, `terminal.css` and `paper.css`, are each a set of tokens plus a shared stylesheet, `base.css`, that adds the rest of the look: the message box floating over the conversation, soft shadows, the fonts and corners from the tokens, and motion. There are three ways to build on them.
+The package's themes, `studio.css`, `terminal.css`, `paper.css` and `comic.css`, are each a set of tokens plus a shared stylesheet, `base.css`, that adds the rest of the look: the message box floating over the conversation, soft shadows, the fonts and corners from the tokens, and motion. There are three ways to build on them.
 
 **Change a few tokens of a preset.** Import the preset, then your changes after it:
 
@@ -158,7 +158,7 @@ import "./my-changes.css";
 
 `base.css` reads every token in the two tables above, and `--ui-font-size` and `--ui-line-height`, so set them all. Leave `--ui-font-reading` out to set replies in `--ui-font-sans`. With `base.css`, the message box floats over the conversation inside `<ai-chat>`, so give `<ai-chat>` a height, as you would anyway.
 
-**Copy a preset and edit it.** The files are in `node_modules/@samyakbhuta/ui-components/dist/themes/`. Copy one into your project, change its first line to `@import "@samyakbhuta/ui-components/themes/base.css";`, and change anything below it. Terminal and Paper also show how to restyle parts beyond tokens, like Terminal's `›` before your messages.
+**Copy a preset and edit it.** The files are in `node_modules/@samyakbhuta/ui-components/dist/themes/`. Copy one into your project, change its first line to `@import "@samyakbhuta/ui-components/themes/base.css";`, and change anything below it. Terminal, Paper and Comic also show how to restyle parts beyond tokens, like Terminal's `›` before your messages and Comic's speech balloons.
 
 **Fonts aren't included in any of these.** Name the faces you want in the font tokens, and load them yourself, for example from Fontsource.
 

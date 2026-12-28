@@ -36,7 +36,7 @@ test("shows the looks as radios and the modes as a segmented control, named for 
   const { picker, view } = await mount();
   expect(screen.getByRole("group", { name: "Appearance" })).toBe(picker);
   const themes = view.getByRole("radiogroup", { name: "Theme" });
-  expect(within(themes).getAllByRole("radio").map((radio) => radio.textContent?.trim() || radio.closest("label")?.textContent)).toHaveLength(4);
+  expect(within(themes).getAllByRole("radio").map((radio) => radio.textContent?.trim() || radio.closest("label")?.textContent)).toHaveLength(5);
   expect(view.getByRole("radio", { name: "Paper" })).toBeTruthy();
   expect(view.getByRole("radio", { name: "Classic" }).getAttribute("aria-checked")).toBe("true");
   const modes = picker.querySelector("ui-segmented-control")!;
@@ -135,7 +135,7 @@ test("apps add their own looks, rename and hide entries, and translate the words
     el.appearance = appearance;
     el.strings = { heading: "Apparence", light: "Clair", themeNames: { default: "Standard" } };
   });
-  expect(within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual(["default", "studio", "paper", "brand"]);
+  expect(within(view.getByRole("radiogroup", { name: "Theme" })).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual(["default", "studio", "paper", "comic", "brand"]);
   expect(view.getByRole("radio", { name: "Standard" })).toBeTruthy();
   expect(picker.querySelector("ai-appearance-heading")!.textContent).toBe("Apparence");
   expect(picker.querySelector("ui-segmented-control-item")!.textContent).toBe("Clair");

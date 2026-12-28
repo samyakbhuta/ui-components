@@ -129,7 +129,7 @@ test.describe("on a wide screen", () => {
 
   test("the list's times and menu are readable @theme", async ({ page }) => {
     const list = demo(page).locator("ai-artifact-list");
-    for (const theme of ["studio", "terminal", "paper", "default"]) {
+    for (const theme of ["studio", "terminal", "paper", "comic", "default"]) {
       await page.goto(`/experiments/ai-composer.html?theme=${theme}`);
       await list.evaluate((element) => element.setAttribute("selected", "tip"));
       await expect(list.locator("[data-current]")).toHaveCount(1);

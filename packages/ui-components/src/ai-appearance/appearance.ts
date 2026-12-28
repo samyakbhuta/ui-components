@@ -2,6 +2,7 @@ import { createColorScheme, createLocalStorage, createPreference, preferencesScr
 import studio from "../../themes/studio.css?inline";
 import terminal from "../../themes/terminal.css?inline";
 import paper from "../../themes/paper.css?inline";
+import comic from "../../themes/comic.css?inline";
 
 /** Light, Dark, or `system` to follow the device ("Device" on screen). */
 export type AppearanceMode = "light" | "dark" | "system";
@@ -49,12 +50,13 @@ const neutral: AppearancePreview = {
   radius: "0.5rem",
 };
 
-/** The looks the package ships: Classic (no theme), Studio, Terminal and Paper. */
+/** The looks the package ships: Classic (no theme), Studio, Terminal, Paper and Comic. */
 export const defaultAppearanceThemes: readonly AppearanceTheme[] = [
   { value: "default", label: "Classic" },
   { value: "studio", label: "Studio", css: studio },
   { value: "terminal", label: "Terminal", css: terminal },
   { value: "paper", label: "Paper", css: paper },
+  { value: "comic", label: "Comic", css: comic },
 ];
 
 const token = (css: string, name: string) => css.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))?.[1].trim();
@@ -239,7 +241,7 @@ export type Appearance = ReturnType<typeof createAppearance>;
 
 let shared: Appearance | undefined;
 
-/** The appearance every `<ai-appearance>` uses unless it's given another: the package's four looks, saved under `ai-appearance`. */
+/** The appearance every `<ai-appearance>` uses unless it's given another: the package's five looks, saved under `ai-appearance`. */
 export function defaultAppearance(): Appearance {
   return (shared ??= createAppearance());
 }
