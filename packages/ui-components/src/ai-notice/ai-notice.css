@@ -21,8 +21,8 @@
     padding: 0.875rem 1rem;
     border: 1px solid var(--_notice-tone);
     border-radius: var(--_ai-notice-radius);
-    background: color-mix(in srgb, var(--_notice-tone) 7%, Canvas);
-    color: CanvasText;
+    background: color-mix(in srgb, var(--_notice-tone) 7%, var(--ui-surface, var(--ui-background, Canvas)));
+    color: var(--ui-foreground, CanvasText);
     font-size: 0.9375rem;
     line-height: 1.45;
   }
@@ -93,8 +93,8 @@
     padding: 0.4rem 1rem;
     border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
     border-radius: 1.25rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     font: inherit;
     font-size: 0.875rem;
     text-decoration: none;
@@ -102,7 +102,7 @@
   }
 
   ai-notice :is(a[data-part="action"], [data-part="action"] button):hover {
-    background: color-mix(in srgb, CanvasText 8%, Canvas);
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 8%, var(--ui-surface, var(--ui-background, Canvas)));
   }
 
   ai-notice [data-part="action"][data-primary] button,
@@ -143,8 +143,8 @@
   }
 
   ai-notice [data-part="dismiss"] button:hover {
-    background: color-mix(in srgb, CanvasText 8%, Canvas);
-    color: CanvasText;
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 8%, var(--ui-surface, var(--ui-background, Canvas)));
+    color: var(--ui-foreground, CanvasText);
   }
 
   ai-notice [data-part="dismiss"] svg {

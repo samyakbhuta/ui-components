@@ -30,6 +30,13 @@ test("every custom property a README lists is one its component reads", () => {
   }
 });
 
+test("no part is painted the browser's own background where a theme has a colour for it", () => {
+  // Its hover and highlight colours are mixed into the same surface, so they aren't checked here.
+  for (const [name, css] of Object.entries(stylesheets)) {
+    expect(css.match(/^\s*background(?:-color)?:\s*(?:Canvas|Field);/gm), `${name}: read --ui-surface or --ui-background first`).toBeNull();
+  }
+});
+
 test("each colour property falls back to one of ui-sdk's --ui-* tokens before the browser's colours", () => {
   // Sizes, fonts and the syntax colours keep their own defaults; everything else reads a token.
   const own = /-(radius|max-height|max-width|inset|gap|band|duration|thumbnail-size|font|recording-text|current|flash|width|height|stroke|columns)$|-syntax-/;
