@@ -15,6 +15,7 @@ export const composer: Props<"ai-composer"> = {
 };
 export const message: Props<"ai-message"> = { from: "user", actions: ["copy", "edit"], feedback: null };
 export const suggestions: Props<"ai-suggestions"> = { for: "box", suggestions: ["Hi"], action: "fill" };
+export const limit: Props<"uc-limit-bar"> = { value: 1.4, max: 2, noHeader: true };
 export const settings: Props<"uc-settings"> = { shortcut: "mod+,", links: [{ label: "API keys", href: "/keys" }] };
 
 declare const emitComposer: Emit<"ai-composer">;

@@ -16,6 +16,7 @@ export const message: SvelteHTMLElements["ai-message"] = {
   onmessageaction: (event) => event.detail,
 };
 export const sources: SvelteHTMLElements["ai-sources"] = { sources: [{ title: "MDN", url: "https://developer.mozilla.org" }], max: 2 };
+export const bars: SvelteHTMLElements["uc-daily-bars"] = { days: [{ day: "2026-12-28", value: 6 }], reference: 5 };
 export const settings: SvelteHTMLElements["uc-settings"] = { shortcut: "mod+,", values: { enter: true }, onsettingchange: (event) => event.detail.value.setting };
 
 // @ts-expect-error status takes running, done or error

@@ -2,11 +2,14 @@
 
 ## Unreleased
 
+- New `<uc-daily-bars>`: one bar a day, for up to 31 days, like what each day cost ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes `days` as `{ day, value, note? }`, a `label`, a `format` and an optional `reference`, drawn as a dashed line with its own words. Pointing at a bar, tapping it or the arrow keys say that day's figures in words, and **Show as a list** gives the same figures as a table. A day with nothing keeps its place.
+- New `<uc-limit-bar>`: how much of an amount is used, on ui-sdk's Meter ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes a `value`, a `max` and an optional `mark`, where an even pace would be today. Past the mark it changes to its "heading over" look, which also has an icon and a line of words. Say it your way with `words` and `detail`, or decide the look yourself with `status`.
 - New theme: **Comic**, the chat as a comic strip in four inks ([#193](https://github.com/samyakbhuta/ui-components/issues/193)). Messages are speech balloons, yours yellow, thinking is a thought balloon, tool calls are caption boxes, and cards, tables and code are inked panels, in light and dark. Import `@samyakbhuta/ui-components/themes/comic.css`. Like the other themes' fonts, its Shantell Sans isn't bundled: load it yourself, for example from `@fontsource-variable/shantell-sans`.
 - `<ai-appearance>` offers Comic too, as `{ value: "comic", label: "Comic" }` in `defaultAppearanceThemes`. An app that gives its own `themes` doesn't get it unless it adds it.
 - `<ai-appearance>` puts its looks in rows of three, with a mouse and on touch, instead of two by two or a row of four. `--ai-appearance-columns` still sets your own number.
 - New optional token for themes, `--ui-page-background`: a page background that's more than a colour, like Comic's dots. Show it with `body { background: var(--ui-page-background, var(--ui-background)); }`. Without that, Comic's page is plain cyan.
 - A `select` in `<uc-settings>` that has a `description` keeps its menu at the end of the line, with the description under the name ([#196](https://github.com/samyakbhuta/ui-components/issues/196)). The menu used to drop under the name.
+- `<ai-reminders>`'s bottom sheet shows its reminders on an iPhone in an app that uses ui-sdk's stylesheet ([#197](https://github.com/samyakbhuta/ui-components/issues/197)). In Safari up to 26.0 it opened with only its title and a sliver of the list.
 
 ## 0.1.0-beta.13 (2026-12-24)
 

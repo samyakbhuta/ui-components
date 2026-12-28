@@ -353,20 +353,20 @@ kbd {
 
 /* ui-sdk Slider */
 
-[data-slot="slider"] {
+.playground [data-slot="slider"] {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
-[data-slot="slider-control"] {
+.playground [data-slot="slider-control"] {
   display: flex;
   align-items: center;
   width: 8rem;
   height: 1.5rem;
 }
 
-[data-slot="slider-track"] {
+.playground [data-slot="slider-track"] {
   position: relative;
   width: 100%;
   height: 0.25rem;
@@ -374,13 +374,13 @@ kbd {
   background: color-mix(in srgb, CanvasText 25%, Canvas);
 }
 
-[data-slot="slider-indicator"] {
+.playground [data-slot="slider-indicator"] {
   height: 100%;
   border-radius: 999px;
   background: CanvasText;
 }
 
-[data-slot="slider-thumb"] {
+.playground [data-slot="slider-thumb"] {
   top: 50%;
   width: 1rem;
   height: 1rem;
@@ -391,12 +391,12 @@ kbd {
   translate: -50% -50%;
 }
 
-[data-slot="slider-thumb"]:has(:focus-visible) {
+.playground [data-slot="slider-thumb"]:has(:focus-visible) {
   outline: auto;
   outline-offset: 2px;
 }
 
-[data-slot="slider-value"] {
+.playground [data-slot="slider-value"] {
   min-width: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
@@ -574,32 +574,6 @@ kbd {
   min-width: min(16rem, 100%);
 }
 
-/* The settings dialog's own content: a meter and its words. */
-.sample-usage {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  align-items: center;
-  justify-content: flex-end;
-  font-size: 0.875rem;
-}
-
-.sample-usage ui-meter {
-  display: block;
-  width: 9rem;
-  min-width: 0;
-}
-
-.sample-usage ui-meter-track {
-  display: block;
-  height: 0.5rem;
-  overflow: hidden;
-  border-radius: 1rem;
-  background: color-mix(in srgb, CanvasText 14%, transparent);
-}
-
-.sample-usage ui-meter-indicator {
-  display: block;
-  height: 100%;
-  background: var(--ui-primary, CanvasText);
+:is(uc-daily-bars, uc-limit-bar) + :is(uc-daily-bars, uc-limit-bar) {
+  margin-top: 2rem;
 }

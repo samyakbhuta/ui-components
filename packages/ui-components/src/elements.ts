@@ -8,6 +8,8 @@
  */
 import type { DataColumn, DataRow, DataSelectable, DataSort, DataTableEvents, DataTableStrings, UcDataTableElement } from "./uc-data-table/uc-data-table.ts";
 import type { SettingLink, SettingSection, SettingsEvents, SettingsStrings, SettingValues, UcSettingsElement } from "./uc-settings/uc-settings.ts";
+import type { AmountFormat, DailyBar, DailyBarsStrings, UcDailyBarsElement } from "./uc-daily-bars/uc-daily-bars.ts";
+import type { LimitBarStrings, LimitStatus, UcLimitBarElement } from "./uc-limit-bar/uc-limit-bar.ts";
 import type { FormEvents, FormField, FormStrings, FormValues, UcFormElement } from "./uc-form/uc-form.ts";
 import type { AiChatListElement, ChatListAction, ChatListEvents, ChatListStrings, ChatSummary } from "./ai-chat-list/ai-chat-list.ts";
 import type {
@@ -481,6 +483,40 @@ export interface UcSettingsProps {
   debug?: boolean;
 }
 
+export interface UcDailyBarsProps {
+  days?: DailyBar[];
+  label?: string;
+  /** How a value is written: `Intl.NumberFormat` options, or a function. */
+  format?: AmountFormat;
+  locale?: string;
+  /** A value drawn as a dashed line. */
+  reference?: number | string | null;
+  /** What the line means. */
+  referenceLabel?: string;
+  strings?: Partial<DailyBarsStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
+export interface UcLimitBarProps {
+  value?: number | string | null;
+  max?: number | string | null;
+  /** Where an even pace would be today. */
+  mark?: number | string | null;
+  markLabel?: string;
+  label?: string;
+  noHeader?: boolean;
+  status?: LimitStatus | (string & {});
+  words?: string;
+  detail?: string;
+  /** How an amount is written: `Intl.NumberFormat` options, or a function. */
+  format?: AmountFormat;
+  locale?: string;
+  strings?: Partial<LimitBarStrings>;
+  /** ui-sdk's own: logs the primitive's state and changes to the console. */
+  debug?: boolean;
+}
+
 export interface UcFormProps {
   fields?: FormField[];
   /** Controls every field's value: set it again on each `valuechange`. */
@@ -593,6 +629,8 @@ export interface CustomElements {
   "ai-chat-list": { element: AiChatListElement; props: AiChatListProps; events: ChatListEvents };
   "uc-data-table": { element: UcDataTableElement; props: UcDataTableProps; events: DataTableEvents };
   "uc-settings": { element: UcSettingsElement; props: UcSettingsProps; events: SettingsEvents };
+  "uc-daily-bars": { element: UcDailyBarsElement; props: UcDailyBarsProps; events: {} };
+  "uc-limit-bar": { element: UcLimitBarElement; props: UcLimitBarProps; events: {} };
   "uc-form": { element: UcFormElement; props: UcFormProps; events: FormEvents };
   "market-price": { element: MarketPriceElement; props: MarketPriceProps; events: {} };
   "market-sparkline": { element: MarketSparklineElement; props: MarketSparklineProps; events: {} };

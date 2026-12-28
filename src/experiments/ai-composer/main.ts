@@ -35,7 +35,9 @@ import "@samyakbhuta/ui-components/uc-form";
 import type { FormField, UcFormElement } from "@samyakbhuta/ui-components/uc-form";
 import "@samyakbhuta/ui-components/uc-settings";
 import type { SettingSection } from "@samyakbhuta/ui-components/uc-settings";
-import "@ui-sdk/web/meter";
+import "@samyakbhuta/ui-components/uc-daily-bars";
+import type { DailyBar } from "@samyakbhuta/ui-components/uc-daily-bars";
+import "@samyakbhuta/ui-components/uc-limit-bar";
 import { highlight } from "@samyakbhuta/ui-components/highlight";
 import { addCopyButtons } from "../copy-code.ts";
 import { mountPlayground } from "./playground.ts";
@@ -197,11 +199,25 @@ function resetDemo(root: HTMLElement, settled: string, events: string[], reset: 
   sync();
 }
 
+/** This month's days up to today, with sample costs in dollars. */
+function sampleDays(): DailyBar[] {
+  const cents = [3, 0, 5, 8, 2, 0, 0, 6, 4, 9, 12, 3, 0, 2, 7, 5, 4, 18, 6, 0, 1, 8, 5, 3, 2, 0, 6, 14];
+  const messages = [6, 2, 8, 11, 5, 0, 1, 9, 7, 10, 14, 6, 2, 4, 9, 8, 7, 17, 8, 1, 3, 10, 8, 6, 5, 2, 9, 15];
+  return cents.map((cost, index) => ({
+    day: `2026-12-${String(index + 1).padStart(2, "0")}`,
+    value: cost / 100,
+    note: messages[index] === 1 ? "1 message" : `${messages[index]} messages`,
+  }));
+}
+
+const dollars: Intl.NumberFormatOptions = { style: "currency", currency: "USD" };
+
 /** An app's settings, for the settings dialog's demo. */
 function settingSections(picker: HTMLElement): SettingSection[] {
-  const usage = document.createElement("div");
-  usage.innerHTML = `<ui-meter value="42" aria-label="Weekly limit used"><ui-meter-track><ui-meter-indicator></ui-meter-indicator></ui-meter-track></ui-meter><span>42% used</span>`;
-  usage.className = "sample-usage";
+  const limit = document.createElement("uc-limit-bar");
+  Object.assign(limit, { label: "December so far", value: 1.42, max: 2, mark: 1.81, format: dollars, words: "On pace for about $1.57, within your $2.00", detail: "$0.58 left, about $0.19 a day for the last 3 days." });
+  const daily = document.createElement("uc-daily-bars");
+  Object.assign(daily, { label: "Cost each day", days: sampleDays(), format: dollars, reference: 2 / 31, referenceLabel: "$0.06 a day fits $2.00", strings: { valueHeading: "Cost", noteHeading: "Messages" } });
   return [
     {
       id: "general",
@@ -217,7 +233,10 @@ function settingSections(picker: HTMLElement): SettingSection[] {
       id: "usage",
       label: "Usage",
       icon: "usage",
-      items: [{ id: "limit", label: "Weekly limit", description: "Resets Friday at 1:30 AM.", keywords: ["quota"], content: usage }],
+      items: [
+        { id: "limit", label: "Monthly limit", keywords: ["quota", "spend"], content: limit, layout: "bare" },
+        { id: "daily", label: "Cost each day", keywords: ["spend", "money", "bill"], content: daily, layout: "bare" },
+      ],
     },
     {
       id: "appearance",
@@ -1294,6 +1313,49 @@ settings.api.show("privacy") // opens it there, from your own menu or link`,
     },
   },
   {
+    id: "daily-bars",
+    group: "App settings",
+    title: "<uc-daily-bars>",
+    intro:
+      "One bar a day, for up to a month, like what each day cost. Point at a bar, tap it, or focus the bars and press the arrow keys to read that day in words. The dashed line is a value to compare with, and Show as a list gives the same figures as a table. A day with nothing keeps its place.",
+    html: `<uc-daily-bars class="sample-daily" label="Cost each day"></uc-daily-bars>
+<uc-daily-bars class="sample-free" label="A month with no cost"></uc-daily-bars>`,
+    script: `bars.days = [
+  { day: "2026-12-01", value: 0.03, note: "6 messages" },
+  { day: "2026-12-02", value: 0, note: "2 messages" }, // keeps its place
+  // …one for each day
+]
+bars.format = { style: "currency", currency: "USD" } // or (value) => \`\${value} credits\`
+bars.reference = 2 / 31
+bars.referenceLabel = "$0.06 a day fits $2.00"
+bars.strings = { valueHeading: "Cost", noteHeading: "Messages" } // the list's headings`,
+    setup: (root) => {
+      const strings = { valueHeading: "Cost", noteHeading: "Messages" };
+      Object.assign(root.querySelector(".sample-daily")!, { days: sampleDays(), format: dollars, reference: 2 / 31, referenceLabel: "$0.06 a day fits $2.00", strings });
+      Object.assign(root.querySelector(".sample-free")!, { days: sampleDays().map((day) => ({ ...day, value: 0 })), format: dollars, strings });
+    },
+  },
+  {
+    id: "limit-bar",
+    group: "App settings",
+    title: "<uc-limit-bar>",
+    intro:
+      "How much of an amount is used. The mark is where an even pace would be today: past it, the bar takes its heading over look, with an icon and words as well as a colour. Without your own words it says what's left, or how far over it is.",
+    html: `<uc-limit-bar label="December so far" value="1.42" max="2" mark="1.81" mark-label="An even pace today"
+  words="On pace for about $1.57, within your $2.00" detail="$0.58 left, about $0.19 a day for the last 3 days."></uc-limit-bar>
+<uc-limit-bar label="December so far" value="1.65" max="1.80" mark="1.63"
+  words="Heading for about $1.83, over your $1.80" detail="To stay within it, keep to $0.05 a day for the last 3 days."></uc-limit-bar>
+<uc-limit-bar label="December so far" value="1.20" max="1" detail="It starts again on 1 January."></uc-limit-bar>`,
+    script: `bar.format = { style: "currency", currency: "USD" }
+bar.value = 1.65
+bar.max = 1.8
+bar.mark = (1.8 * 28) / 31 // the 28th of 31 days
+bar.words = "Heading for about $1.83, over your $1.80"`,
+    setup: (root) => {
+      for (const bar of root.querySelectorAll("uc-limit-bar")) bar.format = dollars;
+    },
+  },
+  {
     id: "chat",
     group: "Whole chats",
     title: "<ai-chat>",
@@ -1875,7 +1937,7 @@ main.innerHTML = `
       <h1>AI chat components</h1>
       ${themePickerMarkup()}
     </div>
-    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code>, <code>&lt;uc-form&gt;</code> and <code>&lt;uc-settings&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
+    <p>Live examples of all twenty chat components, from <code>&lt;ai-composer&gt;</code> to <code>&lt;ai-chat-list&gt;</code>, and the first ones beyond chat, <code>&lt;uc-data-table&gt;</code>, <code>&lt;uc-form&gt;</code>, <code>&lt;uc-settings&gt;</code>, <code>&lt;uc-daily-bars&gt;</code> and <code>&lt;uc-limit-bar&gt;</code>. Each has a <a href="/guides/components/ai-chat.html">README</a> with its full API.</p>
   </header>
   <nav class="docs-nav" aria-label="Examples">
     <details open>

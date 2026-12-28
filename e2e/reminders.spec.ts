@@ -1,4 +1,8 @@
+import { fileURLToPath } from "node:url";
 import { contrastRatio, expect, test } from "./fixtures";
+
+// ui-sdk's own stylesheet, which this site doesn't load but many apps do. The package doesn't export it.
+const webCss = fileURLToPath(new URL("../node_modules/@ui-sdk/web/browser/web.css", import.meta.url));
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/experiments/ai-composer.html");
@@ -99,5 +103,19 @@ test.describe("on a phone", () => {
     await expect(page.locator("[data-slot='reminders-grip']")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+  });
+
+  test("with ui-sdk's stylesheet, the bottom sheet is as tall as its reminders need", async ({ page }) => {
+    await page.addStyleTag({ path: webCss });
+    await page.locator("#reminders").getByRole("button", { name: /^Reminders/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Reminders" });
+    await expect(dialog).toHaveAttribute("data-side", "bottom");
+    const body = dialog.locator("[data-slot='reminders-body']");
+    // Safari up to 26.0 gives a list with a 0% basis no height in a sheet sized by its content.
+    // Chromium doesn't, and nor does the WebKit of this Playwright, so check the basis itself.
+    await expect(body).toHaveCSS("flex-basis", "auto");
+    expect((await body.boundingBox())!.height).toBeGreaterThan(200);
+    // A list longer than the sheet still scrolls inside it.
+    expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
   });
 });
