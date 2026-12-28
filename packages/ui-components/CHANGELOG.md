@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-beta.14 (2026-12-28)
 
 - New `<uc-daily-bars>`: one bar a day, for up to 31 days, like what each day cost ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes `days` as `{ day, value, note? }`, a `label`, a `format` and an optional `reference`, drawn as a dashed line with its own words. Pointing at a bar, tapping it or the arrow keys say that day's figures in words, and **Show as a list** gives the same figures as a table. A day with nothing keeps its place.
 - New `<uc-limit-bar>`: how much of an amount is used, on ui-sdk's Meter ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes a `value`, a `max` and an optional `mark`, where an even pace would be today. Past the mark it changes to its "heading over" look, which also has an icon and a line of words. Say it your way with `words` and `detail`, or decide the look yourself with `status`.
