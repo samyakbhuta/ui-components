@@ -20,7 +20,7 @@ settings.sections = [
     label: "General",
     icon: "general",
     items: [
-      { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
+      { id: "language", label: "Language", type: "select", description: "For menus, buttons and messages.", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
       { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line." },
     ],
   },
