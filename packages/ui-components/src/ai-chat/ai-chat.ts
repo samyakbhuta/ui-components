@@ -31,6 +31,7 @@ import type { AiToolCallElement } from "../ai-tool-call/ai-tool-call.ts";
 import type { AiTranscriptElement } from "../ai-transcript/ai-transcript.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import {
   chat,
   lockedBy,
@@ -389,9 +390,9 @@ function render(el: AiChatElement, instance: Instance) {
 
     if (memory.edit) {
       const label = memory.edit.line.querySelector("ai-chat-editing-label")!;
-      if (label.textContent !== strings.editing) label.textContent = strings.editing;
+      setText(label, strings.editing);
       const cancel = memory.edit.line.querySelector("button")!;
-      if (cancel.textContent !== strings.editingCancel) cancel.textContent = strings.editingCancel;
+      setText(cancel, strings.editingCancel);
     }
     el.toggleAttribute("data-editing", index !== null);
     memory.shown.forEach(({ element }, at) => element.toggleAttribute("data-editing", at === index));
@@ -459,13 +460,13 @@ function render(el: AiChatElement, instance: Instance) {
       else reply.element.prepend(line);
     }
     const label = line.querySelector("ai-chat-slow-label")!;
-    if (label.textContent !== strings.slow) label.textContent = strings.slow;
+    setText(label, strings.slow);
     const model = line.querySelector<HTMLElement>("[data-action='model']")!;
     // Only where there's another model to pick.
     model.hidden = (composerOf().models?.length ?? 0) < 2;
     for (const [action, text] of [["model", strings.slowModel], ["stop", strings.slowStop]] as const) {
       const press = line.querySelector(`[data-action='${action}'] > button`)!;
-      if (press.textContent !== text) press.textContent = text;
+      setText(press, text);
     }
   }
 

@@ -55,6 +55,15 @@ export const test = base.extend<{ pageErrors: string[]; liveRegions: void }>({
 export { expect };
 
 /**
+ * On the docs page, waits for the tool call and thinking demos, which play for about 4s after it
+ * loads, to finish. ui-sdk's shared live region only says the last of announcements made within
+ * 100ms of each other, so they could talk over the one a test waits for.
+ */
+export async function demosAnnounced(page: Page) {
+  await expect.poll(async () => (await announced(page)).some((said) => said.startsWith("Thought for"))).toBe(true);
+}
+
+/**
  * On the docs page, waits for the examples that run as it loads (streaming replies, tool calls)
  * to finish, and for the page to stop growing, so a click lower down doesn't land where a button
  * was a moment before.

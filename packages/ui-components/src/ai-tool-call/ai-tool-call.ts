@@ -1,7 +1,9 @@
 import "@ui-sdk/web/collapsible";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
+import { icon, paths } from "../icons.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { sectionsOf, summaryOf, toolCall, type ToolCallOpenReason, type ToolCallStatus, type ToolCallStatusReason, type ToolCallStrings } from "./tool-call.ts";
 import styles from "./ai-tool-call.css?inline";
 
@@ -71,12 +73,10 @@ export interface AiToolCallElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const icons: Record<ToolCallStatus, string> = {
   running: "",
-  done: icon('<path d="m5 12 5 5L20 7"/>'),
-  error: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  done: icon('<path d="m5 12 5 5L20 7"/>', { "stroke-width": "2.5" }),
+  error: icon(paths.cross, { "stroke-width": "2.5" }),
 };
 
 type Instance = ReturnType<typeof toolCall>;
@@ -102,7 +102,7 @@ function render(el: HTMLElement, instance: Instance) {
     const toggle = tag("button", "toggle") as HTMLButtonElement;
     toggle.type = "button";
     // The disclosure arrow is the button's own icon, so ui-sdk's stylesheet draws no second one.
-    toggle.innerHTML = '<svg data-part="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    toggle.innerHTML = icon(paths.arrow, { "data-part": "arrow" });
     trigger.append(toggle);
     const panel = tag("ui-collapsible-panel", "panel");
     // Closed, the input and result stay findable with the browser's find in page, which opens them.
@@ -161,10 +161,10 @@ function render(el: HTMLElement, instance: Instance) {
         panel.insertBefore(pre, later?.previousElementSibling ?? null);
       }
       const heading = pre.previousElementSibling as HTMLElement;
-      if (heading.textContent !== section.title) heading.textContent = section.title;
+      setText(heading, section.title);
       pre.setAttribute("aria-label", section.title);
       // Always text, never HTML, so a tool's result can't run script on the page.
-      if (pre.textContent !== section.text) pre.textContent = section.text;
+      setText(pre, section.text);
     });
     const shouldOpen = open && sections.length > 0;
     if (details.open !== shouldOpen) details.open = shouldOpen;

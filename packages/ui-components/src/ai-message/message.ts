@@ -1,4 +1,5 @@
 import { announce, definePrimitive, dispatch, prepareAnnouncements, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
+import { icon, paths } from "../icons.ts";
 import { type Highlighter, highlight } from "./highlight.ts";
 
 export type MessageAction = "copy" | "retry" | "edit";
@@ -151,21 +152,18 @@ export const defaultMessageStrings: MessageStrings = {
 
 export type MessageIcons = Record<MessageAction | MessageFeedback | "copied" | "error" | "previous" | "next" | "file" | "close", string>;
 
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-
 export const defaultMessageIcons: MessageIcons = {
   copy: icon('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'),
   copied: icon('<path d="m5 12 5 5L20 7"/>'),
   retry: icon('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
-  edit: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  edit: icon(paths.pencil),
   good: icon('<path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7a2 2 0 0 1-2 1.7H7V10l4-8a3 3 0 0 1 4 3.9Z"/>'),
   bad: icon('<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.6 3H17v11l-4 8a3 3 0 0 1-4-3.9Z"/>'),
   error: icon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>'),
   previous: icon('<path d="m15 18-6-6 6-6"/>'),
   next: icon('<path d="m9 18 6-6-6-6"/>'),
-  file: icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>'),
-  close: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  file: icon(paths.file),
+  close: icon(paths.cross),
 };
 
 const allActions: MessageActionName[] = ["copy", "retry", "edit", "feedback"];

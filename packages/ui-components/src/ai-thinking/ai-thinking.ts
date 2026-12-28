@@ -1,7 +1,9 @@
 import "@ui-sdk/web/collapsible";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
+import { icon, paths } from "../icons.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { elapsedOf, summaryOf, thinking, type ThinkingOpenReason, type ThinkingStatus, type ThinkingStatusReason, type ThinkingStrings } from "./thinking.ts";
 import styles from "./ai-thinking.css?inline";
 
@@ -97,7 +99,7 @@ function render(el: HTMLElement, instance: Instance) {
     const toggle = tag("button", "toggle") as HTMLButtonElement;
     toggle.type = "button";
     // The disclosure arrow is the button's own icon, so ui-sdk's stylesheet draws no second one.
-    toggle.innerHTML = '<svg data-part="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    toggle.innerHTML = icon(paths.arrow, { "data-part": "arrow" });
     trigger.append(toggle);
     const panel = tag("ui-collapsible-panel", "reasoning");
     // Closed, the reasoning stays findable with the browser's find in page, which opens it.
@@ -135,7 +137,7 @@ function render(el: HTMLElement, instance: Instance) {
       el.prepend(summary);
     }
     const panel = part("reasoning");
-    if (panel.textContent !== reasoning) panel.textContent = reasoning;
+    setText(panel, reasoning);
     if (details.open !== (open && Boolean(reasoning))) details.open = open && Boolean(reasoning);
   };
   sync();

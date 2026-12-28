@@ -4,8 +4,10 @@ import "@ui-sdk/web/pagination";
 import type { ChangeSource } from "@ui-sdk/core";
 import { matchRanges, matchSegments } from "@ui-sdk/core/text-match";
 import { createParts, wrappedButton } from "@ui-sdk/web";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import {
   cellText,
   dataTable,
@@ -93,8 +95,7 @@ export interface UcDataTableElement extends HTMLElement {
 type Instance = ReturnType<typeof dataTable>;
 type Checkable = HTMLElement & { checked: boolean | "indeterminate" };
 
-const icon = (name: string, d: string, width = 2) =>
-  `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const svg = (name: string, drawing: string, width = "2") => icon(drawing, { "data-icon": name, "stroke-width": width });
 
 const make = (name: string, attributes: Record<string, string> = {}) => {
   const element = document.createElement(name);
@@ -105,7 +106,7 @@ const make = (name: string, attributes: Record<string, string> = {}) => {
 function checkbox() {
   const box = make("ui-checkbox") as Checkable;
   const indicator = make("ui-checkbox-indicator");
-  indicator.innerHTML = icon("check", "M5 12.5l4.5 4.5L19 7.5", 3) + icon("mixed", "M6 12h12", 3);
+  indicator.innerHTML = svg("check", paths.check, "3") + svg("mixed", '<path d="M6 12h12"/>', "3");
   box.append(indicator);
   return box;
 }
@@ -114,7 +115,7 @@ function checkbox() {
 function fill(cell: HTMLElement, text: string, query: string) {
   const ranges = query ? matchRanges(text, query, "contains") : [];
   if (!ranges.length) {
-    if (cell.childElementCount || cell.textContent !== text) cell.textContent = text;
+    setText(cell, text);
     return;
   }
   cell.replaceChildren(
@@ -155,7 +156,7 @@ function render(el: HTMLElement, instance: Instance) {
     toolbar.innerHTML = `
       <ui-input-group>
         <ui-input><input type="search" autocomplete="off"></ui-input>
-        <ui-input-clear><button type="button">${icon("clear", "M6 6l12 12M18 6L6 18")}</button></ui-input-clear>
+        <ui-input-clear><button type="button">${svg("clear", paths.cross)}</button></ui-input-clear>
       </ui-input-group>`;
 
     const scroller = make("uc-data-table-scroller");
@@ -167,10 +168,10 @@ function render(el: HTMLElement, instance: Instance) {
     const pagination = make("ui-pagination");
     pagination.innerHTML = `
       <ui-pagination-list>
-        <ui-pagination-item><ui-pagination-previous><button type="button">${icon("previous", "M15 6l-6 6 6 6")}</button></ui-pagination-previous></ui-pagination-item>
+        <ui-pagination-item><ui-pagination-previous><button type="button">${svg("previous", '<path d="M15 6l-6 6 6 6"/>')}</button></ui-pagination-previous></ui-pagination-item>
         <template><ui-pagination-item><ui-pagination-link><button type="button"></button></ui-pagination-link></ui-pagination-item></template>
         <template data-ellipsis><ui-pagination-item><ui-pagination-ellipsis>…</ui-pagination-ellipsis></ui-pagination-item></template>
-        <ui-pagination-item><ui-pagination-next><button type="button">${icon("next", "M9 6l6 6-6 6")}</button></ui-pagination-next></ui-pagination-item>
+        <ui-pagination-item><ui-pagination-next><button type="button">${svg("next", paths.arrow)}</button></ui-pagination-next></ui-pagination-item>
       </ui-pagination-list>`;
     pagination.addEventListener("pagechange", (event) => {
       const detail = (event as CustomEvent<ChangeDetail>).detail;
@@ -211,7 +212,7 @@ function render(el: HTMLElement, instance: Instance) {
         const sort = make("uc-data-table-sort", { column: column.key });
         const button = make("button");
         button.append(label);
-        button.insertAdjacentHTML("beforeend", icon("ascending", "M6 15l6-6 6 6") + icon("descending", "M6 9l6 6 6-6"));
+        button.insertAdjacentHTML("beforeend", svg("ascending", '<path d="M6 15l6-6 6 6"/>') + svg("descending", paths.chevron));
         sort.append(button);
         heading.append(sort);
       }

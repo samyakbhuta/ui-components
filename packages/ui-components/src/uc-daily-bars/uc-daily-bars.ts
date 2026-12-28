@@ -2,7 +2,9 @@ import "@ui-sdk/web/collapsible";
 import "@ui-sdk/web/slider";
 import { createParts } from "@ui-sdk/web";
 import type { AmountFormat } from "../amount.ts";
+import { icon, paths } from "../icons.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { currentIndex, dailyBars, daysOf, readingDay, type DailyBar, type DailyBarsStrings } from "./daily-bars.ts";
 import styles from "./uc-daily-bars.css?inline";
 
@@ -38,10 +40,6 @@ const make = (name: string, attributes: Record<string, string> = {}) => {
   return element;
 };
 
-const write = (element: Element, text: string) => {
-  if (element.textContent !== text) element.textContent = text;
-};
-
 /** Keeps a container's parts in line with the days, by key, so a new figure doesn't rebuild one. */
 function keep(container: Element, keys: string[], build: (key: string) => HTMLElement) {
   const old = new Map([...container.children].map((child) => [child.getAttribute("value"), child]));
@@ -66,7 +64,7 @@ function render(el: HTMLElement, instance: Instance) {
 
     const list = make("ui-collapsible");
     list.innerHTML = `
-      <ui-collapsible-trigger><button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span></span></button></ui-collapsible-trigger>
+      <ui-collapsible-trigger><button type="button">${icon(paths.arrow)}<span></span></button></ui-collapsible-trigger>
       <ui-collapsible-panel hidden>
         <uc-daily-bars-table>
           <uc-daily-bars-head><uc-daily-bars-head-row><uc-daily-bars-heading></uc-daily-bars-heading><uc-daily-bars-heading></uc-daily-bars-heading><uc-daily-bars-heading></uc-daily-bars-heading></uc-daily-bars-head-row></uc-daily-bars-head>
@@ -82,10 +80,10 @@ function render(el: HTMLElement, instance: Instance) {
     const state = instance.get();
     const { label, summary, strings } = state;
     const days = daysOf(state);
-    write(find("uc-daily-bars-label"), label);
-    write(find("uc-daily-bars-summary"), summary);
-    write(find("uc-daily-bars-reading"), readingDay(state)?.words ?? "");
-    write(find("uc-daily-bars-empty"), strings.empty);
+    setText(find("uc-daily-bars-label"), label);
+    setText(find("uc-daily-bars-summary"), summary);
+    setText(find("uc-daily-bars-reading"), readingDay(state)?.words ?? "");
+    setText(find("uc-daily-bars-empty"), strings.empty);
 
     const keys = days.map((day) => day.key);
     keep(find("uc-daily-bars-bars"), keys, (key) => make("uc-daily-bars-bar", { value: key }));
@@ -99,16 +97,16 @@ function render(el: HTMLElement, instance: Instance) {
     thumb.querySelector("input")?.setAttribute("aria-describedby", find("uc-daily-bars-summary").id);
 
     const [first, last] = find("uc-daily-bars-ends").children;
-    write(first!, days[0]?.name ?? "");
-    write(last!, days.length > 1 ? days.at(-1)!.name : "");
+    setText(first!, days[0]?.name ?? "");
+    setText(last!, days.length > 1 ? days.at(-1)!.name : "");
 
     const list = find("ui-collapsible");
     list.hidden = !days.length;
     list.setAttribute("aria-label", `${label}: ${strings.showList}`);
-    write(find("ui-collapsible-trigger span"), strings.showList);
+    setText(find("ui-collapsible-trigger span"), strings.showList);
     const noted = days.some((day) => day.note);
     const headings = el.querySelectorAll<HTMLElement>(":scope uc-daily-bars-heading");
-    [strings.dayHeading, strings.valueHeading, strings.noteHeading].forEach((text, index) => write(headings[index]!, text));
+    [strings.dayHeading, strings.valueHeading, strings.noteHeading].forEach((text, index) => setText(headings[index]!, text));
     headings[2]!.hidden = !noted;
     // The latest day first, as people look for it.
     const rows = keep(find("uc-daily-bars-body"), [...keys].reverse(), (key) => {
@@ -119,9 +117,9 @@ function render(el: HTMLElement, instance: Instance) {
     rows.forEach((row, index) => {
       const day = days[days.length - 1 - index]!;
       const [name, value, note] = row.children as unknown as HTMLElement[];
-      write(name!, day.name);
-      write(value!, day.value);
-      write(note!, day.note);
+      setText(name!, day.name);
+      setText(value!, day.value);
+      setText(note!, day.note);
       note!.hidden = !noted;
     });
   };

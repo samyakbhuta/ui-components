@@ -8,8 +8,10 @@ import "@ui-sdk/web/switch";
 import "@ui-sdk/web/textarea";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, wrappedChild, type UiActionDetail } from "@ui-sdk/web";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { form, formValidity, optionsOf, type FormField, type FormReason, type FormStrings, type FormValue, type FormValues } from "./form.ts";
 import styles from "./uc-form.css?inline";
 
@@ -74,9 +76,8 @@ export interface UcFormElement extends HTMLElement {
 type Instance = ReturnType<typeof form>;
 type Control = HTMLElement & { value?: unknown; checked?: unknown; invalid?: boolean };
 
-const check =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const chevron = '<svg data-icon="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const check = icon(paths.check, { "stroke-width": "3" });
+const chevron = icon(paths.chevron, { "data-icon": "chevron" });
 
 const make = (name: string, attributes: Record<string, string> = {}) => {
   const element = document.createElement(name) as Control;
@@ -273,7 +274,7 @@ function render(el: HTMLElement, instance: Instance) {
     const [submit, reset, cancel] = el.querySelectorAll<HTMLElement & { disabled: boolean; focusableWhenDisabled: boolean }>(":scope uc-form-actions > ui-button");
     const label = (button: HTMLElement, text: string) => {
       const inner = button.querySelector("button")!;
-      if (inner.textContent !== text) inner.textContent = text;
+      setText(inner, text);
     };
     label(submit, busy ? s.busy : s.submit);
     label(reset, s.reset);

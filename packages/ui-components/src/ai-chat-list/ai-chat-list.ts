@@ -4,6 +4,7 @@ import "@ui-sdk/web/menu";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { createConfirm } from "@ui-sdk/web/alert-dialog";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { afterMenuCloses, renameField } from "../rename-field.ts";
 import { adoptStyles } from "../styles.ts";
@@ -100,10 +101,8 @@ export interface AiChatListElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const icons = {
-  newChat: icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
+  newChat: icon(paths.pencil),
   options: icon('<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>'),
 };
 

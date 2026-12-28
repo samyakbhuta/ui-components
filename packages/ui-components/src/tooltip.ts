@@ -1,4 +1,5 @@
 import "@ui-sdk/web/tooltip";
+import { setText } from "./text.ts";
 
 /**
  * Wraps an icon button in a ui-sdk Tooltip, which shows on hover and on keyboard focus, unlike a
@@ -30,7 +31,7 @@ export function showTip(button: Element, text = button.getAttribute("aria-label"
   const tooltip = button.closest("ui-tooltip");
   const content = tooltip?.querySelector(":scope > ui-tooltip-content");
   if (!tooltip || !content) return;
-  if (content.textContent !== text) content.textContent = text;
+  setText(content, text);
   const type = text === button.getAttribute("aria-label") ? "label" : "description";
   if (tooltip.getAttribute("type") !== type) tooltip.setAttribute("type", type);
 }

@@ -3,6 +3,7 @@ import "../ai-question/ai-question.ts";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/web";
 import type { AiQuestionElement, QuestionAnswer, QuestionEvents } from "../ai-question/ai-question.ts";
+import { icon } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { questions, type QuestionsAnswersReason, type QuestionsItem, type QuestionsStrings } from "./questions.ts";
@@ -86,7 +87,7 @@ const arrow = (name: string, part: string, path: string) => {
   const wrapper = tag(name, part);
   const button = document.createElement("button");
   button.type = "button";
-  button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  button.innerHTML = icon(`<path d="${path}"/>`, { width: "18", height: "18" });
   wrapper.append(button);
   return wrapper;
 };
