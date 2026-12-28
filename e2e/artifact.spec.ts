@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { contrastRatio, expect, test } from "./fixtures";
+import { contrastRatio, expect, paint, test } from "./fixtures";
 
 type Panel = HTMLElement & { page: { id: string; title: string; html?: string; trustedSrc?: string } };
 
@@ -161,13 +161,6 @@ test.describe("on a wide screen", () => {
       const dialog = page.getByRole("alertdialog");
       await expect(dialog).toBeVisible();
       const pairs = await dialog.evaluate((element) => {
-        // A mixed colour comes back as oklab or color(srgb): painting it gives plain numbers.
-        const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-        const plain = (colour: string) => {
-          context.fillStyle = colour;
-          context.fillRect(0, 0, 1, 1);
-          return `rgb(${[...context.getImageData(0, 0, 1, 1).data].slice(0, 3).join(", ")})`;
-        };
         const style = (slot: string, inner = "") => getComputedStyle(element.querySelector(`[data-slot='artifact-share-${slot}']${inner}`)!);
         const surface = getComputedStyle(element).backgroundColor;
         const warning = style("warning").backgroundColor;
@@ -178,9 +171,12 @@ test.describe("on a wide screen", () => {
           warning: [style("warning").color, warning, 4.5],
           "warning icon": [style("warning", " svg").color, warning, 3],
           "point icon": [style("point-icon").color, style("point-icon").backgroundColor, 3],
-        } as Record<string, [string, string, number]>).map(([name, [text, background, least]]) => ({ name, text: plain(text), background: plain(background), least }));
+        } as Record<string, [string, string, number]>);
       });
-      for (const { name, text, background, least } of pairs) expect(contrastRatio(text, background), `${name} in ${theme}`).toBeGreaterThanOrEqual(least);
+      for (const [name, [text, background, least]] of pairs) {
+        const [front, back] = await paint(page, [[text], [background]]);
+        expect(contrastRatio(front!, back!), `${name} in ${theme}`).toBeGreaterThanOrEqual(least);
+      }
     }
   });
 

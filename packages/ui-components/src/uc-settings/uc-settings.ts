@@ -8,6 +8,7 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { matchRanges, matchSegments } from "@ui-sdk/core/text-match";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { copyIcon, icon } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
@@ -111,8 +112,7 @@ export interface UcSettingsElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const svg = (paths: string, name: string) =>
-  `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const svg = (drawing: string, name: string) => icon(drawing, { "data-icon": name, "stroke-width": "1.75" });
 
 const gear =
   '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>';
@@ -341,11 +341,7 @@ function render(el: HTMLElement, instance: Instance) {
         const item = make("uc-settings-nav-item", { value: section.id });
         const { wrapper, inner } = button((source) => instance.api.showSection(section.id, { source }));
         if (typeof section.icon === "string" && section.icon in sectionIcons) inner.insertAdjacentHTML("beforeend", svg(sectionIcons[section.icon], section.icon));
-        else if (section.icon instanceof SVGElement) {
-          const copy = section.icon.cloneNode(true) as SVGElement;
-          copy.setAttribute("aria-hidden", "true");
-          inner.append(copy);
-        }
+        else if (section.icon instanceof SVGElement) inner.append(copyIcon(section.icon));
         inner.append(make("uc-settings-nav-label"), make("uc-settings-nav-count"));
         inner.insertAdjacentHTML("beforeend", icons.forward);
         item.append(wrapper);

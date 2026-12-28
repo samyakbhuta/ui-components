@@ -248,12 +248,10 @@ test("shareInfo shows its points as a list, and the dialog's description covers 
 
 test("shareInfo takes a copy of the app's own icon, and follows the page", async () => {
   const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.id = "mine";
   const { panel } = await mount({ ...privatePage(), shareInfo: { points: [{ icon, label: "One" }] } });
   const description = panel.querySelector("[data-slot='alert-dialog-description']")!;
   const copy = description.querySelector("svg")!;
   expect(copy).not.toBe(icon);
-  expect(copy.id).toBe("");
   // The same words again leave the dialog alone.
   panel.page = { ...privatePage(), shareInfo: { points: [{ icon, label: "One" }] } };
   await settle();

@@ -2,6 +2,7 @@ import "@ui-sdk/web/button";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
@@ -71,14 +72,11 @@ export interface AiNoticeElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const svg = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-
 const icons: Record<NoticeTone | "dismiss", string> = {
-  warning: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>'),
-  error: svg('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),
-  info: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
-  dismiss: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  warning: icon(paths.warning),
+  error: icon('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>'),
+  info: icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+  dismiss: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
 };
 
 /** Addresses a link may go to. */

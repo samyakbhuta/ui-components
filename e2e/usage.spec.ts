@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
-import { contrastRatio, examplesSettled, expect, test } from "./fixtures";
+import { contrastRatio, examplesSettled, expect, paint, test } from "./fixtures";
 
 // <uc-daily-bars> and <uc-limit-bar>, on the components page and inside <uc-settings>.
 
@@ -97,15 +97,6 @@ for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
   test(`the bars, lines and words stand out in ${theme}`, { tag: "@theme" }, async ({ page }) => {
     await open(page, "limit-bar", theme);
     const colours = await page.evaluate(() => {
-      // Painted on a canvas, so every colour format and tint comes back as plain RGB.
-      const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
-      const paint = (...layers: string[]) => {
-        for (const layer of layers) {
-          canvas.fillStyle = layer;
-          canvas.fillRect(0, 0, 1, 1);
-        }
-        return `rgb(${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).join(", ")})`;
-      };
       const layersUnder = (element: Element) => {
         const layers: string[] = [];
         for (let at: Element | null = element; at; at = at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor);
@@ -114,7 +105,7 @@ for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
       const all = (selector: string) => document.querySelector(selector)!;
       const pair = (selector: string, property: "color" | "backgroundColor" | "borderTopColor", under: Element) => {
         const layers = layersUnder(under);
-        return [selector, paint(...layers, getComputedStyle(all(selector))[property]), paint(...layers)] as [string, string, string];
+        return { name: selector, colour: [...layers, getComputedStyle(all(selector))[property]], under: layers };
       };
       const bars = all(".sample-daily");
       const [calm, over] = document.querySelectorAll("section#limit-bar uc-limit-bar");
@@ -140,8 +131,12 @@ for (const theme of ["default", "studio", "terminal", "paper", "comic"]) {
         ],
       };
     });
-    for (const [name, colour, under] of colours.text) expect.soft(contrastRatio(colour, under), name).toBeGreaterThanOrEqual(4.5);
-    for (const [name, colour, under] of colours.shapes) expect.soft(contrastRatio(colour, under), name).toBeGreaterThanOrEqual(3);
+    for (const [pairs, least] of [[colours.text, 4.5], [colours.shapes, 3]] as const) {
+      for (const { name, colour, under } of pairs) {
+        const [front, back] = await paint(page, [colour, under]);
+        expect.soft(contrastRatio(front!, back!), name).toBeGreaterThanOrEqual(least);
+      }
+    }
   });
 }
 

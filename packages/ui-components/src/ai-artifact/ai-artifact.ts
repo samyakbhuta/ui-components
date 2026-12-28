@@ -4,6 +4,7 @@ import "@ui-sdk/web/menu";
 import { keepFocus, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { copyIcon, icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
@@ -122,14 +123,13 @@ export interface AiArtifactElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const svg = (paths: string, name: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="${name}">${paths}</svg>`;
+const svg = (drawing: string, name: string) => icon(drawing, { "data-icon": name });
 
 const icons = {
   back: svg('<path d="m15 18-6-6 6-6"/>', "back"),
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', "close"),
   chevron: svg('<path d="m6 9 6 6 6-6"/>', "chevron"),
-  warning: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', "warning"),
+  warning: svg(paths.warning, "warning"),
 };
 
 const shareIcons: Record<ArtifactShareIconName, string> = {
@@ -154,15 +154,13 @@ const shareElement = (name: string, ...children: (string | Node)[]) => {
   return element;
 };
 
-const sharePoint = ({ icon, label, detail }: ArtifactSharePoint) => {
+const sharePoint = ({ icon: picked, label, detail }: ArtifactSharePoint) => {
   const point = shareElement("point");
-  if (icon instanceof SVGElement) {
-    const copy = icon.cloneNode(true) as SVGElement;
-    copy.removeAttribute("id");
-    point.append(shareElement("point-icon", copy));
-  } else if (icon && Object.hasOwn(shareIcons, icon)) {
+  if (picked instanceof SVGElement) {
+    point.append(shareElement("point-icon", copyIcon(picked)));
+  } else if (picked && Object.hasOwn(shareIcons, picked)) {
     const tile = shareElement("point-icon");
-    tile.innerHTML = shareIcons[icon];
+    tile.innerHTML = shareIcons[picked];
     point.append(tile);
   }
   // The space keeps the two lines apart where they're read as one text.
