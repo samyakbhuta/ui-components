@@ -184,7 +184,9 @@
 
   /* The scrolling part: a drag scrolls it before it moves the sheet. */
   ai-reminders [data-slot="reminders-body"] {
-    flex: 1;
+    /* Not `flex: 1`: ui-sdk's stylesheet makes the bottom sheet as tall as its content, and Safari up
+       to 26.0 counts a 0% basis as no height there, which left the sheet with only its title. */
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
