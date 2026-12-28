@@ -224,7 +224,7 @@ function settingSections(picker: HTMLElement): SettingSection[] {
       label: "General",
       icon: "general",
       items: [
-        { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale", "translation"] },
+        { id: "language", label: "Language", type: "select", description: "For menus, buttons and messages.", options: ["English", "Hindi", "Gujarati"], keywords: ["locale", "translation"] },
         { id: "start", label: "When the app opens", type: "select", options: [{ value: "new", label: "Start a new chat" }, { value: "last", label: "Open the last chat" }], keywords: ["startup", "launch"] },
         { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line.", keywords: ["keyboard", "return"] },
       ],
@@ -1282,7 +1282,7 @@ picker.addEventListener("appearancechange", (event) => {
     html: `<uc-settings class="sample-settings"></uc-settings>`,
     script: `settings.sections = [
   { id: "general", label: "General", icon: "general", items: [
-    { id: "language", label: "Language", type: "select", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
+    { id: "language", label: "Language", type: "select", description: "For menus, buttons and messages.", options: ["English", "Hindi", "Gujarati"], keywords: ["locale"] },
     { id: "enter", label: "Send with Enter", type: "switch", description: "Shift+Enter adds a new line." },
   ] },
   { id: "appearance", label: "Appearance", icon: "appearance", items: [

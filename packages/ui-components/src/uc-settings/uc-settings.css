@@ -414,7 +414,9 @@
     cursor: pointer;
   }
 
-  uc-settings [data-slot="settings-item"] > [data-slot="field"] > :is(ui-switch, ui-select),
+  /* A select and a button have no box of their own, so the button inside is placed. */
+  uc-settings [data-slot="settings-item"] > [data-slot="field"] > ui-switch,
+  uc-settings [data-slot="settings-item"] > [data-slot="field"] [data-slot="select-trigger"],
   uc-settings [data-slot="settings-item"]:not([data-layout="stack"], [data-layout="bare"]) > :is(a, [data-slot="settings-value"], [data-slot="settings-content"]),
   uc-settings [data-slot="settings-item"] > ui-button > button {
     grid-area: 1 / 2 / span 2;

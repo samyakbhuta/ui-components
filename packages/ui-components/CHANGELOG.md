@@ -8,6 +8,7 @@
 - `<ai-appearance>` offers Comic too, as `{ value: "comic", label: "Comic" }` in `defaultAppearanceThemes`. An app that gives its own `themes` doesn't get it unless it adds it.
 - `<ai-appearance>` puts its looks in rows of three, with a mouse and on touch, instead of two by two or a row of four. `--ai-appearance-columns` still sets your own number.
 - New optional token for themes, `--ui-page-background`: a page background that's more than a colour, like Comic's dots. Show it with `body { background: var(--ui-page-background, var(--ui-background)); }`. Without that, Comic's page is plain cyan.
+- A `select` in `<uc-settings>` that has a `description` keeps its menu at the end of the line, with the description under the name ([#196](https://github.com/samyakbhuta/ui-components/issues/196)). The menu used to drop under the name.
 - `<ai-reminders>`'s bottom sheet shows its reminders on an iPhone in an app that uses ui-sdk's stylesheet ([#197](https://github.com/samyakbhuta/ui-components/issues/197)). In Safari up to 26.0 it opened with only its title and a sliver of the list.
 
 ## 0.1.0-beta.13 (2026-12-24)
