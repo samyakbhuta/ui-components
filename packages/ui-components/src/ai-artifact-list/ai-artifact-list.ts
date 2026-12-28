@@ -5,9 +5,11 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { createConfirm } from "@ui-sdk/web/alert-dialog";
 import { needsPerson } from "../agent.ts";
+import { icon } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { afterMenuCloses, renameField } from "../rename-field.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { showTip, tooltipMarkup } from "../tooltip.ts";
 import {
   artifactList,
@@ -98,12 +100,7 @@ const make = (name: string, value?: string) => {
   return element;
 };
 
-const setText = (element: Element, text: string) => {
-  if (element.textContent !== text) element.textContent = text;
-};
-
-const optionsIcon =
-  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const optionsIcon = icon('<circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>', { fill: "currentColor", stroke: "none" });
 
 const markup = `
   <ai-artifact-list-heading></ai-artifact-list-heading>

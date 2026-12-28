@@ -13,6 +13,7 @@ import type { TriggerDefinition } from "@ui-sdk/web/trigger-menu";
 import type { ListFilter } from "@ui-sdk/web/select";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { afterTipBinds, showTip, tooltipMarkup, withTooltip } from "../tooltip.ts";
 import { createDropArea, dropKind, resolveDropTarget } from "./drop.ts";
 import styles from "./ai-composer.css?inline";
@@ -927,14 +928,14 @@ function render(el: HTMLElement, instance: Instance) {
       if (search) {
         const label = labelOf("model") ?? "";
         const shown = search.querySelector("[data-part='option-label']")!;
-        if (shown.textContent !== label) shown.textContent = label;
+        setText(shown, label);
         const name = `${s.model}: ${label}. ${s.searchModels}`;
         if (search.getAttribute("aria-label") !== name) search.setAttribute("aria-label", name);
       }
       const trigger = options.querySelector<HTMLButtonElement>("[data-part='options-trigger']")!;
       const summary = labels.join(" · ");
       const shown = options.querySelector("[data-part='options-summary']")!;
-      if (shown.textContent !== summary) shown.textContent = summary;
+      setText(shown, summary);
       const name = labels.length ? `${s.options}: ${labels.join(", ")}` : s.options;
       if (trigger.getAttribute("aria-label") !== name) trigger.setAttribute("aria-label", name);
       trigger.disabled = state.disabled;

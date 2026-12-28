@@ -8,9 +8,10 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { matchRanges, matchSegments } from "@ui-sdk/core/text-match";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
-import { copyIcon, icon } from "../icons.ts";
+import { copyIcon, icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
 import {
   currentSection,
@@ -125,7 +126,7 @@ const sectionIcons: Record<SettingIconName, string> = {
   usage: '<path d="M5.3 18.7a9.25 9.25 0 1 1 13.4 0"/><path d="m12 13 3.5-4.5"/>',
   appearance:
     '<path d="M12 2.75a9.25 9.25 0 1 0 0 18.5c1.2 0 1.9-.8 1.9-1.75 0-1.3-1.1-1.5-1.1-2.7 0-1 .8-1.7 1.8-1.7h2.2c2.5 0 4.45-1.9 4.45-4.4 0-4.5-4.1-7.95-9.25-7.95Z"/><path d="M7.5 12h.01M9.5 7.75h.01M14.5 7.75h.01"/>',
-  notifications: '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
+  notifications: paths.bell,
   privacy: '<path d="M12 2.75 4.5 5.5v6c0 4.7 3.1 8 7.5 9.75 4.4-1.75 7.5-5.05 7.5-9.75v-6Z"/><path d="m9 11.75 2.2 2.2 3.9-4.2"/>',
   model: '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.75v2.75M15 2.75v2.75M9 18.5v2.75M15 18.5v2.75M2.75 9H5.5M2.75 15H5.5M18.5 9h2.75M18.5 15h2.75"/>',
   keyboard: '<rect x="2.75" y="6" width="18.5" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/>',
@@ -137,10 +138,10 @@ const sectionIcons: Record<SettingIconName, string> = {
 const icons = {
   gear: svg(gear, "settings"),
   search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', "search"),
-  close: svg('<path d="M18 6 6 18M6 6l12 12"/>', "close"),
-  forward: svg('<path d="m9 6 6 6-6 6"/>', "forward"),
+  close: svg(paths.cross, "close"),
+  forward: svg(paths.arrow, "forward"),
   back: svg('<path d="m15 6-6 6 6 6"/>', "back"),
-  chevron: svg('<path d="m6 9 6 6 6-6"/>', "chevron"),
+  chevron: svg(paths.chevron, "chevron"),
   external: svg('<path d="M7 17 17 7M8.5 7H17v8.5"/>', "external"),
 };
 
@@ -155,10 +156,6 @@ const make = <T extends HTMLElement = HTMLElement>(name: string, attributes: Rec
   const element = document.createElement(name) as T;
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
   return element;
-};
-
-const setText = (element: Element, text: string) => {
-  if (element.childElementCount || element.textContent !== text) element.textContent = text;
 };
 
 /** Writes text with the search's words marked. Text only, never HTML. */

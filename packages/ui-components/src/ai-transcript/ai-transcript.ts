@@ -3,6 +3,7 @@ import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import {
   transcript,
   waitingCards,
@@ -264,7 +265,7 @@ function render(el: HTMLElement, instance: Instance) {
     if (jump.hasAttribute("data-waiting") !== Boolean(card)) jump.toggleAttribute("data-waiting", Boolean(card));
     const label = jump.querySelector("[data-part='jump-label']");
     const words = card ? s().jumpWaiting(kindOf(card)) : s().jump;
-    if (label && label.textContent !== words) label.textContent = words;
+    if (label) setText(label, words);
   };
 
   /**

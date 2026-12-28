@@ -5,8 +5,10 @@ import "../ai-card/ai-card.ts";
 import { matchesSheet, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
 import type { AiCardElement, CardAction, CardActionDetail } from "../ai-card/ai-card.ts";
 import {
@@ -105,17 +107,14 @@ export interface AiRemindersElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const svg = (paths: string, attributes = "") =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${attributes}>${paths}</svg>`;
-
 const icons = {
-  bell: svg('<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>'),
-  close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
-  bellOff: svg(
+  bell: icon(paths.bell),
+  close: icon(paths.cross),
+  bellOff: icon(
     '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/><path d="M8.67 3.21A6 6 0 0 1 18 8c0 2.45.42 4 .98 5.13"/><path d="m2 2 20 20"/>',
-    ' data-icon="bell-off"',
+    { "data-icon": "bell-off" },
   ),
-  chevron: svg('<path d="m6 9 6 6 6-6"/>', ' data-icon="chevron"'),
+  chevron: icon(paths.chevron, { "data-icon": "chevron" }),
 };
 
 /** Addresses the footer link may go to. */
@@ -129,10 +128,6 @@ const make = (name: string, attributes: Record<string, string> = {}) => {
   const element = document.createElement(name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
   return element;
-};
-
-const setText = (element: Element, text: string) => {
-  if (element.textContent !== text) element.textContent = text;
 };
 
 /** A ui-sdk Button with this label, which runs `press` with how it was pressed. */

@@ -1,10 +1,11 @@
-import { announced, contrastRatio, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
+import { announced, contrastRatio, demosAnnounced, expect, sidewaysOverflow, skipThinking, test, waitForReply } from "./fixtures";
 
 test.use({ viewport: { width: 1000, height: 900 } });
 
 test.describe("on the docs page", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/experiments/ai-composer.html");
+    await demosAnnounced(page);
   });
 
   test("one choice works by keyboard: arrows choose, typing chooses Other, Enter sends", async ({ page }) => {

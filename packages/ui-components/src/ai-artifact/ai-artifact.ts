@@ -7,6 +7,7 @@ import { needsPerson } from "../agent.ts";
 import { copyIcon, icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
+import { setText } from "../text.ts";
 import { showTip, withTooltip } from "../tooltip.ts";
 import {
   artifact,
@@ -127,8 +128,8 @@ const svg = (drawing: string, name: string) => icon(drawing, { "data-icon": name
 
 const icons = {
   back: svg('<path d="m15 18-6-6 6-6"/>', "back"),
-  close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', "close"),
-  chevron: svg('<path d="m6 9 6 6 6-6"/>', "chevron"),
+  close: svg(paths.cross, "close"),
+  chevron: svg(paths.chevron, "chevron"),
   warning: svg(paths.warning, "warning"),
 };
 
@@ -143,10 +144,6 @@ const shareIcons: Record<ArtifactShareIconName, string> = {
 
 type Instance = ReturnType<typeof artifact>;
 type RadioGroup = HTMLElement & { value: string };
-
-const setText = (element: Element, text: string) => {
-  if (element.textContent !== text) element.textContent = text;
-};
 
 const shareElement = (name: string, ...children: (string | Node)[]) => {
   const element = document.createElement(`ai-artifact-share-${name}`);

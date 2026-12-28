@@ -4,6 +4,7 @@ import "@ui-sdk/web/input";
 import "@ui-sdk/web/radio";
 import { inputHints, type ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { canSend, isTextOnly, normalize, OTHER, question, type QuestionAnswer, type QuestionAnswerReason, type QuestionInputMode, type QuestionOption, type QuestionStrings } from "./question.ts";
@@ -80,8 +81,7 @@ export interface AiQuestionElement extends HTMLElement {
   removeEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions): void;
 }
 
-const check =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const check = icon(paths.check, { "stroke-width": "3" });
 
 type Instance = ReturnType<typeof question>;
 

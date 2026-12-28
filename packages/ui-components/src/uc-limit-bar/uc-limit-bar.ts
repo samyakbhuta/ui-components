@@ -1,6 +1,7 @@
 import "@ui-sdk/web/meter";
 import { createParts } from "@ui-sdk/web";
 import type { AmountFormat } from "../amount.ts";
+import { icon } from "../icons.ts";
 import { adoptStyles } from "../styles.ts";
 import { limitBar, type LimitBarStrings, type LimitStatus } from "./limit-bar.ts";
 import styles from "./uc-limit-bar.css?inline";
@@ -42,7 +43,7 @@ function render(el: HTMLElement, instance: Instance) {
         <ui-meter-track><ui-meter-indicator></ui-meter-indicator><uc-limit-bar-mark></uc-limit-bar-mark></ui-meter-track>
       </ui-meter>
       <uc-limit-bar-key></uc-limit-bar-key>
-      <uc-limit-bar-words><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span></span></uc-limit-bar-words>
+      <uc-limit-bar-words>${icon('<path d="M12 4 2.8 20h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/>')}<span></span></uc-limit-bar-words>
       <uc-limit-bar-detail></uc-limit-bar-detail>`;
   }
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(`:scope ${selector}`)!;

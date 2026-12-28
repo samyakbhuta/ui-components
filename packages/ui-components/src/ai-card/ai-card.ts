@@ -3,6 +3,7 @@ import "@ui-sdk/web/collapsible";
 import type { ChangeSource } from "@ui-sdk/core";
 import { createParts, type UiActionDetail } from "@ui-sdk/web";
 import { needsPerson } from "../agent.ts";
+import { icon, paths } from "../icons.ts";
 import { remember } from "../memory.ts";
 import { adoptStyles } from "../styles.ts";
 import { card, toneWord, type CardAction, type CardFact, type CardStrings, type CardTone } from "./card.ts";
@@ -59,8 +60,7 @@ export interface AiCardElement extends HTMLElement {
 
 type Instance = ReturnType<typeof card>;
 
-const arrow =
-  '<svg data-icon="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const arrow = icon(paths.arrow, { "data-icon": "arrow" });
 
 const make = (name: string) => document.createElement(name);
 

@@ -1,6 +1,7 @@
 import { announce, createInputHistory, definePrimitive, dispatch, prepareAnnouncements, type ChangeDetails, type ChangeSource } from "@ui-sdk/core";
 import type { TriggerItemsLoader, TriggerMenuData } from "@ui-sdk/web/trigger-menu";
 import { formatFileSize } from "@ui-sdk/web/file-input";
+import { icon, paths } from "../icons.ts";
 
 /** A choice in the Mode, Model or Thinking control. */
 export type ComposerOption = {
@@ -182,17 +183,14 @@ export const defaultStrings: ComposerStrings = {
 /** SVG markup for each icon. Icons are decorative: buttons are named by `strings`. */
 export type ComposerIcons = { attach: string; voice: string; send: string; stop: string; chevron: string; file: string; remove: string };
 
-const icon = (paths: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
-
 export const defaultIcons: ComposerIcons = {
   attach: icon('<path d="M12 5v14M5 12h14"/>'),
   voice: icon('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   send: icon('<path d="M12 19V5M5 12l7-7 7 7"/>'),
   stop: icon('<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>'),
-  chevron: icon('<path d="m6 9 6 6 6-6"/>'),
-  file: icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/>'),
-  remove: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  chevron: icon(paths.chevron),
+  file: icon(paths.file),
+  remove: icon(paths.cross),
 };
 
 export const defaultModes: ComposerOption[] = [
