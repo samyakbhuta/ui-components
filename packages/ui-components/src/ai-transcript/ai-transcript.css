@@ -66,8 +66,8 @@
     padding: 0 1rem;
     border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
     border-radius: 999px;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     font: inherit;
     font-size: 0.8125rem;
     box-shadow: 0 4px 16px color-mix(in srgb, CanvasText 18%, transparent);
@@ -123,7 +123,7 @@
   }
 
   ai-transcript [data-part="jump"]:hover {
-    background: color-mix(in srgb, CanvasText 6%, Canvas);
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 6%, var(--ui-surface, var(--ui-background, Canvas)));
   }
 
   ai-transcript [data-part="jump"]:focus-visible {

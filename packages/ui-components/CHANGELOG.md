@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Menus, dialogs and fields take the theme's colours instead of the browser's plain white or black ([#193](https://github.com/samyakbhuta/ui-components/issues/193)). This covers `<ai-composer>`'s menus and their search field; the options menu, delete question and rename field of `<ai-chat-list>` and `<ai-artifact-list>`; the controls and text boxes in `<ai-question>`, `<ai-approval>` and `<ai-plan>`; `<ai-sources>`'s preview; `<ai-notice>`'s tint and plain buttons; and **Jump to latest**. They read `--ui-surface`, then `--ui-background`, with their text in `--ui-foreground`. Code in a plan sits on `--ui-background`. A page that sets none of these looks as before.
+
 ## 0.1.0-beta.14 (2026-12-28)
 
 - New `<uc-daily-bars>`: one bar a day, for up to 31 days, like what each day cost ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes `days` as `{ day, value, note? }`, a `label`, a `format` and an optional `reference`, drawn as a dashed line with its own words. Pointing at a bar, tapping it or the arrow keys say that day's figures in words, and **Show as a list** gives the same figures as a table. A day with nothing keeps its place.

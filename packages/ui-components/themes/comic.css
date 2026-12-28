@@ -180,16 +180,13 @@ ai-transcript [data-part="jump"] {
   box-shadow: none;
 }
 
-/* Menus and fields are the same paper as the balloons, not plain white or black. */
+/* Menus, dialogs and plain buttons are drawn in ink too. */
 :is(ai-composer, ai-chat-list) [data-part="popup"],
 ai-composer [data-slot="select-input"],
 ai-chat-list :is([data-part="dialog"], [data-part="rename"]),
-ai-sources [data-part="preview"],
-:is(ai-approval, ai-question, ai-plan) input,
-ai-question :is(ui-radio, ui-checkbox):not([data-checked]),
+ai-artifact-list :is([data-slot="menu-content"], [data-slot="alert-dialog-content"], [data-slot="artifact-list-item"] input),
 ai-notice [data-part="action"]:not([data-primary]) button {
   border-color: var(--ui-foreground);
-  background: var(--ui-surface);
 }
 
 :is(ai-composer, ai-chat-list) [data-highlighted] {

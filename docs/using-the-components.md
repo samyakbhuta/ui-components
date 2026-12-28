@@ -404,6 +404,7 @@ Without a theme, each kind of `--ai-*` property falls back to one token:
 | `-hover`, `-soft`, `--ai-message-code-background` | `--ui-muted` |
 | `-background` of a card (approval, plan, tool call) | `--ui-surface`, then `--ui-muted` |
 | `--ai-composer-background` | `--ui-surface`, then `--ui-background` |
+| Menus, dialogs, the sources' preview, fields, plain buttons and Jump to latest, which have no property of their own | `--ui-surface`, then `--ui-background` |
 | `--ai-message-bubble`, `--ai-sources-number-background` | `--ui-accent-soft`, then `--ui-muted` |
 | `-error`, `-denied`, `-rejected`, `-recording` | `--ui-destructive` |
 | `-allowed`, `-accepted`, `-done` | `--ui-success` |

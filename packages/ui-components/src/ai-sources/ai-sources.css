@@ -109,8 +109,8 @@
     padding: 0.625rem 0.75rem;
     border: 1px solid var(--_ai-sources-border);
     border-radius: 0.75rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
     font-size: 0.8125rem;
     transform-origin: var(--transform-origin);

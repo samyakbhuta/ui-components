@@ -110,7 +110,7 @@
     height: 1.125rem;
     box-sizing: border-box;
     border: 2px solid var(--_ai-question-control);
-    background: Canvas;
+    background: var(--ui-surface, var(--ui-background, Canvas));
     color: var(--_ai-question-accent-text);
   }
 
@@ -171,8 +171,8 @@
     padding: 0.4rem 0.625rem;
     border: 1px solid var(--_ai-question-border);
     border-radius: 0.5rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     font: inherit;
     font-size: 0.875rem;
   }

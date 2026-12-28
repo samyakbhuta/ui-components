@@ -677,8 +677,8 @@
     padding: 0.25rem;
     border: 1px solid color-mix(in srgb, CanvasText 55%, Canvas);
     border-radius: 0.75rem;
-    background: Canvas;
-    color: CanvasText;
+    background: var(--ui-surface, var(--ui-background, Canvas));
+    color: var(--ui-foreground, CanvasText);
     box-shadow: 0 8px 24px color-mix(in srgb, CanvasText 18%, transparent);
     /* Lists read from the start, whatever the page around the composer centres. */
     text-align: start;
@@ -746,7 +746,7 @@
 
   ai-composer [data-slot="trigger-menu-item"][data-highlighted],
   ai-composer [data-slot="select-item"][data-highlighted] {
-    background: color-mix(in srgb, CanvasText 12%, Canvas);
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 12%, var(--ui-surface, var(--ui-background, Canvas)));
   }
 
   ai-composer [data-slot="select-item"][data-selected] [data-part="option-label"] {
@@ -790,7 +790,7 @@
     padding: 0 0.625rem;
     border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas);
     border-radius: 0.5rem;
-    background: Canvas;
+    background: var(--ui-surface, var(--ui-background, Canvas));
     color: inherit;
     font: inherit;
     font-size: 0.875rem;
@@ -904,7 +904,7 @@
   }
 
   ai-composer [data-part="options-search"][data-highlighted] {
-    background: color-mix(in srgb, CanvasText 10%, Canvas);
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 10%, var(--ui-surface, var(--ui-background, Canvas)));
   }
 
   ai-composer [data-part="options-search"] [data-part="option-label"] {
@@ -994,7 +994,7 @@
   }
 
   ai-composer [data-slot="menu-radio-item"][data-highlighted] {
-    background: color-mix(in srgb, CanvasText 10%, Canvas);
+    background: color-mix(in srgb, var(--ui-foreground, CanvasText) 10%, var(--ui-surface, var(--ui-background, Canvas)));
   }
 
   ai-composer [data-slot="menu-radio-item"][data-checked] {
