@@ -206,6 +206,23 @@ export function syntaxContrast(scope: Locator) {
   });
 }
 
+/**
+ * Paints each stack of CSS colours, bottom layer first, and gives what shows as plain "rgb(…)".
+ * Every colour format and tint comes back in the one form `contrastRatio()` can compare.
+ */
+export function paint(page: Page, stacks: string[][]) {
+  return page.evaluate((stacks) => {
+    const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    return stacks.map((layers) => {
+      for (const layer of layers) {
+        canvas.fillStyle = layer;
+        canvas.fillRect(0, 0, 1, 1);
+      }
+      return `rgb(${[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).join(", ")})`;
+    });
+  }, stacks);
+}
+
 /** The contrast ratio between two computed CSS colours, like "rgb(0, 0, 0)" or "color(srgb 0.4 0.4 0.4)". */
 export function contrastRatio(first: string, second: string) {
   const luminance = (color: string) => {

@@ -191,7 +191,7 @@ test("with ui-sdk's stylesheet, <ai-artifact>'s Share dialog is centred and its 
   const share = demo.getByRole("button", { name: "Share…" });
   expect((await share.boundingBox())!.height).toBeGreaterThanOrEqual(36);
   await share.click();
-  const dialog = page.getByRole("alertdialog", { name: "Share this page?" });
+  const dialog = page.getByRole("alertdialog", { name: "Share “Tip calculator”?" });
   await expect
     .poll(async () => {
       const box = (await dialog.boundingBox())!;

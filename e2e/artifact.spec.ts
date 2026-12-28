@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { contrastRatio, expect, test } from "./fixtures";
+import { contrastRatio, expect, paint, test } from "./fixtures";
 
 type Panel = HTMLElement & { page: { id: string; title: string; html?: string; trustedSrc?: string } };
 
@@ -43,7 +43,8 @@ test.describe("on a wide screen", () => {
   test("sharing asks first, then the panel and the card say it's shared", async ({ page }) => {
     await openFromChat(page).click();
     await panel(page).getByRole("button", { name: "Share…" }).click();
-    const dialog = page.getByRole("alertdialog", { name: "Share this page?" });
+    const dialog = page.getByRole("alertdialog", { name: "Share “Tip calculator”?" });
+    await expect(dialog.getByRole("listitem")).toHaveCount(3);
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
     await dialog.getByRole("button", { name: "Get a link" }).click();
     await expect(dialog).toBeHidden();
@@ -150,6 +151,33 @@ test.describe("on a wide screen", () => {
     await expect(confirm).toBeVisible();
     const button = await confirm.evaluate((element) => ({ text: getComputedStyle(element).color, background: getComputedStyle(element).backgroundColor }));
     expect(contrastRatio(button.text, button.background), "Delete forever").toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("the Share dialog's points and warning are readable in every theme @theme", async ({ page }) => {
+    for (const theme of ["studio", "terminal", "paper", "comic", "default"]) {
+      await page.goto(`/experiments/ai-composer.html?theme=${theme}`);
+      await openFromChat(page).click();
+      await panel(page).getByRole("button", { name: "Share…" }).click();
+      const dialog = page.getByRole("alertdialog");
+      await expect(dialog).toBeVisible();
+      const pairs = await dialog.evaluate((element) => {
+        const style = (slot: string, inner = "") => getComputedStyle(element.querySelector(`[data-slot='artifact-share-${slot}']${inner}`)!);
+        const surface = getComputedStyle(element).backgroundColor;
+        const warning = style("warning").backgroundColor;
+        return Object.entries({
+          label: [style("point-label").color, surface, 4.5],
+          detail: [style("point-detail").color, surface, 4.5],
+          note: [style("note").color, surface, 4.5],
+          warning: [style("warning").color, warning, 4.5],
+          "warning icon": [style("warning", " svg").color, warning, 3],
+          "point icon": [style("point-icon").color, style("point-icon").backgroundColor, 3],
+        } as Record<string, [string, string, number]>);
+      });
+      for (const [name, [text, background, least]] of pairs) {
+        const [front, back] = await paint(page, [[text], [background]]);
+        expect(contrastRatio(front!, back!), `${name} in ${theme}`).toBeGreaterThanOrEqual(least);
+      }
+    }
   });
 
   test("a page can't reach the app or another site, whatever comes first in its HTML", async ({ page, pageErrors }) => {
@@ -366,5 +394,40 @@ test.describe("on a phone", () => {
         .map(({ label }) => label),
     );
     expect(small).toEqual([]);
+  });
+});
+
+test.describe("on a small phone", () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+  test("the Share dialog fits, its text stays beside the icons, and long text scrolls behind the buttons", async ({ page }) => {
+    await openFromChat(page).click();
+    await panel(page).getByRole("button", { name: "Share…" }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    const cramped = await dialog.evaluate((element) =>
+      [...element.querySelectorAll("[data-slot='artifact-share-point']")].filter((point) => {
+        const right = point.querySelector("[data-slot='artifact-share-point-icon']")!.getBoundingClientRect().right;
+        return [...point.querySelectorAll("[data-slot$='-label'], [data-slot$='-detail']")].some((text) => text.getBoundingClientRect().left <= right);
+      }),
+    );
+    expect(cramped).toHaveLength(0);
+
+    await panel(page).evaluate((element) => {
+      const { page } = element as Panel;
+      const points = Array.from({ length: 12 }, (_, index) => ({ icon: "link", label: `Point ${index + 1}`, detail: "Averyveryveryveryveryveryverylongwordthatcannotfit" }));
+      Object.assign(element, { page: { ...page, shareInfo: { points, note: "The end." } } });
+    });
+    await expect(dialog.getByRole("listitem")).toHaveCount(12);
+    await expect(dialog.getByText("Point 1", { exact: true })).toBeInViewport();
+    await expect(dialog.getByRole("button", { name: "Get a link" })).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    // The keyboard scrolls it from the buttons.
+    await dialog.getByRole("button", { name: "Cancel" }).focus();
+    await page.keyboard.press("End");
+    await expect(dialog.getByText("The end.")).toBeInViewport({ ratio: 1 });
+    const [note, cancel] = await Promise.all([dialog.getByText("The end.").boundingBox(), dialog.getByRole("button", { name: "Cancel" }).boundingBox()]);
+    expect(note!.y + note!.height).toBeLessThanOrEqual(cancel!.y);
+    await expect(dialog.getByRole("button", { name: "Get a link" })).toBeInViewport({ ratio: 1 });
   });
 });

@@ -97,8 +97,41 @@ A page is:
 | `versions` | Every version, `{ version, savedAt? }`. `savedAt` is milliseconds, an ISO time or a `Date`. |
 | `shared` | `true` when anyone with the link can open it, `false` while it's private. Leave it out where pages can't be shared. |
 | `link` | The link Share and Copy link send. |
+| `shareInfo` | What sharing this page means, for the Share dialog; see [Before sharing](#before-sharing). |
 | `fullPage` | The page's own address, for Open full page. Without it there's no such button. |
 | `access` | Who can open it, in place of the panel's own words, like "Shared, but only on this network." |
+
+## Before sharing
+
+The Share dialog explains sharing in one paragraph, `strings.shareDescription`. When there's more to say, or it differs from page to page, give the page a `shareInfo`. It shows short points with icons, a warning in a tinted box and a small closing line:
+
+```ts
+panel.page = {
+  id: "dinner",
+  title: "Saturday dinner",
+  shared: false,
+  html,
+  shareInfo: {
+    title: "Share “Saturday dinner”?",
+    points: [
+      { icon: "link", label: "Anyone with the link can answer", detail: "They don't need to sign in" },
+      { icon: "list", label: "Answers go in your RSVP list", detail: "You get a notification when they come" },
+      { icon: "hidden", label: "Others can't see the answers", detail: "Not even the people who answered" },
+    ],
+    warning: "Check the page for private details first, like your phone number or address.",
+    note: "You can stop sharing at any time.",
+  },
+};
+```
+
+| Field | What it holds |
+| --- | --- |
+| `title` | The question, in place of `strings.shareTitle`. |
+| `points` | A list of `{ label, detail?, icon? }`. `detail` is a smaller line under the label. `icon` is `link`, `list` or `hidden`, or your own `<svg>` element, which is copied. |
+| `warning` | What to check first. |
+| `note` | A closing line. |
+
+Every field is optional. Any points, warning or note replace `strings.shareDescription`; with only a `title`, that paragraph stays. The words are text, never HTML. The buttons stay in view when the text is long enough to scroll.
 
 ## Your app's own page
 
@@ -154,7 +187,7 @@ Like ui-sdk's change events, they don't bubble: listen on the element, or on an 
 | `opening` | `Opening…` |
 | `onlyYou`, `anyone` | `Only you can open it.`, `Anyone with the link can open it.` |
 | `share` | `Share…` |
-| `shareTitle`, `shareDescription`, `shareConfirm`, `cancel` | The Share dialog: `Share this page?`, what sharing means, `Get a link`, `Cancel` |
+| `shareTitle`, `shareDescription`, `shareConfirm`, `cancel` | The Share dialog: `Share this page?`, what sharing means, `Get a link`, `Cancel`. A page's [`shareInfo`](#before-sharing) replaces the first two |
 | `shareAgent(title)` | What an agent sharing it would do, asked of the person first |
 | `send`, `copy`, `unshare` | `Share`, `Copy link`, `Stop sharing` |
 | `fullPage`, `newTab` | `Open full page`, and `(opens in a new tab)` added to its name |
@@ -184,6 +217,7 @@ An AI writes the page's code, so the limits on `src` and `html` are fixed and th
 - What a press did is a polite status line. Who can open the page isn't part of it, so it isn't read again each time. Errors are alerts.
 - When the pressed button goes away, like Stop sharing, focus moves to the first button left.
 - While focus is inside the page's frame, Escape goes to the page, not the panel. Back to chat and the phone's Back still work.
+- The points in the Share dialog are a list, and their icons are hidden from screen readers. The dialog's description covers all of its words.
 - An agent can use every button through ui-sdk's agent bridge. Agreeing to share carries `data-agent-confirm`, so the person is asked first.
 
 ## Styling
@@ -194,14 +228,15 @@ The CSS sits in the `ai-artifact` cascade layer. Set its custom properties on `a
 - `--ai-artifact-background`, `--ai-artifact-border`
 - `--ai-artifact-muted`: the status line, and "Opening…"
 - `--ai-artifact-hover`: buttons under the pointer, and the notices
-- `--ai-artifact-accent`, `--ai-artifact-accent-text`: the main button, and focus rings
+- `--ai-artifact-accent`, `--ai-artifact-accent-text`: the main button, focus rings, and the icons in the Share dialog with their tint
+- `--ai-artifact-warning`: the Share dialog's warning icon and tint, `--ui-warning` by default
 - `--ai-artifact-error`: why sharing failed, in the dialog
 - `--ai-artifact-backdrop`: behind the dialog
 
-**Parts:** each carries ui-sdk's `data-slot`: `artifact` on the element, `artifact-header`, `artifact-back`, `artifact-title`, `artifact-close`, `artifact-tools`, `artifact-note`, `artifact-access`, `artifact-said`, `artifact-earlier`, `artifact-earlier-text`, `artifact-problem`, `artifact-problem-text`, `artifact-opening`, `artifact-frame`, `artifact-share-problem` and `artifact-share-actions`. `ai-artifact[data-open]`, `[data-covers]`, `[data-loading]` and `[data-view]` (`page`, `loading` or `error`) style by state.
+**Parts:** each carries ui-sdk's `data-slot`: `artifact` on the element, `artifact-header`, `artifact-back`, `artifact-title`, `artifact-close`, `artifact-tools`, `artifact-note`, `artifact-access`, `artifact-said`, `artifact-earlier`, `artifact-earlier-text`, `artifact-problem`, `artifact-problem-text`, `artifact-opening`, `artifact-frame`, `artifact-share-points`, `artifact-share-point`, `artifact-share-point-icon`, `artifact-share-point-label`, `artifact-share-point-detail`, `artifact-share-warning`, `artifact-share-note`, `artifact-share-problem` and `artifact-share-actions`. `ai-artifact[data-open]`, `[data-covers]`, `[data-loading]` and `[data-view]` (`page`, `loading` or `error`) style by state.
 
 ## Tests
 
-`ai-artifact.test.ts` covers the frame's sandbox and policy, `trustedSrc` and the addresses it refuses, a new frame for each version, the buttons for a private and a shared page, the dialog, `waitUntil` working and failing, versions, the states, focus, and agent use.
+`ai-artifact.test.ts` covers the frame's sandbox and policy, `trustedSrc` and the addresses it refuses, a new frame for each version, the buttons for a private and a shared page, the dialog, `shareInfo`, `waitUntil` working and failing, versions, the states, focus, and agent use.
 
-The browser tests in `e2e/artifact.spec.ts` cover the column beside a usable chat, the panel covering it with Back and Escape, the history left as it was, what a page in the frame can't reach, the app's own page keeping its sign-in while the page it holds stays locked, sizes on a phone, and contrast in light and dark.
+The browser tests in `e2e/artifact.spec.ts` cover the column beside a usable chat, the panel covering it with Back and Escape, the history left as it was, what a page in the frame can't reach, the app's own page keeping its sign-in while the page it holds stays locked, the Share dialog in every theme and on a small phone, sizes on a phone, and contrast in light and dark.

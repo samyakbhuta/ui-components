@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `<ai-artifact>` can say what sharing a page means as short points with icons, a warning and a closing line, instead of one paragraph ([#202](https://github.com/samyakbhuta/ui-components/issues/202)). Set `shareInfo` on the `page`: `{ title, points: [{ icon, label, detail }], warning, note }`, each optional. `icon` is `link`, `list`, `hidden` or your own `<svg>`. Screen readers get a real list. Pages without it keep the dialog as it was. New custom property: `--ai-artifact-warning`.
+- **Cancel** and **Get a link** in `<ai-artifact>`'s Share dialog stay in view while long text scrolls behind them, and so does the reason when sharing fails.
 - Menus, dialogs and fields take the theme's colours instead of the browser's plain white or black ([#193](https://github.com/samyakbhuta/ui-components/issues/193)). This covers `<ai-composer>`'s menus and their search field; the options menu, delete question and rename field of `<ai-chat-list>` and `<ai-artifact-list>`; the controls and text boxes in `<ai-question>`, `<ai-approval>` and `<ai-plan>`; `<ai-sources>`'s preview; `<ai-notice>`'s tint and plain buttons; and **Jump to latest**. They read `--ui-surface`, then `--ui-background`, with their text in `--ui-foreground`. Code in a plan sits on `--ui-background`. A page that sets none of these looks as before.
 
 ## 0.1.0-beta.14 (2026-12-28)
