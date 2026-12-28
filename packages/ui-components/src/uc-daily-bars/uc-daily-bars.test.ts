@@ -92,6 +92,7 @@ test("Show as a list gives the same figures as a table, the latest first", async
   const table = view.getByRole("table", { name: "Cost each day" });
   expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Day", "Cost", "Messages"]);
   const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows.map((row) => row.getAttribute("value"))).toEqual(days.map((day) => day.day).reverse());
   expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
     ["Today", "$0.06", "9 messages"],
     ["Dec 3", "$0.12", "14 messages"],
@@ -136,6 +137,15 @@ test("new figures keep the day being read, and its bar", async () => {
   await settle();
   expect(element.api.getReading()).toBe("Dec 3: $0.20, 14 messages");
   expect(bars()[1]).toBe(bar);
+});
+
+test("figures that come after midnight move Today to the new day", async () => {
+  const { element, part } = await mount();
+  vi.setSystemTime(new Date(2026, 11, 5, 0, 5));
+  element.days = [...days, { day: "2026-12-05", value: 0.01 }];
+  await settle();
+  expect(part("ends").lastElementChild!.textContent).toBe("Today");
+  expect(element.querySelector("uc-daily-bars-row:nth-child(2) > uc-daily-bars-row-heading")!.textContent).toBe("Dec 4");
 });
 
 test("an agent reads every day in words, and not the slider", async () => {

@@ -56,6 +56,7 @@ test("the arrow keys read each day, and the list opens from the keyboard", async
   await open(page);
   const bars = daily(page);
   await bars.getByRole("slider").focus();
+  await expect(bars.getByRole("slider")).toHaveAccessibleDescription("Dashed line: $0.06 a day fits $2.00");
   await page.keyboard.press("Home");
   await expect(reading(bars)).toHaveText(/: \$0\.03, 6 messages$/);
   await page.keyboard.press("ArrowRight");

@@ -126,8 +126,6 @@ function render(el: HTMLElement, instance: Instance) {
     });
   };
   sync();
-  // ui-sdk's thumb makes its input after this first run.
-  queueMicrotask(sync);
   return instance.subscribe(sync);
 }
 
