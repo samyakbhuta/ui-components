@@ -9,6 +9,29 @@ export type ArtifactVersion = {
   savedAt?: number | string | Date;
 };
 
+/** The icons that come with the panel, for the points in the Share dialog. */
+export type ArtifactShareIconName = "link" | "list" | "hidden";
+
+/** One thing to know before sharing. Its words are text, never HTML. */
+export type ArtifactSharePoint = {
+  label: string;
+  /** A smaller line under it. */
+  detail?: string;
+  /** One of the built-in icons, or your own `<svg>`, which is copied. */
+  icon?: ArtifactShareIconName | SVGElement;
+};
+
+/** What the Share dialog says about one page. Its words are text, never HTML. */
+export type ArtifactShareInfo = {
+  /** In place of `strings.shareTitle`. */
+  title?: string;
+  points?: ArtifactSharePoint[];
+  /** What to check first, in a tinted box. */
+  warning?: string;
+  /** A small closing line. */
+  note?: string;
+};
+
 /** The page the panel shows. The app fetches it: the panel only shows it. */
 export type ArtifactPage = {
   id: string;
@@ -21,6 +44,8 @@ export type ArtifactPage = {
   shared?: boolean;
   /** The link that Share and Copy link send, once it's shared. */
   link?: string;
+  /** What sharing this page means, for the Share dialog. Any points, warning or note replace `strings.shareDescription`. */
+  shareInfo?: ArtifactShareInfo;
   /** The page's own address, for Open full page. */
   fullPage?: string;
   /** Who can open it, in place of the panel's own words, like "Shared, but only on this network." */
@@ -453,7 +478,15 @@ export const artifact = definePrimitive({
     frame: slot({
       attrs: (state) => ({ hidden: artifactView(state) === "page" ? undefined : "", "aria-busy": state.loading ? "true" : undefined }),
     }),
-    // The Share dialog's own, below ui-sdk's title and description.
+    // The Share dialog's own. These sit inside ui-sdk's description, so it covers their words.
+    "share-points": slot({ role: "list" }),
+    "share-point": slot({ role: "listitem" }),
+    "share-point-icon": slot({ attrs: () => ({ "aria-hidden": "true" }) }),
+    "share-point-label": slot({}),
+    "share-point-detail": slot({}),
+    "share-warning": slot({}),
+    "share-note": slot({}),
+    // Below it.
     "share-problem": slot({ role: "alert" }),
     "share-actions": slot({}),
   }),

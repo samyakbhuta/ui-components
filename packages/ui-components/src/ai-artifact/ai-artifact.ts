@@ -16,6 +16,9 @@ import {
   type ArtifactOpenChangeReason,
   type ArtifactPage,
   type ArtifactPressReason,
+  type ArtifactShareIconName,
+  type ArtifactShareInfo,
+  type ArtifactSharePoint,
   type ArtifactStrings,
   type ArtifactVersionReason,
   type ArtifactVersionValue,
@@ -30,6 +33,9 @@ export type {
   ArtifactPage,
   ArtifactPressDetails,
   ArtifactPressReason,
+  ArtifactShareIconName,
+  ArtifactShareInfo,
+  ArtifactSharePoint,
   ArtifactStrings,
   ArtifactVersion,
   ArtifactVersionReason,
@@ -123,6 +129,16 @@ const icons = {
   back: svg('<path d="m15 18-6-6 6-6"/>', "back"),
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', "close"),
   chevron: svg('<path d="m6 9 6 6 6-6"/>', "chevron"),
+  warning: svg('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', "warning"),
+};
+
+const shareIcons: Record<ArtifactShareIconName, string> = {
+  link: svg('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>', "link"),
+  list: svg('<path d="m3 6 1.5 1.5L7.5 4.5"/><path d="m3 17 1.5 1.5 3-3"/><path d="M12 6h9"/><path d="M12 12h9"/><path d="M12 18h9"/>', "list"),
+  hidden: svg(
+    '<path d="M10.7 5.1A10.7 10.7 0 0 1 21.9 11.7a1 1 0 0 1 0 .7 10.7 10.7 0 0 1-1.4 2.5"/><path d="M14.1 14.2a3 3 0 0 1-4.2-4.2"/><path d="M17.5 17.5a10.7 10.7 0 0 1-15.4-5.1 1 1 0 0 1 0-.7 10.7 10.7 0 0 1 4.4-5.2"/><path d="m2 2 20 20"/>',
+    "hidden",
+  ),
 };
 
 type Instance = ReturnType<typeof artifact>;
@@ -130,6 +146,43 @@ type RadioGroup = HTMLElement & { value: string };
 
 const setText = (element: Element, text: string) => {
   if (element.textContent !== text) element.textContent = text;
+};
+
+const shareElement = (name: string, ...children: (string | Node)[]) => {
+  const element = document.createElement(`ai-artifact-share-${name}`);
+  element.append(...children);
+  return element;
+};
+
+const sharePoint = ({ icon, label, detail }: ArtifactSharePoint) => {
+  const point = shareElement("point");
+  if (icon instanceof SVGElement) {
+    const copy = icon.cloneNode(true) as SVGElement;
+    copy.removeAttribute("id");
+    point.append(shareElement("point-icon", copy));
+  } else if (icon && Object.hasOwn(shareIcons, icon)) {
+    const tile = shareElement("point-icon");
+    tile.innerHTML = shareIcons[icon];
+    point.append(tile);
+  }
+  // The space keeps the two lines apart where they're read as one text.
+  point.append(shareElement("point-label", label));
+  if (detail) point.append(" ", shareElement("point-detail", detail));
+  return point;
+};
+
+/** What the Share dialog says under its title: the page's own points, or the panel's usual words. */
+const shareWords = ({ points, warning, note }: ArtifactShareInfo, usual: string) => {
+  const words: Node[] = [];
+  if (points?.length) words.push(shareElement("points", ...points.flatMap((point) => [sharePoint(point), " "])));
+  if (warning) {
+    const box = shareElement("warning");
+    box.innerHTML = `${icons.warning}<span></span>`;
+    box.lastElementChild!.textContent = warning;
+    words.push(box);
+  }
+  if (note) words.push(shareElement("note", note));
+  return words.length ? words.flatMap((word) => [word, " "]) : [usual];
 };
 
 const formatDate = (savedAt: number | string | Date | undefined) => {
@@ -151,8 +204,8 @@ const markup = `
       <ui-alert-dialog-content hidden>
         <ui-alert-dialog-title></ui-alert-dialog-title>
         <ui-alert-dialog-description></ui-alert-dialog-description>
-        <ai-artifact-share-problem></ai-artifact-share-problem>
         <ai-artifact-share-actions>
+          <ai-artifact-share-problem></ai-artifact-share-problem>
           <ui-alert-dialog-close><button type="button"></button></ui-alert-dialog-close>
           <ui-alert-dialog-close action value="confirm"><button type="button"></button></ui-alert-dialog-close>
         </ai-artifact-share-actions>
@@ -181,7 +234,7 @@ const markup = `
 
 /** Builds the panel once, then keeps its words, buttons and frame in line with the state. */
 function render(el: HTMLElement, instance: Instance) {
-  const memory = remember(el, () => ({ frame: "", versions: "" }));
+  const memory = remember(el, () => ({ frame: "", versions: "", share: "" }));
   const part = <T extends HTMLElement = HTMLElement>(selector: string) => el.querySelector<T>(`:scope ${selector}`)!;
   const { api } = instance;
 
@@ -249,8 +302,13 @@ function render(el: HTMLElement, instance: Instance) {
     const link = shared && Boolean(page.link);
     part("ui-alert-dialog").hidden = page?.shared !== false;
     setText(part("ui-alert-dialog-trigger > button"), s.share);
-    setText(part("ui-alert-dialog-title"), s.shareTitle);
-    setText(part("ui-alert-dialog-description"), s.shareDescription);
+    const info = page?.shareInfo ?? {};
+    setText(part("ui-alert-dialog-title"), info.title || s.shareTitle);
+    const shareKey = JSON.stringify([info.points, info.warning, info.note, s.shareDescription], (_key, value: unknown) => (value instanceof SVGElement ? value.outerHTML : value));
+    if (shareKey !== memory.share) {
+      memory.share = shareKey;
+      part("ui-alert-dialog-description").replaceChildren(...shareWords(info, s.shareDescription));
+    }
     setText(part("ui-alert-dialog-close:not([action]) > button"), s.cancel);
     setText(part("ui-alert-dialog-close[action] > button"), s.shareConfirm);
     needsPerson(part("ui-alert-dialog-close[action]"), s.shareAgent(page?.title || s.untitled));
@@ -352,6 +410,13 @@ const parts = createParts(artifact, {
   "problem-text": { tag: "ai-artifact-problem-text", display: "block" },
   opening: { tag: "ai-artifact-opening", display: "block" },
   frame: { tag: "ai-artifact-frame", display: "block" },
+  "share-points": { tag: "ai-artifact-share-points", display: "block" },
+  "share-point": { tag: "ai-artifact-share-point", display: "block" },
+  "share-point-icon": { tag: "ai-artifact-share-point-icon", display: "block" },
+  "share-point-label": { tag: "ai-artifact-share-point-label", display: "block" },
+  "share-point-detail": { tag: "ai-artifact-share-point-detail", display: "block" },
+  "share-warning": { tag: "ai-artifact-share-warning", display: "block" },
+  "share-note": { tag: "ai-artifact-share-note", display: "block" },
   "share-problem": { tag: "ai-artifact-share-problem", display: "block" },
   "share-actions": { tag: "ai-artifact-share-actions", display: "block" },
 });

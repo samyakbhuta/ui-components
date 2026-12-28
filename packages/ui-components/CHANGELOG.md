@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `<ai-artifact>` can say what sharing a page means as short points with icons, a warning and a closing line, instead of one paragraph ([#202](https://github.com/samyakbhuta/ui-components/issues/202)). Set `shareInfo` on the `page`: `{ title, points: [{ icon, label, detail }], warning, note }`, each optional. `icon` is `link`, `list`, `hidden` or your own `<svg>`. Screen readers get a real list. Pages without it keep the dialog as it was. New custom property: `--ai-artifact-warning`.
+- **Cancel** and **Get a link** in `<ai-artifact>`'s Share dialog stay in view while long text scrolls behind them, and so does the reason when sharing fails.
+
 ## 0.1.0-beta.14 (2026-12-28)
 
 - New `<uc-daily-bars>`: one bar a day, for up to 31 days, like what each day cost ([#195](https://github.com/samyakbhuta/ui-components/issues/195)). It takes `days` as `{ day, value, note? }`, a `label`, a `format` and an optional `reference`, drawn as a dashed line with its own words. Pointing at a bar, tapping it or the arrow keys say that day's figures in words, and **Show as a list** gives the same figures as a table. A day with nothing keeps its place.

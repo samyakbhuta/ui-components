@@ -218,6 +218,57 @@ test("Cancel shares nothing", async () => {
   expect(events).toEqual([]);
 });
 
+const dinner = (): ArtifactPage => ({
+  ...privatePage(),
+  shareInfo: {
+    title: "Share “Saturday dinner”?",
+    points: [
+      { icon: "link", label: "Anyone with the link can answer", detail: "They don't need to sign in" },
+      { label: "Answers go in <b>your</b> list" },
+    ],
+    warning: "Check it for private details first.",
+    note: "You can stop sharing at any time.",
+  },
+});
+
+test("shareInfo shows its points as a list, and the dialog's description covers every word", async () => {
+  const { events, view, user } = await mount(dinner());
+  await user.click(view.getByRole("button", { name: "Share…" }));
+  await settle();
+  const dialog = view.getByRole("alertdialog", { name: "Share “Saturday dinner”?" });
+  const points = within(within(dialog).getByRole("list")).getAllByRole("listitem");
+  expect(points.map((point) => point.textContent!.trim())).toEqual(["Anyone with the link can answer They don't need to sign in", "Answers go in <b>your</b> list"]);
+  expect(points.map((point) => point.querySelectorAll("[aria-hidden='true'] > svg").length)).toEqual([1, 0]);
+  view.getByRole("alertdialog", {
+    description: "Anyone with the link can answer They don't need to sign in Answers go in <b>your</b> list Check it for private details first. You can stop sharing at any time.",
+  });
+  await user.click(within(dialog).getByRole("button", { name: "Get a link" }));
+  expect(events).toMatchObject([{ type: "pageshare", value: "resume" }]);
+});
+
+test("shareInfo takes a copy of the app's own icon, and follows the page", async () => {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.id = "mine";
+  const { panel } = await mount({ ...privatePage(), shareInfo: { points: [{ icon, label: "One" }] } });
+  const description = panel.querySelector("[data-slot='alert-dialog-description']")!;
+  const copy = description.querySelector("svg")!;
+  expect(copy).not.toBe(icon);
+  expect(copy.id).toBe("");
+  // The same words again leave the dialog alone.
+  panel.page = { ...privatePage(), shareInfo: { points: [{ icon, label: "One" }] } };
+  await settle();
+  expect(description.querySelector("svg")).toBe(copy);
+
+  panel.page = { ...privatePage(), shareInfo: { title: "Share it?" } };
+  await settle();
+  expect(panel.querySelector("[data-slot='alert-dialog-title']")!.textContent).toBe("Share it?");
+  expect(description.textContent).toMatch(/^You get a link\./);
+  panel.page = privatePage();
+  await settle();
+  expect(panel.querySelector("[data-slot='alert-dialog-title']")!.textContent).toBe("Share this page?");
+  expect(description.children).toHaveLength(0);
+});
+
 test("when sharing fails, the dialog stays open and says why", async () => {
   const { view, user, text } = await mount(privatePage(), { answer: ({ type, waitUntil }) => type === "pageshare" && waitUntil(Promise.reject(new Error("You're offline."))) });
   await user.click(view.getByRole("button", { name: "Share…" }));

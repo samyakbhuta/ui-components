@@ -1586,6 +1586,8 @@ async function open(id, { version, focus } = {}) {
   try {
     panel.page = await getPage(id, version)
     // { id, title, version: 2, versions: [{ version: 2, savedAt }, { version: 1, savedAt }], shared: false, link, fullPage, html }
+    // What sharing it means, in the dialog Share… opens:
+    // shareInfo: { title, points: [{ icon: "link", label: "Anyone with the link can open it", detail: "They don't need to sign in" }], warning, note }
     // For your app's own page, never one an AI wrote: trustedSrc: "/my-page" in place of html. It gets no sandbox.
   } catch (error) {
     panel.error = error.message // shows Try again
@@ -1636,6 +1638,16 @@ panel.addEventListener("pagerestore", (event) => event.detail.waitUntil(restore(
           version: current.version,
           versions: versions.map(({ version, savedAt }) => ({ version, savedAt })),
           link: `https://pages.example/${id}`,
+          shareInfo: {
+            title: `Share “${title}”?`,
+            points: [
+              { icon: "link", label: "Anyone with the link can open it", detail: "They don't need to sign in" },
+              { icon: "list", label: "They see changes you make later", detail: "The link always opens the newest version" },
+              { icon: "hidden", label: "Your chat stays private", detail: "Only the page is shared" },
+            ],
+            warning: "Check the page for private details first, like your phone number or address.",
+            note: "You can stop sharing at any time.",
+          },
           html: current.html,
         };
         list.selected = id;

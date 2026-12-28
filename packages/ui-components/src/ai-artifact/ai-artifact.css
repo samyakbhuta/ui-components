@@ -10,6 +10,7 @@
     --_ai-artifact-accent: var(--ai-artifact-accent, var(--ui-primary, CanvasText));
     --_ai-artifact-accent-text: var(--ai-artifact-accent-text, var(--ui-primary-foreground, Canvas));
     --_ai-artifact-error: var(--ai-artifact-error, var(--ui-destructive, light-dark(#b3261e, #ff8a80)));
+    --_ai-artifact-warning: var(--ai-artifact-warning, var(--ui-warning, light-dark(#8a5300, #f0b35a)));
     --_ai-artifact-backdrop: var(--ai-artifact-backdrop, var(--ui-overlay, rgb(0 0 0 / 0.3)));
 
     /* Beside a chat with `flex: 2 1 0`, it takes three parts of five. */
@@ -282,7 +283,8 @@
     box-sizing: border-box;
     width: min(26rem, calc(100vw - 2rem));
     max-height: calc(100dvh - 2rem);
-    padding: 1.25rem;
+    /* The buttons bring the rest of the bottom padding. The 1px keeps their background off the border. */
+    padding: 1.25rem 1.25rem 1px;
     overflow-y: auto;
     translate: -50% -50%;
     border: 1px solid var(--_ai-artifact-border);
@@ -297,15 +299,95 @@
     margin: 0 0 0.5rem;
     font-size: 1rem;
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
 
   ai-artifact [data-slot="alert-dialog-description"] {
     display: block;
     color: var(--_ai-artifact-muted);
+    overflow-wrap: anywhere;
+  }
+
+  ai-artifact [data-slot="artifact-share-points"] {
+    display: grid;
+    gap: 0.875rem;
+    margin-top: 1rem;
+  }
+
+  /* The text keeps to its own column, so it never wraps under the icon. */
+  ai-artifact [data-slot="artifact-share-point"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-content: center;
+  }
+
+  ai-artifact [data-slot="artifact-share-point-icon"] {
+    display: grid;
+    grid-row: 1 / span 2;
+    place-items: center;
+    box-sizing: border-box;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: calc(var(--ui-radius, 0.5rem) * 1.25);
+    background: color-mix(in srgb, var(--_ai-artifact-accent) 12%, var(--_ai-artifact-background));
+    color: var(--_ai-artifact-accent);
+  }
+
+  ai-artifact [data-slot="artifact-share-point-icon"] svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  ai-artifact :is([data-slot="artifact-share-point-label"], [data-slot="artifact-share-point-detail"]) {
+    grid-column: 2;
+  }
+
+  ai-artifact [data-slot="artifact-share-point-label"] {
+    color: var(--ui-foreground, CanvasText);
+    font-weight: 600;
+  }
+
+  /* With no smaller line, it's level with the middle of the icon. */
+  ai-artifact [data-slot="artifact-share-point-label"]:last-child {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  ai-artifact :is([data-slot="artifact-share-point-detail"], [data-slot="artifact-share-note"]) {
+    font-size: 0.875rem;
+  }
+
+  ai-artifact [data-slot="artifact-share-warning"] {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--ui-radius, 0.5rem);
+    background: color-mix(in srgb, var(--_ai-artifact-warning) 12%, var(--_ai-artifact-background));
+    color: var(--ui-foreground, CanvasText);
+    font-size: 0.875rem;
+  }
+
+  ai-artifact [data-slot="artifact-share-warning"] span {
+    min-width: 0;
+  }
+
+  ai-artifact [data-slot="artifact-share-warning"] svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.125rem;
+    color: var(--_ai-artifact-warning);
+  }
+
+  ai-artifact [data-slot="artifact-share-note"] {
+    margin-top: 0.875rem;
   }
 
   ai-artifact [data-slot="artifact-share-problem"] {
-    margin-top: 0.75rem;
+    flex: 1 0 100%;
+    margin-bottom: 0.75rem;
     color: var(--_ai-artifact-error);
     overflow-wrap: anywhere;
   }
@@ -314,11 +396,27 @@
     display: none;
   }
 
+  /* It stays in reach while long text scrolls behind it. */
   ai-artifact [data-slot="artifact-share-actions"] {
+    position: sticky;
+    bottom: 0;
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 1.25rem;
+    padding-bottom: calc(1.25rem - 1px);
+    background: var(--_ai-artifact-background);
+  }
+
+  /* Fades that text out, over the gap that's empty when nothing scrolls. */
+  ai-artifact [data-slot="artifact-share-actions"]::before {
+    position: absolute;
+    inset: auto 0 100%;
+    height: 1rem;
+    background: linear-gradient(to top, var(--_ai-artifact-background), transparent);
+    content: "";
+    pointer-events: none;
   }
 
   ai-artifact :is(button, a, iframe):focus-visible {
@@ -360,7 +458,7 @@
   }
 
   @media (forced-colors: active) {
-    ai-artifact :is([data-slot="artifact-earlier"], [data-slot="artifact-problem"]) {
+    ai-artifact :is([data-slot="artifact-earlier"], [data-slot="artifact-problem"], [data-slot="artifact-share-point-icon"], [data-slot="artifact-share-warning"]) {
       border: 1px solid CanvasText;
     }
   }
